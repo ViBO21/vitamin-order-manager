@@ -1,38 +1,234 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101812"><title>Vitamin Order Manager</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
-:root{color-scheme:dark;--bg:#0d1410;--p:#17211a;--p2:#1d2b21;--line:#304235;--t:#f2f7f2;--m:#a8b7aa;--g:#63d38b;--red:#ff9999}*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(--t);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1050px;margin:auto;padding:18px 14px 40px}.card{background:var(--p);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:15px}.hidden{display:none!important}button,input,select,textarea{font:inherit}button{background:var(--p2);color:var(--t);border:1px solid var(--line);border-radius:11px;padding:10px 14px}button.primary{background:#1f8d50;border-color:#1f8d50;font-weight:650}input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}.field{display:grid;gap:6px;margin:12px 0}.field label,.muted{color:var(--m)}.brand,.top,.head,.item{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{justify-content:flex-start}.logo{background:#1d5634;border-radius:12px;padding:10px;font-size:23px}.brand h1{font-size:19px;margin:0}.brand small{color:var(--m)}.auth{max-width:440px;margin:9vh auto}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:var(--p2);border:1px solid var(--line);border-radius:13px;padding:14px}.stat strong{display:block;font-size:25px;margin-top:5px}.tabs{display:flex;gap:7px;overflow:auto;margin:17px 0}.tabs button{white-space:nowrap}.tabs .active{background:#285d3a;border-color:#4eaa70}.head{margin-bottom:13px}.head h2{margin:0;font-size:19px}.list{display:grid;gap:9px}.item{border:1px solid var(--line);background:#111a14;border-radius:12px;padding:12px}.item h3{margin:0 0 4px;font-size:15px}.item p{margin:0;color:var(--m);font-size:13px}.pill{border-radius:30px;background:#263a2b;color:#b9efc8;padding:5px 9px;font-size:12px}.empty{text-align:center;padding:25px;color:var(--m)}.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:3}.modalbox{width:min(550px,100%);max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--line);border-radius:17px;padding:18px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{background:#382e19;border:1px solid #6a542a;border-radius:12px;padding:12px;color:#ffe0a2;margin-bottom:14px}.row{display:flex;gap:8px;flex-wrap:wrap}.danger{color:#ffaaaa}.foot{text-align:center;color:var(--m);font-size:12px;margin:22px}@media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.top{align-items:flex-start}.head{align-items:flex-start;flex-direction:column}}
-</style></head><body>
-<div id="auth" class="wrap auth"><div class="card"><div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small>Csapatmunka • rendeléskövetés</small></div></div><h2>Bejelentkezés</h2><p class="muted">A csapat közös rendelési nyilvántartása.</p><div class="field"><label>E-mail cím</label><input id="email" type="email" autocomplete="email"></div><div class="field"><label>Jelszó</label><input id="password" type="password" autocomplete="current-password"></div><div class="row"><button class="primary" id="login">Bejelentkezés</button><button id="signup">Fiók létrehozása</button></div><p id="authmsg" class="muted"></p></div></div>
-<div id="app" class="wrap hidden"><header class="top"><div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div><div class="row"><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div></header><div id="notices"></div><div class="grid"><div class="stat"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div><div class="stat"><span class="muted">Rendelések</span><strong id="so">0</strong></div><div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div><div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div></div><nav class="tabs"><button class="active" data-tab="dashboard">Áttekintés</button><button data-tab="customers">Ügyfelek</button><button data-tab="products">Termékek</button><button data-tab="orders">Rendelések</button><button data-tab="reminders">Emlékeztetők</button></nav>
-<section id="dashboard"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button class="primary" id="quickrem">+ Emlékeztető</button></div><div id="due" class="list"></div></div><div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><button data-go="orders">Összes rendelés</button></div><div id="recent" class="list"></div></div></section>
-<section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
-<section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
-<section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
-<section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section><div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div></div>
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101812">
+<title>Vitamin Order Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d1410;--p:#17211a;--p2:#1d2b21;--line:#304235;--t:#f2f7f2;--m:#a8b7aa;--g:#63d38b;--red:#ff9999}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(--t);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:18px 14px 40px}
+.card{background:var(--p);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:15px}
+.hidden{display:none!important}
+button,input,select,textarea{font:inherit}
+button{background:var(--p2);color:var(--t);border:1px solid var(--line);border-radius:11px;padding:10px 14px}
+button.primary{background:#1f8d50;border-color:#1f8d50;font-weight:650}
+input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label,.muted{color:var(--m)}
+.brand,.top,.head,.item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{justify-content:flex-start}
+.logo{background:#1d5634;border-radius:12px;padding:10px;font-size:23px}
+.brand h1{font-size:19px;margin:0}
+.brand small{color:var(--m)}
+.auth{max-width:440px;margin:9vh auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--p2);border:1px solid var(--line);border-radius:13px;padding:14px}
+.stat strong{display:block;font-size:25px;margin-top:5px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:17px 0}
+.tabs button{white-space:nowrap}
+.tabs .active{background:#285d3a;border-color:#4eaa70}
+.head{margin-bottom:13px}
+.head h2{margin:0;font-size:19px}
+.list{display:grid;gap:9px}
+.item{border:1px solid var(--line);background:#111a14;border-radius:12px;padding:12px}
+.item h3{margin:0 0 4px;font-size:15px}
+.item p{margin:0;color:var(--m);font-size:13px}
+.pill{border-radius:30px;background:#263a2b;color:#b9efc8;padding:5px 9px;font-size:12px}
+.empty{text-align:center;padding:25px;color:var(--m)}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:3}
+.modalbox{width:min(550px,100%);max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--line);border-radius:17px;padding:18px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.notice{background:#382e19;border:1px solid #6a542a;border-radius:12px;padding:12px;color:#ffe0a2;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.danger{color:#ffaaaa}
+.foot{text-align:center;color:var(--m);font-size:12px;margin:22px}
+@media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.top{align-items:flex-start}.head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div id="auth" class="wrap auth">
+  <div class="card">
+    <div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small>Csapatmunka • rendeléskövetés</small></div></div>
+    <h2>Bejelentkezés</h2><p class="muted">A csapat közös rendelési nyilvántartása.</p>
+    <div class="field"><label>E-mail cím</label><input id="email" type="email" autocomplete="email"></div>
+    <div class="field"><label>Jelszó</label><input id="password" type="password" autocomplete="current-password"></div>
+    <div class="row"><button class="primary" id="login">Bejelentkezés</button><button id="signup">Fiók létrehozása</button></div>
+    <p id="authmsg" class="muted"></p>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header class="top">
+    <div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div>
+    <div class="row"><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div>
+  </header>
+  <div id="notices"></div>
+  <div class="grid">
+    <div class="stat"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
+    <div class="stat"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
+    <div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
+    <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
+  </div>
+  <nav class="tabs">
+    <button class="active" data-tab="dashboard">Áttekintés</button>
+    <button data-tab="customers">Ügyfelek</button>
+    <button data-tab="products">Termékek</button>
+    <button data-tab="orders">Rendelések</button>
+    <button data-tab="reminders">Emlékeztetők</button>
+  </nav>
+  <section id="dashboard">
+    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button class="primary" id="quickrem">+ Emlékeztető</button></div><div id="due" class="list"></div></div>
+    <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><button data-go="orders">Összes rendelés</button></div><div id="recent" class="list"></div></div>
+  </section>
+  <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
+  <section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
+  <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
+  <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section>
+  <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
+</div>
+
 <div id="modal" class="modal hidden"><div class="modalbox"><div class="head"><h2 id="mt"></h2><button id="close">✕</button></div><div id="mb"></div></div></div>
+
 <script>
-const SUPABASE_URL="IDE_MASOLD_A_PROJECT_URL_T";const SUPABASE_ANON_KEY="IDE_MASOLD_A_PUBLISHABLE_KEY";const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);const $=x=>document.getElementById(x);let d={customers:[],products:[],orders:[],reminders:[]};
-const configured=()=>SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes("IDE_MASOLD")&&SUPABASE_ANON_KEY.startsWith("sb_publishable_");const today=()=>new Date().toISOString().slice(0,10);const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const empty=x=>`<div class="empty">${x}</div>`;
-function tab(t){["dashboard","customers","products","orders","reminders"].forEach(x=>$(x).classList.toggle("hidden",x!==t));document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t))}
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
-function modal(title,html,save){$("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");$("save")?.remove();let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").appendChild(b)}function close(){ $("modal").classList.add("hidden") }$("close").onclick=close;
-async function add(table,obj){let {error}=await sb.from("vom_"+table).insert(obj);if(error)alert(error.message);else{close();await load()}}
-async function load(){for(let n of ["customers","products","orders","reminders"]){let {data,error}=await sb.from("vom_"+n).select("*").order(n==="reminders"?"due_date":"created_at");if(error)throw Error(error.message);d[n]=data||[]}render()}
-function render(){let due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());$("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;$("so").textContent=d.orders.length;$("sr").textContent=due.length;let cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
-$("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><button class="danger" data-del="customers" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs ügyfél.");
-$("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs termék.");
-let orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));$("olist").innerHTML=orders.map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
-let rh=x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><span class="pill">${x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő"}</span></div>`;
-$("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");$("due").innerHTML=due.map(rh).join("")||empty("Nincs esedékes emlékeztető.");$("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
-document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("Biztosan törlöd?")){let {error}=await sb.from("vom_"+b.dataset.del).delete().eq("id",b.dataset.id);if(error)alert(error.message);else load()}})}
+const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=x=>document.getElementById(x);
+let d={customers:[],products:[],orders:[],reminders:[]};
+
+const today=()=>new Date().toLocaleDateString("en-CA");
+const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const empty=x=>`<div class="empty">${x}</div>`;
+
+function tab(t){
+  ["dashboard","customers","products","orders","reminders"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
+
+function modal(title,html,save){
+  $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");
+  $("save")?.remove();
+  let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").appendChild(b);
+}
+function close(){$("modal").classList.add("hidden")}
+$("close").onclick=close;
+
+async function add(table,obj){
+  const {error}=await sb.from("vom_"+table).insert(obj);
+  if(error)alert(error.message);else{close();await load()}
+}
+async function load(){
+  for(const n of ["customers","products","orders","reminders"]){
+    const sortColumn=n==="reminders"?"due_date":"created_at";
+    const {data,error}=await sb.from("vom_"+n).select("*").order(sortColumn);
+    if(error)throw Error(error.message);
+    d[n]=data||[];
+  }
+  render();
+}
+function render(){
+  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
+  $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
+  $("so").textContent=d.orders.length;$("sr").textContent=due.length;
+  const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
+
+  $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><button class="danger" data-del="customers" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs ügyfél.");
+  $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs termék.");
+
+  const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
+  $("olist").innerHTML=orders.map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
+
+  const rh=x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><span class="pill">${x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő"}</span></div>`;
+  $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
+  $("due").innerHTML=due.map(rh).join("")||empty("Nincs esedékes emlékeztető.");
+  $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
+
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(confirm("Biztosan törlöd?")){
+      const {error}=await sb.from("vom_"+b.dataset.del).delete().eq("id",b.dataset.id);
+      if(error)alert(error.message);else await load();
+    }
+  });
+}
 function customerOpts(){return d.customers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}
-$("addc").onclick=()=>modal("Új ügyfél",`<div class="field"><label>Név *</label><input id="n"></div><div class="formgrid"><div class="field"><label>E-mail</label><input id="e"></div><div class="field"><label>Telefon</label><input id="p"></div></div><div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,()=>{if(!$("n").value.trim())return alert("A név kötelező.");add("customers",{name:$("n").value.trim(),email:$("e").value,phone:$("p").value,note:$("note").value})});
-$("addp").onclick=()=>modal("Új termék",`<div class="field"><label>Terméknév *</label><input id="n"></div><div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku"></div><div class="field"><label>Ár (Ft)</label><input id="price" type="number"></div></div>`,()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null})});
-function reminder(){modal("Új újrarendelési emlékeztető",`<div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div><div class="field"><label>Termék neve</label><input id="prod" placeholder="Pl. D3-vitamin 2000 NE"></div><div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false})})}$("addr").onclick=$("quickrem").onclick=reminder;
-$("addo").onclick=()=>modal("Új rendelés",`<div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div><div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number"></div></div><div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Termékek, darabszámok..."></textarea></div>`,()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("orders",{customer_id:$("c").value,order_date:$("date").value,total:Number($("total").value||0),status:"Rögzítve",notes:$("note").value})});
-$("login").onclick=async()=>{if(!configured())return $("authmsg").textContent="Állítsd be előbb a Supabase URL-t és Publishable key-t az index.html fájlban.";let {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});$("authmsg").textContent=error?error.message:"Bejelentkezés sikeres."};
-$("signup").onclick=async()=>{if(!configured())return $("authmsg").textContent="Állítsd be előbb a Supabase URL-t és Publishable key-t az index.html fájlban.";let {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});$("authmsg").textContent=error?error.message:"Regisztráció elküldve. Ellenőrizd az e-mailjeidet."};
+
+$("addc").onclick=()=>modal("Új ügyfél",`
+  <div class="field"><label>Név *</label><input id="n"></div>
+  <div class="formgrid"><div class="field"><label>E-mail</label><input id="e"></div><div class="field"><label>Telefon</label><input id="p"></div></div>
+  <div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,
+  ()=>{if(!$("n").value.trim())return alert("A név kötelező.");add("customers",{name:$("n").value.trim(),email:$("e").value,phone:$("p").value,note:$("note").value})}
+);
+$("addp").onclick=()=>modal("Új termék",`
+  <div class="field"><label>Terméknév *</label><input id="n"></div>
+  <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku"></div><div class="field"><label>Ár (Ft)</label><input id="price" type="number"></div></div>`,
+  ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null})}
+);
+
+function reminder(){
+  modal("Új újrarendelési emlékeztető",`
+    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+    <div class="field"><label>Termék neve</label><input id="prod" placeholder="Pl. D3-vitamin 2000 NE"></div>
+    <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${today()}"></div>
+    <div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,
+    ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false})}
+  );
+}
+$("addr").onclick=$("quickrem").onclick=reminder;
+
+$("addo").onclick=()=>modal("Új rendelés",`
+  <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+  <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number"></div></div>
+  <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Termékek, darabszámok..."></textarea></div>`,
+  ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("orders",{customer_id:$("c").value,order_date:$("date").value,total:Number($("total").value||0),status:"Rögzítve",notes:$("note").value})}
+);
+
+$("login").onclick=async()=>{
+  const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+  $("authmsg").textContent=error?error.message:"Bejelentkezés sikeres.";
+};
+$("signup").onclick=async()=>{
+  const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});
+  $("authmsg").textContent=error?error.message:"Regisztráció elküldve. Ellenőrizd az e-mailjeidet.";
+};
 $("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
-$("notify").onclick=async()=>{if(!("Notification"in window))return alert("A böngésző nem támogatja az értesítéseket.");let p=await Notification.requestPermission();alert(p==="granted"?"Értesítések engedélyezve. Az esedékességet az app megnyitásakor ellenőrzi.":"Az engedély nem lett megadva.")};
-async function show(user){$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("user").textContent=user.email||"Bejelentkezve";try{await load();let due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());if(due.length){$("notices").innerHTML=`<div class="notice">🔔 ${due.length} emlékeztető esedékes vagy lejárt.</div>`;if("Notification"in window&&Notification.permission==="granted")due.forEach(x=>new Notification("Vitamin rendelés esedékes",{body:(x.product_name||"Újrarendelés")+" • "+x.due_date}))}}catch(e){$("notices").innerHTML=`<div class="notice">Adatbázis hiba: ${esc(e.message)}<br>Futtasd le a supabase-setup.sql fájlt a Supabase SQL Editorban.</div>`}}
-async function boot(){if(!configured())return;let {data:{session}}=await sb.auth.getSession();if(session)show(session.user);sb.auth.onAuthStateChange((_e,s)=>{if(s)show(s.user);else{$("app").classList.add("hidden");$("auth").classList.remove("hidden")}})}boot();
-</script></body></html>
+$("notify").onclick=async()=>{
+  if(!("Notification"in window))return alert("A böngésző nem támogatja az értesítéseket.");
+  const p=await Notification.requestPermission();
+  alert(p==="granted"?"Értesítések engedélyezve. Az esedékességet az app megnyitásakor ellenőrzi.":"Az engedély nem lett megadva.");
+};
+
+async function show(user){
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("user").textContent=user.email||"Bejelentkezve";
+  try{
+    await load();
+    const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
+    if(due.length){
+      $("notices").innerHTML=`<div class="notice">🔔 ${due.length} emlékeztető esedékes vagy lejárt.</div>`;
+      if("Notification"in window&&Notification.permission==="granted"){
+        due.forEach(x=>new Notification("Vitamin rendelés esedékes",{body:(x.product_name||"Újrarendelés")+" • "+x.due_date}));
+      }
+    }
+  }catch(e){
+    $("notices").innerHTML=`<div class="notice">Adatbázis hiba: ${esc(e.message)}<br>Futtasd le a supabase-setup.sql fájlt a Supabase SQL Editorban.</div>`;
+  }
+}
+async function boot(){
+  const {data:{session},error}=await sb.auth.getSession();
+  if(error){$("authmsg").textContent=error.message;return}
+  if(session)await show(session.user);
+  sb.auth.onAuthStateChange((_event,s)=>{
+    if(s)show(s.user);
+    else{$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
+  });
+}
+boot();
+</script>
+</body>
+</html>
