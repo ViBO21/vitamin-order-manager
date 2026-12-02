@@ -18,8 +18,15 @@ create index if not exists vom_reminders_due_push_idx on public.vom_reminders(du
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 create extension if not exists supabase_vault with schema vault;
-select vault.create_secret('https://sygxbenfjjpwubilncat.supabase.co','vom_project_url');
-select vault.create_secret('REPLACE_WITH_THE_SAME_PUSH_CRON_SECRET','vom_push_cron_secret');
+do $ begin
+  if not exists (select 1 from vault.secrets where name='vom_project_url') then
+    perform vault.create_secret('https://sygxbenfjjpwubilncat.supabase.co','vom_project_url');
+  end if;
+  if not exists (select 1 from vault.secrets where name='vom_push_cron_secret') then
+    perform vault.create_secret('REPLACE_WITH_THE_SAME_PUSH_CRON_SECRET','vom_push_cron_secret');
+  end if;
+end $;
+select cron.unschedule(jobid) from cron.job where jobname='vom-send-push-reminders';
 select cron.schedule('vom-send-push-reminders','0 7 * * *',$$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name='vom_project_url') || '/functions/v1/send-reminders',

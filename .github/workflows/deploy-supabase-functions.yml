@@ -19,6 +19,9 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing SUPABASE_ACCESS_TOKEN repository secret" && exit 1)
           test -n "$SUPABASE_PROJECT_ID" || (echo "Missing SUPABASE_PROJECT_ID repository secret" && exit 1)
+          test -n "$VAPID_PUBLIC_KEY" || (echo "Missing VAPID_PUBLIC_KEY repository secret" && exit 1)
+          test -n "$VAPID_PRIVATE_KEY" || (echo "Missing VAPID_PRIVATE_KEY repository secret" && exit 1)
+          test -n "$PUSH_CRON_SECRET" || (echo "Missing PUSH_CRON_SECRET repository secret" && exit 1)
       - name: Deploy push registration
         run: supabase functions deploy register-push-subscription --project-ref "$SUPABASE_PROJECT_ID"
       - name: Deploy scheduled sender
