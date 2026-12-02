@@ -1,0 +1,7 @@
+project_id = "sygxbenfjjpwubilncat"
+
+[functions.send-reminders]
+verify_jwt = false
+
+[functions.register-push-subscription]
+verify_jwt = true

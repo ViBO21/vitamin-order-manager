@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101812">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Vitamin Order Manager</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,6 +99,7 @@ input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px so
 <script>
 const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
+const VAPID_PUBLIC_KEY="BI6ZftQZ9KzUUCgAaCx-LiJeug1TZ8eJuXWkMNbeHxpgrb4ieCLarTJewWYQ4fntR-hnZnyED1vcIHJQ87GQGx8";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=x=>document.getElementById(x);
 let d={customers:[],products:[],orders:[],reminders:[]};
@@ -205,28 +209,47 @@ function isIOSDevice(){
 function isInstalledApp(){
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone===true;
 }
-function notificationHelp(){
-  if(isIOSDevice()&&!isInstalledApp()){
-    return "iPhone-on az értesítésekhez először telepítsd az alkalmazást a Főképernyőre. Chrome-ban: Megosztás → Hozzáadás a Főképernyőhöz, majd indítsd el az ikonnal.";
+function urlBase64ToUint8Array(value){
+  const padding="=".repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64);
+  return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function setupPushNotifications(){
+  if(!window.isSecureContext || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
+    throw new Error("Ez a böngésző vagy megnyitási mód nem támogatja a webes push értesítéseket.");
   }
-  return "Ebben a böngészőben jelenleg nem érhetők el a webes értesítések. Az emlékeztetőket az alkalmazás Áttekintés oldalán továbbra is látod.";
+  if(isIOSDevice()&&!isInstalledApp()){
+    throw new Error("iPhone-on először add a Vitamin Order Manager alkalmazást a Főképernyőhöz, majd az ottani ikonnal indítsd el.");
+  }
+  let permission=Notification.permission;
+  if(permission!=="granted") permission=await Notification.requestPermission();
+  if(permission!=="granted") throw new Error("Az értesítési engedélyt nem adtad meg.");
+  const registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+    subscription=await registration.pushManager.subscribe({
+      userVisibleOnly:true,
+      applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+  }
+  const {error}=await sb.functions.invoke("register-push-subscription",{
+    body:{subscription:subscription.toJSON(),userAgent:navigator.userAgent}
+  });
+  if(error) throw error;
+  return true;
 }
 $("notify").onclick=async()=>{
-  if(!window.isSecureContext || !("Notification" in window)){
-    return alert(notificationHelp());
-  }
-  if(isIOSDevice()&&!isInstalledApp()){
-    return alert(notificationHelp());
-  }
+  const button=$("notify");
+  button.disabled=true;
   try{
-    const p=await Notification.requestPermission();
-    alert(p==="granted"
-      ?"Az értesítési engedélyt megadtad. Az alkalmazás megnyitásakor ellenőrzi az esedékes emlékeztetőket."
-      :p==="denied"
-        ?"Az értesítéseket letiltottad. A böngésző vagy az eszköz beállításaiban engedélyezheted újra."
-        :"Az értesítési engedélykérést nem fejezted be.");
+    await setupPushNotifications();
+    alert("Sikeres! Ez az eszköz feliratkozott a vitaminos emlékeztetőkre. A háttérben érkező push értesítésekhez a szerveroldali beállításnak is aktívnak kell lennie.");
   }catch(e){
-    alert("Az értesítések ebben a böngészőben most nem engedélyezhetők. Az emlékeztetőket az alkalmazásban továbbra is látod.");
+    alert(e.message||"Nem sikerült bekapcsolni az értesítéseket.");
+  }finally{
+    button.disabled=false;
   }
 };
 
@@ -236,11 +259,7 @@ async function show(user){
     await load();
     const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
     if(due.length){
-      $("notices").innerHTML=`<div class="notice">🔔 ${due.length} emlékeztető esedékes vagy lejárt.</div>`;
-      if("Notification"in window&&Notification.permission==="granted"){
-        due.forEach(x=>new Notification("Vitamin rendelés esedékes",{body:(x.product_name||"Újrarendelés")+" • "+x.due_date}));
-      }
-    }
+      $("notices").innerHTML=`<div class="notice">🔔 ${due.length} emlékeztető esedékes vagy lejárt.</div>`;}
   }catch(e){
     $("notices").innerHTML=`<div class="notice">Adatbázis hiba: ${esc(e.message)}<br>Futtasd le a supabase-setup.sql fájlt a Supabase SQL Editorban.</div>`;
   }
