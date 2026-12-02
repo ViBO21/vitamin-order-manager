@@ -198,10 +198,36 @@ $("signup").onclick=async()=>{
   $("authmsg").textContent=error?error.message:"Regisztráció elküldve. Ellenőrizd az e-mailjeidet.";
 };
 $("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
+function isIOSDevice(){
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+}
+function isInstalledApp(){
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone===true;
+}
+function notificationHelp(){
+  if(isIOSDevice()&&!isInstalledApp()){
+    return "iPhone-on az értesítésekhez először telepítsd az alkalmazást a Főképernyőre. Chrome-ban: Megosztás → Hozzáadás a Főképernyőhöz, majd indítsd el az ikonnal.";
+  }
+  return "Ebben a böngészőben jelenleg nem érhetők el a webes értesítések. Az emlékeztetőket az alkalmazás Áttekintés oldalán továbbra is látod.";
+}
 $("notify").onclick=async()=>{
-  if(!("Notification"in window))return alert("A böngésző nem támogatja az értesítéseket.");
-  const p=await Notification.requestPermission();
-  alert(p==="granted"?"Értesítések engedélyezve. Az esedékességet az app megnyitásakor ellenőrzi.":"Az engedély nem lett megadva.");
+  if(!window.isSecureContext || !("Notification" in window)){
+    return alert(notificationHelp());
+  }
+  if(isIOSDevice()&&!isInstalledApp()){
+    return alert(notificationHelp());
+  }
+  try{
+    const p=await Notification.requestPermission();
+    alert(p==="granted"
+      ?"Az értesítési engedélyt megadtad. Az alkalmazás megnyitásakor ellenőrzi az esedékes emlékeztetőket."
+      :p==="denied"
+        ?"Az értesítéseket letiltottad. A böngésző vagy az eszköz beállításaiban engedélyezheted újra."
+        :"Az értesítési engedélykérést nem fejezted be.");
+  }catch(e){
+    alert("Az értesítések ebben a böngészőben most nem engedélyezhetők. Az emlékeztetőket az alkalmazásban továbbra is látod.");
+  }
 };
 
 async function show(user){
