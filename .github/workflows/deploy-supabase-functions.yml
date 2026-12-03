@@ -28,4 +28,4 @@ jobs:
         run: supabase functions deploy send-reminders --project-ref "$SUPABASE_PROJECT_ID" --yes
       - name: Set Edge Function secrets
         run: |
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_ID" VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY" VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY" VAPID_SUBJECT="https://vibo21.github.io/vitamin-order-manager/" PUSH_CRON_SECRET="$PUSH_CRON_SECRET"
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_ID" --yes VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY" VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY" VAPID_SUBJECT="https://vibo21.github.io/vitamin-order-manager/" PUSH_CRON_SECRET="$PUSH_CRON_SECRET"
