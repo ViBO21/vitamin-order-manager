@@ -38,6 +38,8 @@ input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px so
 .head h2{margin:0;font-size:19px}
 .list{display:grid;gap:9px}
 .item{border:1px solid var(--line);background:#111a14;border-radius:12px;padding:12px}
+.order-item{position:relative}
+.order-total{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 .item h3{margin:0 0 4px;font-size:15px}
 .item p{margin:0;color:var(--m);font-size:13px}
 .pill{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:30px;background:#263a2b;color:#b9efc8;padding:5px 9px;font-size:12px}
@@ -71,6 +73,8 @@ input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px so
   .head h2{font-size:18px}
   .head button{width:100%;min-height:44px}
   .item{align-items:stretch;flex-direction:column;gap:10px;padding:13px}
+  .order-item .order-total{position:static;transform:none;align-self:center}
+  .order-item>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .item>div:first-child{min-width:0;overflow-wrap:anywhere}
   .item>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .item>.row button{width:100%;min-width:0;min-height:42px;padding:9px 8px;font-size:14px}
@@ -237,7 +241,7 @@ function render(){
   $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button data-edit="products" data-id="${x.id}">Módosítás</button><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
 
   const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
-  $("olist").innerHTML=orders.map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><div class="row"><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
+  $("olist").innerHTML=orders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
   const rh=x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row"><span class="pill">${x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő"}</span><button data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`;
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
