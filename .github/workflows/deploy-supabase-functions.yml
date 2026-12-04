@@ -1,6 +1,10 @@
 name: Deploy Supabase Edge Functions
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/deploy-supabase-functions.yml'
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,6 +26,23 @@ jobs:
           test -n "$VAPID_PUBLIC_KEY" || (echo "Missing VAPID_PUBLIC_KEY repository secret" && exit 1)
           test -n "$VAPID_PRIVATE_KEY" || (echo "Missing VAPID_PRIVATE_KEY repository secret" && exit 1)
           test -n "$PUSH_CRON_SECRET" || (echo "Missing PUSH_CRON_SECRET repository secret" && exit 1)
+      - name: Validate VAPID key pair
+        run: |
+          node <<'NODE'
+          const crypto = require('node:crypto');
+          const priv = process.env.VAPID_PRIVATE_KEY;
+          const pub = process.env.VAPID_PUBLIC_KEY;
+          try {
+            const ecdh = crypto.createECDH('prime256v1');
+            ecdh.setPrivateKey(Buffer.from(priv, 'base64url'));
+            const derived = ecdh.getPublicKey(null, 'uncompressed').toString('base64url');
+            if (derived !== pub) throw new Error('mismatch');
+            console.log('VAPID key pair validation passed.');
+          } catch {
+            console.error('VAPID key pair validation failed; deployment stopped. Secret values were not printed.');
+            process.exit(1);
+          }
+          NODE
       - name: Deploy push registration
         run: supabase functions deploy register-push-subscription --project-ref "$SUPABASE_PROJECT_ID" --yes
       - name: Deploy scheduled sender
