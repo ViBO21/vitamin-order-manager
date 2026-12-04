@@ -293,62 +293,121 @@ $("addo").onclick=()=>{
       <div class="formgrid"><div class="field"><label>E-mail</label><input id="newCustomerEmail" type="email"></div><div class="field"><label>Telefon</label><input id="newCustomerPhone"></div></div>
       <div class="field"><label>Megjegyzés</label><textarea id="newCustomerNote"></textarea></div>
     </div>
-    <div id="productSection">\n    <h3 style="margin:20px 0 4px">Rendelés adatai</h3>\n    <div class="field"><label>Termék</label><select id="orderProduct"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
-    <div id="newProductBox" class="card hidden" style="margin:8px 0;padding:12px">
-      <h3>Új termék adatai</h3>
-      <div class="field"><label>Terméknév *</label><input id="newProductName"></div>
-      <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="newProductSku"></div><div class="field"><label>Ár (Ft)</label><input id="newProductPrice" type="number" min="0"></div></div>
-    </div>
+    <div id="productSection">
+      <h3 style="margin:20px 0 8px">Termékek</h3>
+      <div id="orderProductRows"></div>
+      <button type="button" id="addOrderProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
     </div>
     <div id="orderDetailsSection">
-    <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0"></div></div>
-    <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Darabszám, további részletek..."></textarea></div>
+      <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly></div></div>
+      <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="További részletek..."></textarea></div>
     </div>`);
-  $("orderCustomer").onchange=()=>{const isNew=$("orderCustomer").value==="__new__";$("newCustomerBox").classList.toggle("hidden",!isNew);$("productSection").classList.toggle("hidden",isNew);$("orderDetailsSection").classList.toggle("hidden",isNew);};
-  $("orderProduct").onchange=()=>{
-    const isNew=$("orderProduct").value==="__new__";
-    $("newProductBox").classList.toggle("hidden",!isNew);
-    if(!isNew){
-      const p=d.products.find(x=>x.id===$("orderProduct").value);
-      if(p&&p.price!=null)$("total").value=p.price;
-    }
+  let productRowCount=0;
+  const updateTotal=()=>{
+    let sum=0;
+    document.querySelectorAll(".order-product-row").forEach(row=>{
+      const select=row.querySelector(".order-product-select");
+      const qty=Number(row.querySelector(".order-product-qty").value||1);
+      const price=Number(row.querySelector(".order-product-price").value||0);
+      if(select.value&&select.value!=="__new__")sum+=price*qty;
+      else if(select.value==="__new__")sum+=price*qty;
+    });
+    $("total").value=sum||"";
+  };
+  const addProductRow=()=>{
+    const rowId=++productRowCount;
+    const row=document.createElement("div");
+    row.className="card order-product-row";
+    row.style.cssText="margin:8px 0;padding:12px";
+    row.innerHTML=`
+      <div class="field"><label>Termék ${rowId}</label><select class="order-product-select"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+      <div class="formgrid"><div class="field"><label>Darabszám</label><input class="order-product-qty" type="number" min="1" step="1" value="1"></div><div class="field"><label>Egységár (Ft)</label><input class="order-product-price" type="number" min="0"></div></div>
+      <div class="new-product-fields hidden">
+        <div class="field"><label>Új termék neve *</label><input class="new-product-name"></div>
+        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="new-product-sku"></div><div class="field"><label>Ár (Ft)</label><input class="new-product-new-price" type="number" min="0"></div></div>
+      </div>
+      <button type="button" class="remove-order-product">Eltávolítás</button>`;
+    $("orderProductRows").appendChild(row);
+    const select=row.querySelector(".order-product-select");
+    const price=row.querySelector(".order-product-price");
+    const newFields=row.querySelector(".new-product-fields");
+    select.onchange=()=>{
+      const isNew=select.value==="__new__";
+      newFields.classList.toggle("hidden",!isNew);
+      if(!isNew){
+        const product=d.products.find(x=>x.id===select.value);
+        price.value=product?.price??"";
+      }else{
+        price.value="";
+        row.querySelector(".new-product-name").focus();
+      }
+      updateTotal();
+    };
+    row.querySelector(".new-product-new-price").oninput=()=>{price.value=row.querySelector(".new-product-new-price").value;updateTotal()};
+    row.querySelector(".order-product-qty").oninput=updateTotal;
+    price.oninput=updateTotal;
+    row.querySelector(".remove-order-product").onclick=()=>{row.remove();updateTotal()};
+  };
+  $("addOrderProduct").onclick=addProductRow;
+  addProductRow();
+  $("orderCustomer").onchange=()=>{
+    const isNew=$("orderCustomer").value==="__new__";
+    $("newCustomerBox").classList.toggle("hidden",!isNew);
+    $("productSection").classList.remove("hidden");
+    $("orderDetailsSection").classList.remove("hidden");
   };
   $("save").onclick=async()=>{
-    let customerId=$("orderCustomer").value;
-    if(customerId==="__new__"){
-      const name=$("newCustomerName").value.trim();
-      if(!name)return alert("Az új ügyfél neve kötelező.");
-      const {data,error}=await sb.from("vom_customers").insert({name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value}).select("id").single();
-      if(error)return alert(error.message);
-      customerId=data.id;
-      const customerOption=document.createElement("option");
-      customerOption.value=customerId;
-      customerOption.textContent=name;
-      $("orderCustomer").appendChild(customerOption);
-      $("orderCustomer").value=customerId;
-      $("orderCustomer").onchange();
-      $("newCustomerName").value="";$("newCustomerEmail").value="";$("newCustomerPhone").value="";$("newCustomerNote").value="";
+    const saveButton=$("save");
+    saveButton.disabled=true;
+    try{
+      let customerId=$("orderCustomer").value;
+      if(customerId==="__new__"){
+        const name=$("newCustomerName").value.trim();
+        if(!name){alert("Az új ügyfél neve kötelező.");return}
+        const {data,error}=await sb.from("vom_customers").insert({name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value}).select("id").single();
+        if(error){alert(error.message);return}
+        customerId=data.id;
+        const customerOption=document.createElement("option");
+        customerOption.value=customerId;customerOption.textContent=name;
+        $("orderCustomer").appendChild(customerOption);
+        $("orderCustomer").value=customerId;
+        $("newCustomerBox").classList.add("hidden");
+        $("newCustomerName").value="";$("newCustomerEmail").value="";$("newCustomerPhone").value="";$("newCustomerNote").value="";
+      }
+      if(!customerId){alert("Válassz vagy hozz létre ügyfelet.");return}
+      const lines=[];
+      for(const row of document.querySelectorAll(".order-product-row")){
+        const select=row.querySelector(".order-product-select");
+        let productId=select.value;
+        let productName="";
+        let price=Number(row.querySelector(".order-product-price").value||0);
+        const quantity=Math.max(1,Number(row.querySelector(".order-product-qty").value||1));
+        if(productId==="__new__"){
+          productName=row.querySelector(".new-product-name").value.trim();
+          if(!productName){alert("Az új termék neve kötelező.");return}
+          const rawPrice=row.querySelector(".new-product-new-price").value;
+          price=rawPrice===""?0:Number(rawPrice);
+          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price}).select("id,name,price").single();
+          if(error){alert(error.message);return}
+          productId=data.id;productName=data.name;
+          d.products.push(data);
+        }else{
+          if(!productId){alert("Minden terméksornál válassz terméket vagy hozz létre újat.");return}
+          const product=d.products.find(x=>x.id===productId);
+          productName=product?.name||"";
+        }
+        lines.push({name:productName,quantity,price,lineTotal:price*quantity});
+      }
+      if(!lines.length){alert("Adj hozzá legalább egy terméket.");return}
+      const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
+      const productDetails=lines.map(line=>`${line.name} – ${line.quantity} db × ${line.price.toLocaleString("hu-HU")} Ft = ${line.lineTotal.toLocaleString("hu-HU")} Ft`).join("\\n");
+      const details=[productDetails,$("note").value.trim()].filter(Boolean).join("\\n");
+      const {error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Rögzítve",notes:details});
+      if(error){alert(error.message);return}
+      close();await load();
+    }finally{
+      if($("save"))$("save").disabled=false;
     }
-    if(!customerId)return alert("Válassz vagy hozz létre ügyfelet.");
-    let productName="";
-    let total=Number($("total").value||0);
-    if($("orderProduct").value==="__new__"){
-      productName=$("newProductName").value.trim();
-      if(!productName)return alert("Az új termék neve kötelező.");
-      const rawPrice=$("newProductPrice").value;
-      const price=rawPrice===""?null:Number(rawPrice);
-      const {error}=await sb.from("vom_products").insert({name:productName,sku:$("newProductSku").value,price});
-      if(error)return alert(error.message);
-      if(rawPrice!==""&&!$("total").value)total=price;
-    }else if($("orderProduct").value){
-      const product=d.products.find(x=>x.id===$("orderProduct").value);
-      productName=product?.name||"";
-      if(product&&product.price!=null&&!$("total").value)total=Number(product.price);
-    }
-    const details=[productName?("Termék: "+productName):"", $("note").value.trim()].filter(Boolean).join("\\n");
-    const {error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Rögzítve",notes:details});
-    if(error)return alert(error.message);
-    close();await load();
   };
 };
 
