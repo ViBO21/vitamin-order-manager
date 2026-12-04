@@ -456,8 +456,17 @@ $("addo").onclick=()=>{
 };
 
 $("login").onclick=async()=>{
-  const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});
-  $("authmsg").textContent=error?error.message:"Bejelentkezés sikeres.";
+  const btn=$("login"),msg=$("authmsg");
+  if(!$("email").value.trim()||!$("password").value){msg.textContent="Add meg az e-mail-címedet és a jelszavadat.";return;}
+  btn.disabled=true;msg.textContent="Bejelentkezés folyamatban…";
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error)throw error;
+    if(data?.session){msg.textContent="Sikeres bejelentkezés.";await show(data.user);}
+    else msg.textContent="A bejelentkezés nem hozott létre munkamenetet. Próbáld újra.";
+  }catch(e){
+    msg.textContent="Bejelentkezési hiba: "+(e?.message||"Ismeretlen hiba");
+  }finally{btn.disabled=false;}
 };
 $("signup").onclick=async()=>{
   const {error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});
