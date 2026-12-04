@@ -152,7 +152,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <button data-tab="reminders">Emlékeztetők</button>
   </nav>
   <section id="dashboard">
-    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button class="primary" id="quickrem">+ Emlékeztető</button></div><div id="due" class="list"></div></div>
+    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>\n    <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
     <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><button data-go="orders">Összes rendelés</button></div><div id="recent" class="list"></div></div>
   </section>
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
@@ -256,7 +256,7 @@ async function load(){
   render();
 }
 function render(){
-  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
+  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());\n  const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");\n  const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
   $("so").textContent=d.orders.length;$("sr").textContent=due.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
@@ -269,7 +269,7 @@ function render(){
 
   const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
-  $("due").innerHTML=due.map(rh).join("")||empty("Nincs esedékes emlékeztető.");
+  $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");\n  $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
 
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
@@ -298,12 +298,12 @@ $("addp").onclick=()=>modal("Új termék",`
 );
 
 function reminder(){
-  modal("Új újrarendelési emlékeztető",`
+  modal("Új emlékeztető",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="field"><label>Termék neve</label><input id="prod" placeholder="Pl. D3-vitamin 2000 NE"></div>
     <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${today()}"></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,
-    ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false})}
+    ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false,reminder_type:"custom"})}
   );
 }
 $("addr").onclick=$("quickrem").onclick=reminder;
@@ -442,7 +442,7 @@ $("addo").onclick=()=>{
         const orderDate=new Date($("date").value+"T12:00:00");
         if(reminderDate<orderDate)reminderDate.setTime(orderDate.getTime());
         const dueDate=reminderDate.getFullYear()+"-"+String(reminderDate.getMonth()+1).padStart(2,"0")+"-"+String(reminderDate.getDate()).padStart(2,"0");
-        return {customer_id:customerId,product_name:line.name,due_date:dueDate,note:"Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false};
+        return {customer_id:customerId,product_name:line.name,due_date:dueDate,reminder_type:"reorder",note:"Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false};
       });
       if(reminderRows.length){
         const {error:reminderError}=await sb.from("vom_reminders").insert(reminderRows);
