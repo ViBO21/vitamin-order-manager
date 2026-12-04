@@ -51,6 +51,24 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .notice{background:#382e19;border:1px solid #6a542a;border-radius:12px;padding:12px;color:#ffe0a2;margin-bottom:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .danger{color:#ffaaaa}
+/* Egységes, rendezett emlékeztető-kártyák és műveleti gombok */
+.reminder-item{display:flex;align-items:center;gap:18px;min-width:0}
+.reminder-info{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.reminder-info h3{line-height:1.35}
+.reminder-info p{line-height:1.45}
+.reminder-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:8px}
+.reminder-actions button{height:42px;min-height:42px;padding:0 15px;border-radius:10px;font-size:14px;font-weight:650;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
+.reminder-actions button:active{transform:translateY(1px)}
+.reminder-actions .btn-edit{background:#203b2a;border:1px solid #3c7650;color:#d9f4e0}
+.reminder-actions .btn-edit:hover{background:#285238;border-color:#59a875}
+.reminder-actions .btn-delete{background:#2d1d1e;border:1px solid #684043;color:#ffb6b6}
+.reminder-actions .btn-delete:hover{background:#482729;border-color:#a45a5e}
+.reminder-actions .status-pill{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:1px solid transparent;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.reminder-actions .is-upcoming{background:#1d3440;color:#b5e3f5;border-color:#31576b}
+.reminder-actions .is-today{background:#493719;color:#ffdf9a;border-color:#80612b}
+.reminder-actions .is-overdue{background:#482527;color:#ffb4b4;border-color:#814044}
+.reminder-actions .is-done{background:#233b2c;color:#bce9c8;border-color:#3b6749}
+
 .foot{text-align:center;color:var(--m);font-size:12px;margin:22px}
 /* Mobil nézet */
 @media(max-width:680px){
@@ -245,7 +263,7 @@ function render(){
   const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
   $("olist").innerHTML=orders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
-  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">✎ Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
+  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
   $("due").innerHTML=due.map(rh).join("")||empty("Nincs esedékes emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
