@@ -292,15 +292,16 @@ $("addo").onclick=()=>{
       <div class="formgrid"><div class="field"><label>E-mail</label><input id="newCustomerEmail" type="email"></div><div class="field"><label>Telefon</label><input id="newCustomerPhone"></div></div>
       <div class="field"><label>Megjegyzés</label><textarea id="newCustomerNote"></textarea></div>
     </div>
-    <h3 style="margin:20px 0 4px">Rendelés adatai</h3>\n    <div class="field"><label>Termék</label><select id="orderProduct"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+    <div id="productSection">\n    <h3 style="margin:20px 0 4px">Rendelés adatai</h3>\n    <div class="field"><label>Termék</label><select id="orderProduct"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
     <div id="newProductBox" class="card hidden" style="margin:8px 0;padding:12px">
       <h3>Új termék adatai</h3>
       <div class="field"><label>Terméknév *</label><input id="newProductName"></div>
       <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="newProductSku"></div><div class="field"><label>Ár (Ft)</label><input id="newProductPrice" type="number" min="0"></div></div>
     </div>
+    </div>
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0"></div></div>
     <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Darabszám, további részletek..."></textarea></div>`);
-  $("orderCustomer").onchange=()=>$("newCustomerBox").classList.toggle("hidden",$("orderCustomer").value!=="__new__");
+  $("orderCustomer").onchange=()=>{const isNew=$("orderCustomer").value==="__new__";$("newCustomerBox").classList.toggle("hidden",!isNew);$("productSection").classList.toggle("hidden",isNew);};
   $("orderProduct").onchange=()=>{
     const isNew=$("orderProduct").value==="__new__";
     $("newProductBox").classList.toggle("hidden",!isNew);
