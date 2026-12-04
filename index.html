@@ -152,7 +152,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <button data-tab="reminders">Emlékeztetők</button>
   </nav>
   <section id="dashboard">
-    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>\n    <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
+    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
+    <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
     <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><button data-go="orders">Összes rendelés</button></div><div id="recent" class="list"></div></div>
   </section>
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
@@ -257,7 +258,8 @@ async function load(){
 }
 function render(){
   const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
-  const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");\n  const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
+  const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");
+  const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
   $("so").textContent=d.orders.length;$("sr").textContent=due.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
