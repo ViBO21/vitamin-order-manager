@@ -227,11 +227,21 @@ async function setupPushNotifications(){
   if(permission!=="granted") throw new Error("Az értesítési engedélyt nem adtad meg.");
   const registration=await navigator.serviceWorker.register("./sw.js");
   await navigator.serviceWorker.ready;
+  const expectedKey=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
   let subscription=await registration.pushManager.getSubscription();
+  if(subscription){
+    const currentKey=subscription.options.applicationServerKey;
+    const matches=currentKey && new Uint8Array(currentKey).length===expectedKey.length &&
+      new Uint8Array(currentKey).every((byte,index)=>byte===expectedKey[index]);
+    if(!matches){
+      await subscription.unsubscribe();
+      subscription=null;
+    }
+  }
   if(!subscription){
     subscription=await registration.pushManager.subscribe({
       userVisibleOnly:true,
-      applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      applicationServerKey:expectedKey
     });
   }
   const {error}=await sb.functions.invoke("register-push-subscription",{
