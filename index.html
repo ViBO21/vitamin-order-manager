@@ -420,7 +420,7 @@ $("addo").onclick=()=>{
         const orderDate=new Date($("date").value+"T12:00:00");
         if(reminderDate<orderDate)reminderDate.setTime(orderDate.getTime());
         const dueDate=reminderDate.getFullYear()+"-"+String(reminderDate.getMonth()+1).padStart(2,"0")+"-"+String(reminderDate.getDate()).padStart(2,"0");
-        return {customer_id:customerId,product_name:line.name,due_date:dueDate,note:"Automatikus újrarendelési emlékeztető. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false};
+        return {customer_id:customerId,product_name:line.name,due_date:dueDate,note:"Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false};
       });
       if(reminderRows.length){
         const {error:reminderError}=await sb.from("vom_reminders").insert(reminderRows);
