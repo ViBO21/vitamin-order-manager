@@ -177,10 +177,14 @@ const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const empty=x=>`<div class="empty">${x}</div>`;
 
+const validTabs=["dashboard","customers","products","orders","reminders"];
 function tab(t){
+  if(!validTabs.includes(t))t="dashboard";
   ["dashboard","customers","products","orders","reminders"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);
 }
+tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
 
