@@ -20,7 +20,7 @@ Deno.serve(async(req)=>{
       let delivered=0;
       for(const row of subs){
         try{await webpush.sendNotification(row.subscription,payload,{TTL:86400});delivered++;}
-        catch(e){const status=(e as {statusCode?:number}).statusCode;if(status===404||status===410){await admin.from("vom_push_subscriptions").delete().eq("endpoint",row.endpoint);removed++;}else console.error("Push delivery failed:",status,e);}
+        catch(e){const err=e as {statusCode?:number;body?:string};const status=err.statusCode;let reason="";try{reason=JSON.parse(err.body||"{}").reason||"";}catch{}if(status===404||status===410||(status===400&&reason==="VapidPkHashMismatch")){const {error:deleteError}=await admin.from("vom_push_subscriptions").delete().eq("endpoint",row.endpoint);if(deleteError)console.error("Could not remove invalid push subscription:",deleteError);else removed++;}else console.error("Push delivery failed:",status,reason,e);}
       }
       if(delivered>0){const {error}=await admin.from("vom_reminders").update({push_sent_at:new Date().toISOString()}).eq("id",reminder.id);if(error)throw error;sent++;}
     }
