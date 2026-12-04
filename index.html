@@ -128,6 +128,51 @@ async function add(table,obj){
   const {error}=await sb.from("vom_"+table).insert(obj);
   if(error)alert(error.message);else{close();await load()}
 }
+async function update(table,id,obj){
+  const {error}=await sb.from("vom_"+table).update(obj).eq("id",id);
+  if(error)alert(error.message);else{close();await load()}
+}
+async function removeItem(table,id){
+  if(!confirm("Biztosan törlöd ezt a tételt?"))return;
+  const {error}=await sb.from("vom_"+table).delete().eq("id",id);
+  if(error)alert(error.message);else await load();
+}
+function editCustomer(x){
+  modal("Ügyfél módosítása",`
+    <div class="field"><label>Név *</label><input id="n" value="${esc(x.name)}"></div>
+    <div class="formgrid"><div class="field"><label>E-mail</label><input id="e" value="${esc(x.email||"")}"></div><div class="field"><label>Telefon</label><input id="p" value="${esc(x.phone||"")}"></div></div>
+    <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>`,
+    ()=>{if(!$("n").value.trim())return alert("A név kötelező.");update("customers",x.id,{name:$("n").value.trim(),email:$("e").value,phone:$("p").value,note:$("note").value})}
+  );
+}
+function editProduct(x){
+  modal("Termék módosítása",`
+    <div class="field"><label>Terméknév *</label><input id="n" value="${esc(x.name)}"></div>
+    <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku" value="${esc(x.sku||"")}"></div><div class="field"><label>Ár (Ft)</label><input id="price" type="number" value="${x.price??""}"></div></div>`,
+    ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null})}
+  );
+}
+function editOrder(x){
+  modal("Rendelés módosítása",`
+    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+    <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" value="${x.total??0}"></div></div>
+    <div class="field"><label>Állapot</label><input id="status" value="${esc(x.status||"Rögzítve")}"></div>
+    <div class="field"><label>Rendelés részletei</label><textarea id="note">${esc(x.notes||"")}</textarea></div>`,
+    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("orders",x.id,{customer_id:$("c").value,order_date:$("date").value,total:Number($("total").value||0),status:$("status").value.trim()||"Rögzítve",notes:$("note").value})}
+  );
+  $("c").value=x.customer_id;
+}
+function editReminder(x){
+  modal("Emlékeztető módosítása",`
+    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+    <div class="field"><label>Termék neve</label><input id="prod" value="${esc(x.product_name||"")}"></div>
+    <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}"></div>
+    <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>
+    <div class="field"><label><input id="completed" type="checkbox" style="width:auto" ${x.completed?"checked":""}> Teljesítve</label></div>`,
+    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
+  );
+  $("c").value=x.customer_id;
+}
 async function load(){
   for(const n of ["customers","products","orders","reminders"]){
     const sortColumn=n==="reminders"?"due_date":"created_at";
@@ -143,23 +188,26 @@ function render(){
   $("so").textContent=d.orders.length;$("sr").textContent=due.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
 
-  $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><button class="danger" data-del="customers" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs ügyfél.");
-  $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div>`).join("")||empty("Még nincs termék.");
+  $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button data-edit="customers" data-id="${x.id}">Módosítás</button><button class="danger" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs ügyfél.");
+  $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button data-edit="products" data-id="${x.id}">Módosítás</button><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
 
   const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
-  $("olist").innerHTML=orders.map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
+  $("olist").innerHTML=orders.map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><div class="row"><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
-  const rh=x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><span class="pill">${x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő"}</span></div>`;
+  const rh=x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row"><span class="pill">${x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő"}</span><button data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`;
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
   $("due").innerHTML=due.map(rh).join("")||empty("Nincs esedékes emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
 
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
-    if(confirm("Biztosan törlöd?")){
-      const {error}=await sb.from("vom_"+b.dataset.del).delete().eq("id",b.dataset.id);
-      if(error)alert(error.message);else await load();
-    }
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const table=b.dataset.edit, item=d[table].find(x=>x.id===b.dataset.id);
+    if(!item)return;
+    if(table==="customers")editCustomer(item);
+    else if(table==="products")editProduct(item);
+    else if(table==="orders")editOrder(item);
+    else if(table==="reminders")editReminder(item);
   });
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeItem(b.dataset.del,b.dataset.id));
 }
 function customerOpts(){return d.customers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}
 
