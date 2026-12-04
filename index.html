@@ -320,7 +320,13 @@ $("addo").onclick=()=>{
       const {data,error}=await sb.from("vom_customers").insert({name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value}).select("id").single();
       if(error)return alert(error.message);
       customerId=data.id;
-      close();await load();return;
+      const customerOption=document.createElement("option");
+      customerOption.value=customerId;
+      customerOption.textContent=name;
+      $("orderCustomer").appendChild(customerOption);
+      $("orderCustomer").value=customerId;
+      $("orderCustomer").onchange();
+      $("newCustomerName").value="";$("newCustomerEmail").value="";$("newCustomerPhone").value="";$("newCustomerNote").value="";
     }
     if(!customerId)return alert("Válassz vagy hozz létre ügyfelet.");
     let productName="";
