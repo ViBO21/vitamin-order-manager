@@ -49,7 +49,52 @@ input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px so
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .danger{color:#ffaaaa}
 .foot{text-align:center;color:var(--m);font-size:12px;margin:22px}
-@media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.top{flex-wrap:wrap;align-items:flex-start;gap:12px;margin-bottom:20px}.top>.brand{flex:1 1 100%;min-width:0}.top>.row{width:100%;justify-content:flex-end}.head{align-items:flex-start;flex-direction:column}}
+/* Mobil nézet */
+@media(max-width:680px){
+  body{font-size:15px}
+  .wrap{width:100%;padding:calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom))}
+  .card{padding:14px;border-radius:15px;margin-bottom:12px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:12px;min-width:0}
+  .stat strong{font-size:22px}
+  .formgrid{grid-template-columns:1fr;gap:4px}
+  .top{flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+  .top>.brand{flex:1 1 100%;min-width:0}
+  .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .top>.row button{width:100%;min-height:44px}
+  .brand h1{font-size:17px}
+  .brand small{font-size:12px}
+  .logo{padding:9px;font-size:21px}
+  .tabs{margin:14px -12px 12px;padding:0 12px 7px;gap:7px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .tabs button{flex:0 0 auto;min-height:42px;padding:10px 13px;scroll-snap-align:start}
+  .head{align-items:stretch;flex-direction:column;gap:10px}
+  .head h2{font-size:18px}
+  .head button{width:100%;min-height:44px}
+  .item{align-items:stretch;flex-direction:column;gap:10px;padding:13px}
+  .item>div:first-child{min-width:0;overflow-wrap:anywhere}
+  .item>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .item>.row button{width:100%;min-width:0;min-height:42px;padding:9px 8px;font-size:14px}
+  .item>.row b{align-self:center}
+  .item>.pill{align-self:flex-start}
+  button{min-height:42px}
+  input,select,textarea{font-size:16px;min-height:46px}
+  textarea{min-height:90px}
+  .modal{align-items:end;padding:0}
+  .modalbox{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:17px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto}
+  .modalbox>.head{flex-direction:row;align-items:center}
+  #save{width:100%;min-height:48px;position:sticky;bottom:0}
+  .auth{margin:5vh auto}
+  .auth .row{display:grid;grid-template-columns:1fr}
+  .auth .row button{width:100%;min-height:46px}
+  .foot{margin:18px 8px;font-size:11px}
+}
+@media(max-width:380px){
+  .wrap{padding-left:9px;padding-right:9px}
+  .stat{padding:10px}
+  .stat strong{font-size:20px}
+  .item>.row{grid-template-columns:1fr 1fr}
+  .item>.row button{font-size:13px}
+}
 </style>
 </head>
 <body>
