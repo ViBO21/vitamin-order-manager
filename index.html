@@ -256,7 +256,8 @@ async function load(){
   render();
 }
 function render(){
-  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());\n  const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");\n  const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
+  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
+  const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");\n  const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
   $("so").textContent=d.orders.length;$("sr").textContent=due.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
@@ -269,7 +270,8 @@ function render(){
 
   const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
-  $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");\n  $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
+  $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
+  $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
 
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
