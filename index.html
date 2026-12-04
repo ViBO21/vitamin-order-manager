@@ -299,9 +299,11 @@ $("addo").onclick=()=>{
       <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="newProductSku"></div><div class="field"><label>Ár (Ft)</label><input id="newProductPrice" type="number" min="0"></div></div>
     </div>
     </div>
+    <div id="orderDetailsSection">
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0"></div></div>
-    <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Darabszám, további részletek..."></textarea></div>`);
-  $("orderCustomer").onchange=()=>{const isNew=$("orderCustomer").value==="__new__";$("newCustomerBox").classList.toggle("hidden",!isNew);$("productSection").classList.toggle("hidden",isNew);};
+    <div class="field"><label>Rendelés részletei</label><textarea id="note" placeholder="Darabszám, további részletek..."></textarea></div>
+    </div>`);
+  $("orderCustomer").onchange=()=>{const isNew=$("orderCustomer").value==="__new__";$("newCustomerBox").classList.toggle("hidden",!isNew);$("productSection").classList.toggle("hidden",isNew);$("orderDetailsSection").classList.toggle("hidden",isNew);};
   $("orderProduct").onchange=()=>{
     const isNew=$("orderProduct").value==="__new__";
     $("newProductBox").classList.toggle("hidden",!isNew);
@@ -318,6 +320,7 @@ $("addo").onclick=()=>{
       const {data,error}=await sb.from("vom_customers").insert({name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value}).select("id").single();
       if(error)return alert(error.message);
       customerId=data.id;
+      close();await load();return;
     }
     if(!customerId)return alert("Válassz vagy hozz létre ügyfelet.");
     let productName="";
