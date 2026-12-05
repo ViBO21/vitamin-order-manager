@@ -26,6 +26,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .field label,.muted{color:var(--m)}
 .brand,.top,.head,.item{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{justify-content:flex-start}
+.home-brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.home-brand:focus-visible{outline:2px solid var(--g);outline-offset:4px;border-radius:12px}
 .logo{background:#1d5634;border-radius:12px;padding:10px;font-size:23px}
 .brand h1{font-size:19px;margin:0}
 .brand small{color:var(--m)}
@@ -137,7 +139,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 
 <div id="app" class="wrap hidden">
   <header class="top">
-    <div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div>
+    <div class="brand home-brand" data-home role="link" tabindex="0" aria-label="Vissza az áttekintéshez"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div>
     <div class="row"><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div>
   </header>
   <div id="notices"></div>
@@ -193,6 +195,10 @@ function tab(t){
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
+document.querySelectorAll("[data-home]").forEach(b=>{
+  b.addEventListener("click",()=>tab("dashboard"));
+  b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tab("dashboard")}});
+});
 
 function modal(title,html,save){
   $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");
