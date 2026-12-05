@@ -19,6 +19,7 @@ body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(-
 button,input,select,textarea{font:inherit}
 button{background:var(--p2);color:var(--t);border:1px solid var(--line);border-radius:11px;padding:10px 14px}
 button.primary{background:#1f8d50;border-color:#1f8d50;font-weight:650}
+button.notify-active{background:#1d5634;border-color:#4eaa70;color:#d9f4e0;cursor:default}
 input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}
 select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23a8b7aa%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 .field{display:grid;gap:6px;margin:12px 0}
@@ -526,21 +527,44 @@ async function setupPushNotifications(){
   if(error) throw error;
   return true;
 }
+async function refreshNotifyButton(){
+  const button=$("notify");
+  button.disabled=false;
+  button.classList.remove("notify-active");
+  button.textContent="🔔 Értesítések bekapcsolása";
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;
+    const registration=await navigator.serviceWorker.getRegistration();
+    const subscription=await registration?.pushManager?.getSubscription();
+    if(!subscription)return;
+    const currentKey=subscription.options.applicationServerKey;
+    const expectedKey=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    const matches=currentKey&&new Uint8Array(currentKey).length===expectedKey.length&&
+      new Uint8Array(currentKey).every((byte,index)=>byte===expectedKey[index]);
+    if(matches){
+      button.textContent="✓ Értesítések aktívak";
+      button.classList.add("notify-active");
+      button.disabled=true;
+    }
+  }catch(e){console.warn("Értesítési állapot ellenőrzése sikertelen:",e);}
+}
 $("notify").onclick=async()=>{
   const button=$("notify");
   button.disabled=true;
   try{
     await setupPushNotifications();
-    alert("Sikeres! Ez az eszköz feliratkozott a vitaminos emlékeztetőkre. A háttérben érkező push értesítésekhez a szerveroldali beállításnak is aktívnak kell lennie.");
+    await refreshNotifyButton();
+    alert("Sikeres! Ez az eszköz feliratkozott a vitaminos emlékeztetőkre.");
   }catch(e){
     alert(e.message||"Nem sikerült bekapcsolni az értesítéseket.");
   }finally{
-    button.disabled=false;
+    if(!button.classList.contains("notify-active"))button.disabled=false;
   }
 };
 
 async function show(user){
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("user").textContent=user.email||"Bejelentkezve";
+  await refreshNotifyButton();
   try{
     await load();
     const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
