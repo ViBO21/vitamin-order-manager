@@ -45,6 +45,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .item h3{margin:0 0 4px;font-size:15px}
 .item p{margin:0;color:var(--m);font-size:13px}
 .pill{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:30px;background:#263a2b;color:#b9efc8;padding:5px 9px;font-size:12px}
+.order-status{margin-top:7px;font-weight:650}.order-status[data-status="Teljesítve"]{background:#233b2c;color:#bce9c8}.order-status[data-status="Feldolgozás alatt"]{background:#1d3440;color:#b5e3f5}.order-status[data-status="Törölve"]{background:#482527;color:#ffb4b4}
 .empty{text-align:center;padding:25px;color:var(--m)}
 .modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:3}
 .modalbox{width:min(550px,100%);max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--line);border-radius:17px;padding:18px}
@@ -228,13 +229,19 @@ function editProduct(x){
     ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,duration_days:days?Number(days):null})}
   );
 }
+const ORDER_STATUSES=["Új","Feldolgozás alatt","Teljesítve","Törölve"];
+function orderStatusOptions(current){
+  const value=current==="Rögzítve"||!current?"Új":current;
+  const statuses=ORDER_STATUSES.includes(value)?ORDER_STATUSES:[...ORDER_STATUSES,value];
+  return statuses.map(status=>`<option value="${esc(status)}" ${status===value?"selected":""}>${esc(status)}</option>`).join("");
+}
 function editOrder(x){
   modal("Rendelés módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" value="${x.total??0}"></div></div>
-    <div class="field"><label>Állapot</label><input id="status" value="${esc(x.status||"Rögzítve")}"></div>
+    <div class="field"><label>Állapot</label><select id="status">${orderStatusOptions(x.status)}</select></div>
     <div class="field"><label>Rendelés részletei</label><textarea id="note">${esc(x.notes||"")}</textarea></div>`,
-    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("orders",x.id,{customer_id:$("c").value,order_date:$("date").value,total:Number($("total").value||0),status:$("status").value.trim()||"Rögzítve",notes:$("note").value})}
+    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("orders",x.id,{customer_id:$("c").value,order_date:$("date").value,total:Number($("total").value||0),status:$("status").value,notes:$("note").value})}
   );
   $("c").value=x.customer_id;
 }
@@ -270,7 +277,7 @@ function render(){
   $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button data-edit="products" data-id="${x.id}">Módosítás</button><button class="danger" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
 
   const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
-  $("olist").innerHTML=orders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
+  $("olist").innerHTML=orders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
   const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
@@ -438,7 +445,7 @@ $("addo").onclick=()=>{
       const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
       const productDetails=lines.map(line=>`${line.name} – ${line.quantity} db × ${line.price.toLocaleString("hu-HU")} Ft = ${line.lineTotal.toLocaleString("hu-HU")} Ft`).join("\\n");
       const details=[productDetails,$("note").value.trim()].filter(Boolean).join("\\n");
-      const {error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Rögzítve",notes:details});
+      const {error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Új",notes:details});
       if(error){alert(error.message);return}
       const reminderRows=lines.filter(line=>line.durationDays>0).map(line=>{
         const expiry=new Date($("date").value+"T12:00:00");
