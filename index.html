@@ -88,17 +88,19 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .stat{padding:12px;min-width:0}
   .stat strong{font-size:22px}
   .formgrid{grid-template-columns:1fr;gap:4px}
-  .top{flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
-  .top>.brand{flex:1 1 100%;min-width:0}
-  .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr}
-  .mobile-menu-btn{display:block}
-  .tabs{display:none;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0 0 17px;padding:10px;gap:8px}
+  .top{position:relative;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+  .top>.brand{flex:1 1 100%;min-width:0;padding-right:116px}
+  .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .mobile-menu-btn{display:block;position:absolute;top:0;right:0;width:auto!important;min-width:104px;min-height:46px;background:linear-gradient(145deg,#245fbd,#17458f);border:1px solid #6da4ff;color:#fff;font-weight:750;box-shadow:0 3px 12px rgba(20,80,170,.35)}
+  .mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#a65b16,#7b3d0b);border:1px solid #ffc06a;color:#fff3df;box-shadow:0 0 0 2px rgba(255,192,106,.2),0 5px 16px rgba(0,0,0,.35)}
+  .tabs{display:none;position:absolute;z-index:20;top:100%;left:0;right:0;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:8px 0 0;padding:12px;gap:9px;background:linear-gradient(145deg,#173b58,#102b43);border:2px solid #4d9bd5;border-radius:17px;box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
   .tabs.menu-open{display:grid}
-  .top>.row button{width:100%;min-height:44px}
+  .top>.row button:not(.mobile-menu-btn){width:100%;min-height:44px}
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
   .logo{padding:9px;font-size:21px}
-  .tabs button{width:100%;min-width:0;min-height:48px;padding:10px 8px;white-space:normal;gap:7px}
+  .tabs button{width:100%;min-width:0;min-height:48px;padding:10px 8px;white-space:normal;gap:7px;background:rgba(255,255,255,.07);border:1px solid rgba(151,205,245,.32)}
+  .tabs .active{background:linear-gradient(145deg,#286b9c,#1c527b);border-color:#9bd5ff;box-shadow:0 2px 10px rgba(45,145,210,.35)}
   .tabs .nav-icon{width:18px;height:18px;flex-basis:18px}
   .head{align-items:stretch;flex-direction:column;gap:10px}
   .head h2{font-size:18px}
