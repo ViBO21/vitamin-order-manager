@@ -123,6 +123,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .item>.row{grid-template-columns:1fr 1fr}
   .item>.row button{font-size:13px}
 }
+
+/* Statisztikai áttekintés */
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}.stats-row{display:grid;gap:5px;min-width:0}.stats-row-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;min-width:0}.stats-row-top span:first-child{overflow-wrap:anywhere;color:var(--m)}.stats-row-top strong{white-space:nowrap;font-variant-numeric:tabular-nums}.stats-track{height:7px;border-radius:20px;background:#26352a;overflow:hidden}.stats-fill{height:100%;border-radius:20px;background:var(--g)}.stats-empty{color:var(--m);font-size:13px}@media(max-width:680px){.stats-grid{grid-template-columns:1fr}.stats-panel{padding:12px}}
 </style>
 </head>
 <body>
@@ -158,6 +161,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <button data-tab="products">Termékek</button>
   </nav>
   <section id="dashboard">
+    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div></div></div>
     <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
     <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
     <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><div class="row"><button class="primary" data-add-order>+ Új rendelés</button><button data-go="orders">Összes rendelés</button></div></div><div id="recent" class="list"></div></div>
@@ -404,6 +408,24 @@ function render(){
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
   $("so").textContent=d.orders.length;$("sr").textContent=due.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
+
+  // A törölt rendelések nem számítanak bele a forgalmi statisztikákba.
+  const validOrders=d.orders.filter(x=>x.status!=="Törölve");
+  const money=n=>Number(n||0).toLocaleString("hu-HU")+" Ft";
+  const monthKeys=[];const now=new Date();
+  for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
+  const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
+  const maxMonth=Math.max(1,...monthly.map(x=>x.total));
+  $("monthlyStats").innerHTML=monthly.map(x=>`<div class="stats-row"><div class="stats-row-top"><span>${x.label}</span><strong>${money(x.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(x.total/maxMonth*100)}%"></div></div></div>`).join("");
+  const productTotals=new Map();const linePattern=/(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft/g;
+  validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
+  const topProducts=[...productTotals.entries()].sort((a,b)=>b[1].quantity-a[1].quantity).slice(0,5);const maxProduct=Math.max(1,...topProducts.map(x=>x[1].quantity));
+  $("productStats").innerHTML=topProducts.length?topProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A korábbi rendelések terméksorai alapján még nincs megjeleníthető adat.</div>';
+  const customerTotals=new Map();validOrders.forEach(o=>{const old=customerTotals.get(o.customer_id)||{total:0,count:0};old.total+=Number(o.total||0);old.count++;customerTotals.set(o.customer_id,old);});
+  const topCustomers=[...customerTotals.entries()].sort((a,b)=>b[1].total-a[1].total).slice(0,5);const maxCustomer=Math.max(1,...topCustomers.map(x=>x[1].total));
+  $("customerStats").innerHTML=topCustomers.length?topCustomers.map(([id,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(cn(id))} · ${v.count} rendelés</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.total/maxCustomer*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">Még nincs rendelési adat.</div>';
+  const totalRevenue=validOrders.reduce((sum,o)=>sum+Number(o.total||0),0);const completedOrders=validOrders.filter(o=>o.status==="Teljesítve").length;
+  $("summaryStats").innerHTML=[["Összes forgalom",money(totalRevenue)],["Érvényes rendelések",validOrders.length+" db"],["Teljesített rendelések",completedOrders+" db"],["Átlagos rendelési érték",money(validOrders.length?totalRevenue/validOrders.length:0)]].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
 
   $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs ügyfél.");
   $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button class="btn-edit" data-edit="products" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
