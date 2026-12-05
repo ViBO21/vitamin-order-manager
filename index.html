@@ -85,6 +85,23 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .backup-check-list label{display:flex;align-items:center;gap:12px;min-height:32px;color:var(--t);line-height:1.35}
 .backup-check-list input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;accent-color:#d6ad55;width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;border:0;border-radius:4px;background:transparent}
 
+/* Visszaállítási előnézet: a választók és a hozzájuk tartozó szöveg együtt maradnak */
+.backup-choice-info .backup-check-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.backup-choice-info .backup-check-list label{display:flex;align-items:flex-start;justify-content:flex-start;gap:10px;width:100%;min-width:0;line-height:1.5;overflow-wrap:anywhere}
+.backup-choice-info .backup-check-list input[type="radio"],
+.backup-choice-info .backup-check-list input[type="checkbox"],
+.backup-choice-info [data-restore-confirm]{
+  appearance:auto;-webkit-appearance:auto;
+  display:inline-block;
+  width:18px;min-width:18px;max-width:18px;
+  height:18px;min-height:18px;
+  flex:0 0 18px;
+  margin:2px 0 0;padding:0;
+  accent-color:#d6ad55;
+}
+.backup-choice-info [data-restore-confirm]{vertical-align:top}
+
+
 /* Kompakt, áttetsző arany fájlválasztó – az Értesítések menügomb stílusában */
 .backup-choice-info input[type="file"]::file-selector-button,
 .backup-choice-info input[type="file"]::-webkit-file-upload-button{
