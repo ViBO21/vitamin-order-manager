@@ -81,6 +81,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .backup-option-copy small{color:var(--m);font-size:12px;line-height:1.4}
 .backup-option-arrow{color:#9acda7;font-size:25px}
 .backup-choice-info{margin-top:14px;padding:13px;border:1px solid #49634d;border-radius:12px;background:#15251a;color:#ccebd3;font-size:13px;line-height:1.5}
+.backup-check-list{display:grid;gap:14px;margin:14px 0}
+.backup-check-list label{display:flex;align-items:center;gap:12px;min-height:32px;color:var(--t);line-height:1.35}
+.backup-check-list input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;accent-color:#d6ad55;width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;border:0;border-radius:4px;background:transparent}
 
 #notices{margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -437,12 +440,12 @@ document.querySelectorAll("[data-backup-choice]").forEach(button=>button.onclick
   }else if(button.dataset.backupChoice==="selected"){
     info.innerHTML=`
       <strong>Válaszd ki a menteni kívánt adattípusokat:</strong>
-      <div style="display:grid;gap:12px;margin:14px 0">
-        <label><input type="checkbox" data-backup-table value="vom_customers" checked style="width:auto;margin-right:8px">Ügyfelek</label>
-        <label><input type="checkbox" data-backup-table value="vom_products" checked style="width:auto;margin-right:8px">Termékek</label>
-        <label><input type="checkbox" data-backup-table value="vom_orders" checked style="width:auto;margin-right:8px">Rendelések</label>
-        <label><input type="checkbox" data-backup-table value="vom_order_items" checked style="width:auto;margin-right:8px">Rendelési tételek</label>
-        <label><input type="checkbox" data-backup-table value="vom_reminders" checked style="width:auto;margin-right:8px">Emlékeztetők</label>
+      <div class="backup-check-list">
+        <label><input type="checkbox" data-backup-table value="vom_customers" checked>Ügyfelek</label>
+        <label><input type="checkbox" data-backup-table value="vom_products" checked>Termékek</label>
+        <label><input type="checkbox" data-backup-table value="vom_orders" checked>Rendelések</label>
+        <label><input type="checkbox" data-backup-table value="vom_order_items" checked>Rendelési tételek</label>
+        <label><input type="checkbox" data-backup-table value="vom_reminders" checked>Emlékeztetők</label>
       </div>
       <p style="margin:8px 0 14px;color:var(--m)">A kapcsolódó adatok megőrzéséhez rendeléseknél érdemes az ügyfeleket és a rendelési tételeket is kijelölni.</p>
       <button type="button" class="primary" data-export-selected>Kiválasztott adatok mentése</button>
