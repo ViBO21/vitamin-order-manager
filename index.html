@@ -826,7 +826,7 @@ async function refreshNotifyButton(){
   const button=$("notify");
   button.disabled=false;
   button.classList.remove("notify-active");
-  button.textContent="🔔 Értesítések bekapcsolása";
+  button.querySelector("span").textContent="Értesítések bekapcsolása";
   try{
     if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;
     const registration=await navigator.serviceWorker.getRegistration();
@@ -837,7 +837,7 @@ async function refreshNotifyButton(){
     const matches=currentKey&&new Uint8Array(currentKey).length===expectedKey.length&&
       new Uint8Array(currentKey).every((byte,index)=>byte===expectedKey[index]);
     if(matches){
-      button.textContent="✓ Értesítések kikapcsolása";
+      button.querySelector("span").textContent="Értesítések kikapcsolása";
       button.classList.add("notify-active");
     }
   }catch(e){console.warn("Értesítési állapot ellenőrzése sikertelen:",e);}
