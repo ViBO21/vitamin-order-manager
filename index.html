@@ -150,7 +150,19 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 }
 
 /* Statisztikai áttekintés */
-.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}.stats-row{display:grid;gap:5px;min-width:0}.stats-row-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;min-width:0}.stats-row-top span:first-child{overflow-wrap:anywhere;color:var(--m)}.stats-row-top strong{white-space:nowrap;font-variant-numeric:tabular-nums}.stats-track{height:7px;border-radius:20px;background:#26352a;overflow:hidden}.stats-fill{height:100%;border-radius:20px;background:var(--g)}.stats-empty{color:var(--m);font-size:13px}@media(max-width:680px){.stats-grid{grid-template-columns:1fr}.stats-panel{padding:12px}}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
+.revenue-chart{width:100%;min-width:0}
+.revenue-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
+.revenue-axis{fill:#8fa497;font-size:11px}
+.revenue-month{fill:#a8b8ad;font-size:11px}
+.revenue-area{fill:url(#revenueArea)}
+.revenue-line{fill:none;stroke:#65d995;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.revenue-dot{fill:#14251a;stroke:#75e3a2;stroke-width:3}
+.revenue-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;padding-top:8px;border-top:1px solid rgba(160,190,170,.12)}
+.revenue-values div{display:flex;justify-content:space-between;gap:8px;font-size:11px;min-width:0}
+.revenue-values span{color:var(--m)}
+.revenue-values strong{white-space:nowrap;font-variant-numeric:tabular-nums}.stats-row{display:grid;gap:5px;min-width:0}.stats-row-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;min-width:0}.stats-row-top span:first-child{overflow-wrap:anywhere;color:var(--m)}.stats-row-top strong{white-space:nowrap;font-variant-numeric:tabular-nums}.stats-track{height:7px;border-radius:20px;background:#26352a;overflow:hidden}.stats-fill{height:100%;border-radius:20px;background:var(--g)}.stats-empty{color:var(--m);font-size:13px}@media(max-width:680px){.stats-grid{grid-template-columns:1fr}.stats-panel{padding:12px}}
 </style>
 </head>
 <body>
@@ -449,7 +461,14 @@ function render(){
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
-  $("monthlyStats").innerHTML=[...monthly].reverse().map(x=>`<div class="stats-row"><div class="stats-row-top"><span>${x.label}</span><strong>${money(x.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(x.total/maxMonth*100)}%"></div></div></div>`).join("");
+  const chartW=600,chartH=230,left=58,right=18,top=22,bottom=48,plotW=chartW-left-right,plotH=145;
+  const points=monthly.map((x,i)=>({ ...x,x:left+(plotW/(monthly.length-1))*i,y:top+plotH-(x.total/maxMonth)*plotH }));
+  const linePath=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+  const areaPath=linePath+` L ${points[points.length-1].x} ${top+plotH} L ${points[0].x} ${top+plotH} Z`;
+  const axisLabels=[0,.5,1].map(r=>{const y=top+plotH-r*plotH;return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-10}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonth*r).toLocaleString("hu-HU")}</text>`;}).join("");
+  const monthLabels=points.map(p=>`<text x="${p.x}" y="${chartH-12}" text-anchor="middle" class="revenue-month">${p.label.replace(".","")}</text>`).join("");
+  const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" class="revenue-dot"><title>${p.label}: ${money(p.total)}</title></circle>`).join("");
+  $("monthlyStats").innerHTML=`<div class="revenue-chart"><svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".32"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg></div><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div>`;
   const productTotals=new Map();const linePattern=/(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft/g;
   validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
   const topProducts=[...productTotals.entries()].sort((a,b)=>b[1].quantity-a[1].quantity).slice(0,5);const maxProduct=Math.max(1,...topProducts.map(x=>x[1].quantity));
