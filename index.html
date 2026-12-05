@@ -160,8 +160,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .quick-tile{display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;min-width:0;min-height:76px;padding:13px;background:linear-gradient(145deg,#1b2b20,#142019);border:1px solid #344b39;border-radius:15px;transition:transform .16s,border-color .16s,background .16s}
 .quick-tile:hover{transform:translateY(-2px);border-color:#5b9d6d;background:#203829}
-.quick-tile.quick-primary{background:linear-gradient(145deg,#237d49,#185c36);border-color:#3e9b60}
-.quick-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:rgba(118,219,151,.13);color:#a6f0bb;font-size:23px}
+
+.quick-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:rgba(118,219,151,.13);color:#a6f0bb}.quick-icon .nav-icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .quick-tile b,.quick-tile small{display:block}
 .quick-tile b{font-size:13px}
 .quick-tile small{font-size:11px;color:#a8b7aa;margin-top:3px}
@@ -195,7 +195,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 /* Statisztikai áttekintés */
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
 .revenue-chart{width:100%;min-width:0}
-.revenue-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.revenue-chart svg{display:block;width:100%;height:auto;overflow:hidden}.revenue-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding-top:12px;margin-top:4px;border-top:1px solid rgba(160,190,170,.12)}.revenue-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;min-width:0}.revenue-values span{color:var(--m);white-space:nowrap}.revenue-values strong{white-space:nowrap;font-variant-numeric:tabular-nums}@media(max-width:600px){.revenue-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
 .revenue-axis{fill:#8fa497;font-size:11px}
 .revenue-month{fill:#a8b8ad;font-size:11px}
@@ -249,10 +249,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div>
     </div>
     <div class="quick-actions">
-      <button class="quick-tile quick-primary" id="dashAddOrder"><span class="quick-icon">＋</span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
-      <button class="quick-tile" id="dashAddCustomer"><span class="quick-icon">♙</span><span><b>Új ügyfél</b><small>Ügyfél hozzáadása</small></span></button>
-      <button class="quick-tile" id="dashAddProduct"><span class="quick-icon">✚</span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
-      <button class="quick-tile" id="quickrem"><span class="quick-icon">♧</span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
+      <button class="quick-tile" id="dashAddOrder"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg></span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
+      <button class="quick-tile" id="dashAddCustomer"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg></span><span><b>Új ügyfél</b><small>Ügyfél hozzáadása</small></span></button>
+      <button class="quick-tile" id="dashAddProduct"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg></span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
+      <button class="quick-tile" id="quickrem"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
     </div>
     <div class="dashboard-grid">
       <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div></div>
@@ -519,14 +519,14 @@ function render(){
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
-  const chartW=600,chartH=230,left=58,right=18,top=22,bottom=48,plotW=chartW-left-right,plotH=145;
-  const points=monthly.map((x,i)=>({ ...x,x:left+(plotW/(monthly.length-1))*i,y:top+plotH-(x.total/maxMonth)*plotH }));
+  const chartW=720,chartH=250,left=68,right=22,top=24,plotW=chartW-left-right,plotH=165,baseY=top+plotH;
+  const points=monthly.map((x,i)=>({ ...x,x:left+(plotW/(monthly.length-1))*i,y:baseY-(x.total/maxMonth)*plotH }));
   const linePath=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
-  const areaPath=linePath+` L ${points[points.length-1].x} ${top+plotH} L ${points[0].x} ${top+plotH} Z`;
-  const axisLabels=[0,.5,1].map(r=>{const y=top+plotH-r*plotH;return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-10}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonth*r).toLocaleString("hu-HU")}</text>`;}).join("");
-  const monthLabels=points.map(p=>`<text x="${p.x}" y="${chartH-12}" text-anchor="middle" class="revenue-month">${p.label.replace(".","")}</text>`).join("");
-  const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" class="revenue-dot"><title>${p.label}: ${money(p.total)}</title></circle>`).join("");
-  const revenueChartHtml=`<div class="revenue-chart"><svg viewBox="0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".32"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg></div><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div>`;
+  const areaPath=linePath+` L ${points[points.length-1].x} ${baseY} L ${points[0].x} ${baseY} Z`;
+  const axisLabels=[0,.5,1].map(r=>{const y=baseY-r*plotH;const label=Math.round(maxMonth*r);return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${label===0?"0":label>=100000?(label/1000).toLocaleString("hu-HU")+" e":Math.round(label/1000)+" e"}</text>`;}).join("");
+  const monthLabels=points.map(p=>`<text x="${p.x}" y="${chartH-18}" text-anchor="middle" class="revenue-month">${p.label.replace(/\\.$/,"")}</text>`).join("");
+  const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5.5" class="revenue-dot"><title>${p.label}: ${money(p.total)}</title></circle>`).join("");
+  const revenueChartHtml=`<div class="revenue-chart"><svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".28"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div></div>`;
   $("monthlyStats").innerHTML=revenueChartHtml;$("dashboardMonthlyStats").innerHTML=revenueChartHtml;
   const productTotals=new Map();const linePattern=/(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft/g;
   validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
