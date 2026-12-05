@@ -526,16 +526,26 @@ function render(){
   const axisLabels=[0,.5,1].map(r=>{const y=top+plotH-r*plotH;return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-10}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonth*r).toLocaleString("hu-HU")}</text>`;}).join("");
   const monthLabels=points.map(p=>`<text x="${p.x}" y="${chartH-12}" text-anchor="middle" class="revenue-month">${p.label.replace(".","")}</text>`).join("");
   const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" class="revenue-dot"><title>${p.label}: ${money(p.total)}</title></circle>`).join("");
-  $("monthlyStats").innerHTML=`<div class="revenue-chart"><svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".32"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg></div><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div>`;
+  const revenueChartHtml=`<div class="revenue-chart"><svg viewBox="0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".32"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg></div><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div>`;
+  $("monthlyStats").innerHTML=revenueChartHtml;$("dashboardMonthlyStats").innerHTML=revenueChartHtml;
   const productTotals=new Map();const linePattern=/(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft/g;
   validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
   const topProducts=[...productTotals.entries()].sort((a,b)=>b[1].quantity-a[1].quantity).slice(0,5);const maxProduct=Math.max(1,...topProducts.map(x=>x[1].quantity));
-  $("productStats").innerHTML=topProducts.length?topProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A korábbi rendelések terméksorai alapján még nincs megjeleníthető adat.</div>';
+  const productStatsHtml=topProducts.length?topProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A korábbi rendelések terméksorai alapján még nincs megjeleníthető adat.</div>';
+  $("productStats").innerHTML=productStatsHtml;$("dashboardProductStats").innerHTML=topProducts.length?productStatsHtml:'<div class="stats-empty">A terméksorok alapján még nincs megjeleníthető adat.</div>';
   const customerTotals=new Map();validOrders.forEach(o=>{const old=customerTotals.get(o.customer_id)||{total:0,count:0};old.total+=Number(o.total||0);old.count++;customerTotals.set(o.customer_id,old);});
   const topCustomers=[...customerTotals.entries()].sort((a,b)=>b[1].total-a[1].total).slice(0,5);const maxCustomer=Math.max(1,...topCustomers.map(x=>x[1].total));
   $("customerStats").innerHTML=topCustomers.length?topCustomers.map(([id,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(cn(id))} · ${v.count} rendelés</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.total/maxCustomer*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">Még nincs rendelési adat.</div>';
   const totalRevenue=validOrders.reduce((sum,o)=>sum+Number(o.total||0),0);const completedOrders=validOrders.filter(o=>o.status==="Teljesítve").length;
   $("summaryStats").innerHTML=[["Összes forgalom",money(totalRevenue)],["Érvényes rendelések",validOrders.length+" db"],["Teljesített rendelések",completedOrders+" db"],["Átlagos rendelési érték",money(validOrders.length?totalRevenue/validOrders.length:0)]].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  $("dashRevenue").textContent=money(totalRevenue);$("dashRevenueMeta").textContent=validOrders.length+" érvényes rendelés";
+  $("dashReminderCount").textContent=customItems.length;
+  const statusGroups=[["Feldolgozás alatt","#55b7dc"],["Teljesítve","#63d38b"],["Új","#e5bd68"],["Törölve","#bd6b70"]];
+  const statusCounts=statusGroups.map(([label,color])=>({label,color,count:d.orders.filter(o=>(o.status==="Rögzítve"||!o.status?"Új":o.status)===label).length}));
+  const statusTotal=statusCounts.reduce((sum,x)=>sum+x.count,0);
+  let statusAngle=0;const statusStops=statusCounts.map(x=>{const start=statusAngle;statusAngle+=statusTotal?x.count/statusTotal*360:0;return x.color+" "+start+"deg "+statusAngle+"deg";});
+  $("dashboardOrderStatus").innerHTML=statusTotal?`<div class="status-overview"><div class="status-donut" style="background:conic-gradient(${statusStops.join(",")})"><div class="status-donut-center"><strong>${statusTotal}</strong><span>rendelés</span></div></div><div class="status-legend">${statusCounts.filter(x=>x.count).map(x=>`<div class="status-legend-row"><span class="status-legend-label"><i class="status-swatch" style="background:${x.color}"></i>${x.label}</span><b>${x.count} db</b></div>`).join("")}</div></div>`:'<div class="empty">Még nincs rendelési adat.</div>';
+
 
   $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs ügyfél.");
   $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button class="btn-edit" data-edit="products" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
@@ -546,8 +556,10 @@ function render(){
   const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=customItems.map(rh).join("")||empty("Még nincs egyéb emlékeztető.");
   $("reorderList").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
-  $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
-  $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
+  const reorderPreview=reorderItems.slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,4);
+  const reminderPreview=customItems.slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,4);
+  $("due").innerHTML=reorderPreview.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
+  $("customDue").innerHTML=reminderPreview.map(rh).join("")||empty("Nincs aktív emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button class="btn-edit" data-edit="orders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
   document.querySelectorAll("[data-add-order]").forEach(b=>b.onclick=()=>$("addo").click());
@@ -586,6 +598,9 @@ function reminder(){
   );
 }
 $("addr").onclick=$("quickrem").onclick=reminder;
+$("dashAddOrder").onclick=()=>$("addo").click();
+$("dashAddCustomer").onclick=()=>$("addc").click();
+$("dashAddProduct").onclick=()=>$("addp").click();
 
 $("addo").onclick=()=>{
   modal("Új rendelés",`
