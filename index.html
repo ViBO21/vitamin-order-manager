@@ -81,7 +81,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 
 .foot{text-align:center;color:var(--m);font-size:12px;margin:22px}
 /* Egységes belső térköz a statisztikai blokkok és minden aloldal első kártyája között */
-.grid + section{margin-top:16px}
+.wrap>.grid~section:not(#dashboard){margin-top:16px}
 #dashboard{padding-top:0;margin-top:16px!important}
 /* Mobil nézet */
 @media(max-width:680px){
