@@ -237,38 +237,139 @@ function orderStatusOptions(current){
   const statuses=ORDER_STATUSES.includes(value)?ORDER_STATUSES:[...ORDER_STATUSES,value];
   return statuses.map(status=>`<option value="${esc(status)}" ${status===value?"selected":""}>${esc(status)}</option>`).join("");
 }
-function editOrder(x){
+async function editOrder(x){
+  const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed,push_sent_at").eq("order_id",x.id).eq("reminder_type","reorder");
+  if(linkedError){alert("A rendelés termékeinek betöltése nem sikerült: "+linkedError.message);return}
+  const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
+  const oldLines=[];
+  const remainingNotes=[];
+  String(x.notes||"").split("\n").forEach(line=>{
+    const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+    if(m){
+      const product=d.products.find(p=>p.name===m[1]);
+      const reminder=(linked||[]).find(r=>r.product_name===m[1]);
+      oldLines.push({productId:product?.id||"",name:m[1],quantity:Number(m[2]),price:parseAmount(m[3]),durationDays:Number(product?.duration_days||reminder?.duration_days||0)});
+    }else if(line.trim())remainingNotes.push(line);
+  });
+  if(!oldLines.length&&(linked||[]).length){
+    (linked||[]).forEach(r=>{
+      const product=d.products.find(p=>p.name===r.product_name);
+      oldLines.push({productId:product?.id||"",name:r.product_name,quantity:Number(r.quantity||1),price:Number(product?.price||0),durationDays:Number(r.duration_days||product?.duration_days||0)});
+    });
+  }
+  const lines=oldLines.length?oldLines:[{productId:"",name:"",quantity:1,price:0,durationDays:0}];
   modal("Rendelés módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
-    <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" value="${x.total??0}"></div></div>
+    <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
     <div class="field"><label>Állapot</label><select id="status">${orderStatusOptions(x.status)}</select></div>
-    <div class="field"><label>Rendelés részletei</label><textarea id="note">${esc(x.notes||"")}</textarea></div>
-    <p class="muted">A terméksorok változtatása itt nem lehetséges. A dátum és az ügyfél módosítása az automatikus újrarendelési emlékeztetőket is frissíti.</p>`,
-    async()=>{
+    <h3 style="margin:18px 0 8px">Termékek</h3>
+    <div id="editOrderProductRows"></div>
+    <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
+    <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
+    <p class="muted">A termékek, darabszámok és árak itt módosíthatók. A változtatások az automatikus újrarendelési emlékeztetőket is frissítik.</p>`);
+  $("c").value=x.customer_id;
+  let rowCount=0;
+  const updateTotal=()=>{
+    const sum=[...document.querySelectorAll(".edit-order-product-row")].reduce((total,row)=>total+Number(row.querySelector(".edit-order-product-price").value||0)*Number(row.querySelector(".edit-order-product-qty").value||1),0);
+    $("total").value=sum;
+  };
+  const addRow=(line={})=>{
+    const row=document.createElement("div");
+    row.className="card edit-order-product-row";
+    row.style.cssText="margin:8px 0;padding:12px";
+    row.innerHTML=`
+      <div class="field"><label>Termék ${++rowCount}</label><select class="edit-order-product-select"><option value="">Válassz terméket</option>${d.products.map(p=>`<option value="${p.id}">${esc(p.name)}${p.price!=null?" – "+Number(p.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+      <div class="formgrid"><div class="field"><label>Darabszám</label><input class="edit-order-product-qty" type="number" min="1" step="1" value="${line.quantity||1}"></div><div class="field"><label>Egységár (Ft)</label><input class="edit-order-product-price" type="number" min="0" value="${line.price??""}"></div></div>
+      <div class="edit-new-product-fields hidden">
+        <div class="field"><label>Új termék neve *</label><input class="edit-new-product-name"></div>
+        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="edit-new-product-sku"></div><div class="field"><label>Ár (Ft)</label><input class="edit-new-product-price" type="number" min="0"></div></div>
+        <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input class="edit-new-product-duration" type="number" min="1" step="1" value="${line.durationDays||""}" placeholder="Pl. 30"></div>
+      </div>
+      <button type="button" class="edit-remove-order-product">Eltávolítás</button>`;
+    $("editOrderProductRows").appendChild(row);
+    const select=row.querySelector(".edit-order-product-select");
+    const price=row.querySelector(".edit-order-product-price");
+    const newFields=row.querySelector(".edit-new-product-fields");
+    if(line.productId)select.value=line.productId;
+    select.onchange=()=>{
+      const isNew=select.value==="__new__";
+      newFields.classList.toggle("hidden",!isNew);
+      if(!isNew){
+        const p=d.products.find(v=>v.id===select.value);
+        price.value=p?.price??"";
+      }else{price.value="";row.querySelector(".edit-new-product-name").focus()}
+      updateTotal();
+    };
+    row.querySelector(".edit-new-product-price").oninput=()=>{price.value=row.querySelector(".edit-new-product-price").value;updateTotal()};
+    row.querySelector(".edit-order-product-qty").oninput=updateTotal;
+    price.oninput=updateTotal;
+    row.querySelector(".edit-remove-order-product").onclick=()=>{row.remove();updateTotal()};
+  };
+  lines.forEach(addRow);
+  $("editAddProduct").onclick=()=>addRow();
+  updateTotal();
+  $("save").onclick=async()=>{
+    const button=$("save");button.disabled=true;
+    try{
       if(!$("c").value)return alert("Válassz ügyfelet.");
       const nextDate=$("date").value;
+      if(!nextDate)return alert("Add meg a rendelés dátumát.");
       const nextCustomer=$("c").value;
-      const {error}=await sb.from("vom_orders").update({customer_id:nextCustomer,order_date:nextDate,total:Number($("total").value||0),status:$("status").value,notes:$("note").value}).eq("id",x.id);
-      if(error){alert(error.message);return}
-      const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed").eq("order_id",x.id).eq("reminder_type","reorder");
-      if(linkedError){alert("A rendelés módosult, de az emlékeztetők frissítése nem sikerült: "+linkedError.message);close();await load();return}
+      const desired=[];
+      for(const row of document.querySelectorAll(".edit-order-product-row")){
+        const select=row.querySelector(".edit-order-product-select");
+        let productId=select.value;
+        let name="",durationDays=0;
+        let price=Number(row.querySelector(".edit-order-product-price").value||0);
+        const quantity=Math.max(1,Number(row.querySelector(".edit-order-product-qty").value||1));
+        if(productId==="__new__"){
+          name=row.querySelector(".edit-new-product-name").value.trim();
+          if(!name)return alert("Az új termék neve kötelező.");
+          const rawPrice=row.querySelector(".edit-new-product-price").value;
+          price=rawPrice===""?0:Number(rawPrice);
+          const rawDuration=row.querySelector(".edit-new-product-duration").value;
+          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,duration_days").single();
+          if(error)return alert("Az új termék létrehozása nem sikerült: "+error.message);
+          productId=data.id;name=data.name;durationDays=Number(data.duration_days||0);d.products.push(data);
+        }else{
+          if(!productId)return alert("Minden terméksornál válassz terméket vagy hozz létre újat.");
+          const product=d.products.find(p=>p.id===productId);
+          name=product?.name||"";
+          durationDays=Number(product?.duration_days||0);
+        }
+        if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
+        desired.push({productId,name,quantity,price,durationDays});
+      }
+      if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
+      const total=desired.reduce((sum,line)=>sum+line.price*line.quantity,0);
+      const productDetails=desired.map(line=>`${line.name} – ${line.quantity} db × ${line.price.toLocaleString("hu-HU")} Ft = ${(line.price*line.quantity).toLocaleString("hu-HU")} Ft`).join("\n");
+      const notes=[productDetails,$("note").value.trim()].filter(Boolean).join("\n");
+      const {error}=await sb.from("vom_orders").update({customer_id:nextCustomer,order_date:nextDate,total,status:$("status").value,notes}).eq("id",x.id);
+      if(error)return alert(error.message);
       const orderDate=new Date(nextDate+"T12:00:00");
-      for(const reminder of (linked||[])){
-        if(!(Number(reminder.duration_days)>0)||!(Number(reminder.quantity)>0))continue;
-        const expiry=new Date(orderDate);
-        expiry.setDate(expiry.getDate()+Number(reminder.duration_days)*Number(reminder.quantity));
-        const reminderDate=new Date(expiry);
-        reminderDate.setDate(reminderDate.getDate()-7);
+      const pending=[...(linked||[])];
+      for(const line of desired){
+        if(!(line.durationDays>0))continue;
+        const expiry=new Date(orderDate);expiry.setDate(expiry.getDate()+line.durationDays*line.quantity);
+        const reminderDate=new Date(expiry);reminderDate.setDate(reminderDate.getDate()-7);
         if(reminderDate<orderDate)reminderDate.setTime(orderDate.getTime());
         const dueDate=reminderDate.getFullYear()+"-"+String(reminderDate.getMonth()+1).padStart(2,"0")+"-"+String(reminderDate.getDate()).padStart(2,"0");
-        const note="Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+reminder.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".";
-        const {error:reminderError}=await sb.from("vom_reminders").update({customer_id:nextCustomer,due_date:dueDate,note}).eq("id",reminder.id);
-        if(reminderError){alert("A rendelés módosult, de egy emlékeztető frissítése nem sikerült: "+reminderError.message);break}
+        const note="Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".";
+        const matchIndex=pending.findIndex(r=>r.product_name===line.name);
+        const existing=matchIndex>=0?pending.splice(matchIndex,1)[0]:null;
+        const reminderData={order_id:x.id,customer_id:nextCustomer,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note,completed:existing?.completed??false};
+        const result=existing
+          ?await sb.from("vom_reminders").update(reminderData).eq("id",existing.id)
+          :await sb.from("vom_reminders").insert(reminderData);
+        if(result.error){alert("A rendelés mentve, de egy automatikus emlékeztető frissítése nem sikerült: "+result.error.message);close();await load();return}
+      }
+      for(const obsolete of pending){
+        const {error:deleteError}=await sb.from("vom_reminders").delete().eq("id",obsolete.id);
+        if(deleteError){alert("A rendelés mentve, de egy eltávolított termék emlékeztetőjét nem sikerült törölni: "+deleteError.message);break}
       }
       close();await load();
-    }
-  );
-  $("c").value=x.customer_id;
+    }finally{if($("save"))$("save").disabled=false}
+  };
 }
 function editReminder(x){
   modal("Emlékeztető módosítása",`
