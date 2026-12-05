@@ -59,6 +59,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .head{margin-bottom:13px}
 .head h2{margin:0;font-size:19px}
 .list{display:grid;gap:22px}
+.list-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px) auto;gap:9px;align-items:center;margin:0 0 16px}
+.list-tools input,.list-tools select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#111a14;color:var(--text);font:inherit}
+.list-tools input:focus,.list-tools select:focus{outline:2px solid rgba(214,173,85,.55);border-color:#d6ad55}
+.list-tools small{grid-column:1/-1}
+@media(max-width:600px){.list-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.list-tools input{grid-column:1/-1}.list-tools button{width:100%}}
+
 .item{margin:0;min-width:0}
 .item{border:1px solid var(--line);background:#111a14;border-radius:12px;padding:12px}
 .order-item{position:relative}
@@ -330,7 +336,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">FRISS AKTIVITÁS</span><h3>Legutóbbi rendelések</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="recent" class="list"></div></div>
     </div>
   </section>
-  <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
+  <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div class="list-tools"><input id="customerSearch" type="search" placeholder="Keresés név, e-mail vagy telefon alapján..."><select id="customerSort" aria-label="Ügyfelek rendezése"><option value="az">Név szerint: A–Z</option><option value="za">Név szerint: Z–A</option></select><button type="button" class="btn-edit" id="customerFilterReset">Szűrők törlése</button><small id="customerResultCount" class="muted" aria-live="polite"></small></div><div id="clist" class="list"></div></div></section>
   <section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
   <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><div id="reorderList" class="list"></div></div></section>
@@ -774,7 +780,14 @@ function render(){
   $("dashboardOrderStatus").innerHTML=statusTotal?`<div class="status-overview"><div class="status-donut" style="background:conic-gradient(${statusStops.join(",")})"><div class="status-donut-center"><strong>${statusTotal}</strong><span>rendelés</span></div></div><div class="status-legend">${statusCounts.filter(x=>x.count).map(x=>`<div class="status-legend-row"><span class="status-legend-label"><i class="status-swatch" style="background:${x.color}"></i>${x.label}</span><b>${x.count} db</b></div>`).join("")}</div></div>`:'<div class="empty">Még nincs rendelési adat.</div>';
 
 
-  $("clist").innerHTML=d.customers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs ügyfél.");
+  const customerQuery=($("customerSearch")?.value||"").trim().toLocaleLowerCase("hu");
+  const customerSort=$("customerSort")?.value||"az";
+  const filteredCustomers=d.customers.filter(x=>[x.name,x.email,x.phone].some(v=>String(v||"").toLocaleLowerCase("hu").includes(customerQuery))).slice().sort((a,b)=>customerSort==="za"?String(b.name||"").localeCompare(String(a.name||""),"hu"):String(a.name||"").localeCompare(String(b.name||""),"hu"));
+  $("customerResultCount").textContent=customerQuery?filteredCustomers.length+" / "+d.customers.length+" ügyfél":d.customers.length+" ügyfél";
+  $("clist").innerHTML=filteredCustomers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.customers.length?empty("Nincs találat."):empty("Még nincs ügyfél."));
+  $("customerSearch").oninput=()=>render();
+  $("customerSort").onchange=()=>render();
+  $("customerFilterReset").onclick=()=>{$("customerSearch").value="";$("customerSort").value="az";render()};
   $("plist").innerHTML=d.products.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button class="btn-edit" data-edit="products" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs termék.");
 
   const orders=d.orders.slice().sort((a,b)=>b.order_date.localeCompare(a.order_date));
