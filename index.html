@@ -159,10 +159,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <button data-tab="reminders">Emlékeztetők</button>
     <button data-tab="customers">Ügyfelek</button>
     <button data-tab="products">Termékek</button>
+    <button data-tab="stats">Statisztikák</button>
   </nav>
   <section id="dashboard">
-    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div></div></div>
-    <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
+        <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
     <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
     <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><div class="row"><button class="primary" data-add-order>+ Új rendelés</button><button data-go="orders">Összes rendelés</button></div></div><div id="recent" class="list"></div></div>
   </section>
@@ -171,6 +171,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section>
+  <section id="stats" class="hidden">
+    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div></div></div>
+  </section>
   <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
 </div>
 
