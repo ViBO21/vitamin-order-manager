@@ -245,6 +245,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <button data-tab="customers"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg><span>Ügyfelek</span></button>
       <button data-tab="products"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg><span>Termékek</span></button>
       <button data-tab="stats"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-5h3v5M14 16V7h3v9M20 16V3h2"/></svg><span>Statisztikák</span></button>
+      <button data-tab="backup"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Adatmentés</span></button>
       <button id="notify"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Értesítések</span></button>
       <button id="logout" class="logout-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Kilépés</span></button>
     </nav>
@@ -281,6 +282,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section>
+  <section id="backup" class="hidden"><div class="card"><div class="head"><h2>Adatmentés</h2></div><p class="muted">Itt tudod majd egyetlen lépéssel biztonságba helyezni az ügyfelek, termékek, rendelések és emlékeztetők adatait.</p><div class="notice">A teljes JSON-mentés és a későbbi visszaállítás funkciója a következő fejlesztési lépésben készül el.</div></div></section>
   <section id="stats" class="hidden">
     <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div></div></div>
   </section>
@@ -302,12 +304,12 @@ const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const empty=x=>`<div class="empty">${x}</div>`;
 
-const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats"];
+const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
 function tab(t){
   if(!validTabs.includes(t))t="dashboard";
   const mobileNav=$("mainNav"),mobileMenu=$("mobileMenu");
   if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
-  ["dashboard","customers","products","orders","reorders","reminders","stats"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+  ["dashboard","customers","products","orders","reorders","reminders","stats","backup"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   const nextUrl=t==="dashboard"?location.pathname+location.search:"#"+t;if(location.hash!==(t==="dashboard"?"": "#"+t))history.replaceState(null,"",nextUrl);
 }
