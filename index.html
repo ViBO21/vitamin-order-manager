@@ -44,6 +44,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .tabs .active{background:linear-gradient(145deg,#2c6943,#245638);border-color:#59bd7d;box-shadow:0 2px 9px rgba(55,160,91,.2),inset 0 1px 0 rgba(255,255,255,.12)}
 .tabs button:not(.active){color:var(--t)}
 .tabs button:not(.active):hover{background:rgba(255,255,255,.07);border-color:#587361}
+.tabs button.logout-nav{background:rgba(125,43,43,.22);border-color:rgba(190,91,91,.42);color:#ffc0c0}
+.tabs button.logout-nav:hover{background:rgba(145,48,48,.38);border-color:#b96565;color:#ffd2d2}
+
 .head{margin-bottom:13px}
 .head h2{margin:0;font-size:19px}
 .list{display:grid;gap:22px}
@@ -175,7 +178,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <button data-tab="products"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg><span>Termékek</span></button>
       <button data-tab="stats"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-5h3v5M14 16V7h3v9M20 16V3h2"/></svg><span>Statisztikák</span></button>
       <button id="notify">🔔 Értesítések</button>
-      <button id="logout">Kilépés</button>
+      <button id="logout" class="logout-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Kilépés</span></button>
     </nav>
   </header>
   <div id="notices"></div>
