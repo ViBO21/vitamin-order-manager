@@ -35,6 +35,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:var(--p2);border:1px solid var(--line);border-radius:13px;padding:14px}
 .stat strong{display:block;font-size:25px;margin-top:5px}
+.mobile-menu-btn{display:none}
 .tabs{display:flex;gap:8px;overflow:auto;margin:17px 0 18px;padding:11px;background:linear-gradient(145deg,#1c2b21,#142019);border:1px solid #405b48;border-radius:18px;box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)}
 .tabs button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border:1px solid rgba(120,150,128,.18);background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,box-shadow .18s}
 .tabs .nav-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
@@ -89,12 +90,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .formgrid{grid-template-columns:1fr;gap:4px}
   .top{flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
   .top>.brand{flex:1 1 100%;min-width:0}
-  .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr}
+  .mobile-menu-btn{display:block}
+  .tabs{display:none;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0 0 17px;padding:10px;gap:8px}
+  .tabs.menu-open{display:grid}
   .top>.row button{width:100%;min-height:44px}
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
   .logo{padding:9px;font-size:21px}
-  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:14px 0 17px;padding:10px;gap:8px}
   .tabs button{width:100%;min-width:0;min-height:48px;padding:10px 8px;white-space:normal;gap:7px}
   .tabs .nav-icon{width:18px;height:18px;flex-basis:18px}
   .head{align-items:stretch;flex-direction:column;gap:10px}
@@ -147,7 +150,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 <div id="app" class="wrap hidden">
   <header class="top">
     <div class="brand home-brand" data-home role="link" tabindex="0" aria-label="Vissza az áttekintéshez"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div>
-    <div class="row"><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div>
+    <div class="row"><button id="mobileMenu" class="mobile-menu-btn" aria-expanded="false" aria-controls="mainNav">☰ Menü</button><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div>
   </header>
   <div id="notices"></div>
   <div class="grid">
@@ -156,7 +159,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
     <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
-  <nav class="tabs" aria-label="Főmenü">
+  <nav class="tabs" id="mainNav" aria-label="Főmenü">
     <button class="active" data-tab="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Áttekintés</span></button>
     <button data-tab="orders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg><span>Rendelések</span></button>
     <button data-tab="reorders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg><span>Hamarosan újrarendelendő</span></button>
@@ -199,12 +202,15 @@ const empty=x=>`<div class="empty">${x}</div>`;
 const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats"];
 function tab(t){
   if(!validTabs.includes(t))t="dashboard";
+  const mobileNav=$("mainNav"),mobileMenu=$("mobileMenu");
+  if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
   ["dashboard","customers","products","orders","reorders","reminders","stats"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);
 }
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$("mobileMenu").onclick=()=>{const open=$("mainNav").classList.toggle("menu-open");$("mobileMenu").setAttribute("aria-expanded",String(open));$("mobileMenu").textContent=open?"✕ Bezárás":"☰ Menü";};
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
 document.querySelectorAll("[data-home]").forEach(b=>{
   b.addEventListener("click",()=>tab("dashboard"));
