@@ -149,6 +149,49 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .item>.row button{font-size:13px}
 }
 
+/* Modern csempés áttekintés */
+.dashboard-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 28px;margin-bottom:14px;border:1px solid #365642;border-radius:20px;background:radial-gradient(ellipse at 85% 20%,rgba(75,180,111,.22),transparent 42%),linear-gradient(125deg,#1d3827,#142219 65%,#172b20);box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.dashboard-eyebrow,.panel-kicker{display:block;color:#81dba0;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.dashboard-hero h2{font-size:25px;margin:7px 0}
+.dashboard-hero p{margin:0;color:var(--m);font-size:13px}
+.hero-revenue{min-width:210px;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}
+.hero-revenue span,.hero-revenue small{display:block;color:#a8c0ae;font-size:12px}
+.hero-revenue strong{display:block;font-size:26px;margin:5px 0;color:#e5ffeb;font-variant-numeric:tabular-nums}
+.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
+.quick-tile{display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;min-width:0;min-height:76px;padding:13px;background:linear-gradient(145deg,#1b2b20,#142019);border:1px solid #344b39;border-radius:15px;transition:transform .16s,border-color .16s,background .16s}
+.quick-tile:hover{transform:translateY(-2px);border-color:#5b9d6d;background:#203829}
+.quick-tile.quick-primary{background:linear-gradient(145deg,#237d49,#185c36);border-color:#3e9b60}
+.quick-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:rgba(118,219,151,.13);color:#a6f0bb;font-size:23px}
+.quick-tile b,.quick-tile small{display:block}
+.quick-tile b{font-size:13px}
+.quick-tile small{font-size:11px;color:#a8b7aa;margin-top:3px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.dashboard-panel{min-width:0;padding:17px;border:1px solid #304638;border-radius:17px;background:linear-gradient(155deg,#19271e,#131d17);box-shadow:0 5px 18px rgba(0,0,0,.1)}
+.dashboard-wide{grid-column:1/-1}
+.dashboard-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.dashboard-panel-head h3{margin:4px 0 0;font-size:17px}
+.dashboard-panel-head button{font-size:11px;padding:8px 10px;white-space:nowrap}
+.panel-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:20px;background:#244d32;color:#b8f1c7;font-size:11px;vertical-align:2px}
+.dashboard-panel .item{padding:11px}
+.dashboard-panel .list{gap:9px}
+.dashboard-panel .order-total{position:static;transform:none}
+.dashboard-panel .order-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.dashboard-panel .order-item>.row{grid-column:1/-1;justify-content:flex-end}
+.dashboard-panel .reminder-item{align-items:flex-start;flex-wrap:wrap}
+.dashboard-panel .reminder-actions{flex-wrap:wrap}
+.dashboard-panel .empty{padding:18px 8px;font-size:13px}
+.status-overview{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;gap:18px}
+.status-donut{width:142px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#63d38b 0deg 0deg,#294033 0deg 360deg)}
+.status-donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#17231b}
+.status-donut-center{position:relative;text-align:center}
+.status-donut-center strong{display:block;font-size:25px}
+.status-donut-center span{font-size:10px;color:var(--m)}
+.status-legend{display:grid;gap:10px}
+.status-legend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.status-legend-label{display:flex;align-items:center;gap:7px;color:var(--m)}
+.status-swatch{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
+@media(max-width:760px){.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.dashboard-wide{grid-column:auto}.dashboard-hero{align-items:stretch;flex-direction:column;padding:20px}.hero-revenue{min-width:0}.status-overview{grid-template-columns:118px minmax(0,1fr);gap:12px}.status-donut{width:118px}}
+@media(max-width:390px){.quick-tile{gap:8px;padding:10px}.quick-icon{flex-basis:32px;height:32px}.quick-tile b{font-size:12px}.quick-tile small{font-size:10px}.dashboard-panel{padding:13px}.dashboard-panel-head h3{font-size:15px}.dashboard-panel-head button{font-size:10px;padding:7px}}
 /* Statisztikai áttekintés */
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
 .revenue-chart{width:100%;min-width:0}
@@ -201,9 +244,24 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
   <section id="dashboard">
-        <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reorders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
-    <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
-    <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><div class="row"><button class="primary" data-add-order>+ Új rendelés</button><button data-go="orders">Összes rendelés</button></div></div><div id="recent" class="list"></div></div>
+    <div class="dashboard-hero">
+      <div><span class="dashboard-eyebrow">VITAMIN ORDER MANAGER</span><h2>Üzleti áttekintés</h2><p>Rendelések, ügyfelek és újrarendelések – minden fontos adat egy helyen.</p></div>
+      <div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div>
+    </div>
+    <div class="quick-actions">
+      <button class="quick-tile quick-primary" id="dashAddOrder"><span class="quick-icon">＋</span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
+      <button class="quick-tile" id="dashAddCustomer"><span class="quick-icon">♙</span><span><b>Új ügyfél</b><small>Ügyfél hozzáadása</small></span></button>
+      <button class="quick-tile" id="dashAddProduct"><span class="quick-icon">✚</span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
+      <button class="quick-tile" id="quickrem"><span class="quick-icon">♧</span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
+    </div>
+    <div class="dashboard-grid">
+      <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div></div>
+      <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
+      <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">TOP TERMÉKEK</span><h3>Legnépszerűbb termékek</h3></div><button data-go="stats">Részletek ↗</button></div><div id="dashboardProductStats"></div></div>
+      <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">KÖVETKEZŐ LÉPÉS</span><h3>Közelgő újrarendelések</h3></div><button data-go="reorders">Összes megtekintése ↗</button></div><div id="due" class="list"></div></div>
+      <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">NYITOTT TEENDŐK</span><h3>Aktív emlékeztetők <span class="panel-count" id="dashReminderCount">0</span></h3></div><button data-go="reminders">Összes megtekintése ↗</button></div><div id="customDue" class="list"></div></div>
+      <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">FRISS AKTIVITÁS</span><h3>Legutóbbi rendelések</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="recent" class="list"></div></div>
+    </div>
   </section>
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
   <section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
