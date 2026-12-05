@@ -91,17 +91,18 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .top{position:relative;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
   .top>.brand{flex:1 1 100%;min-width:0;padding-right:116px}
   .top>.row{width:100%;display:grid;grid-template-columns:1fr 1fr}
-  .mobile-menu-btn{display:block;position:absolute;top:0;right:0;width:auto!important;min-width:104px;min-height:46px;background:linear-gradient(145deg,#245b3a,#193f2a);border:1px solid #477b56;color:#e5f4e8;font-weight:750;box-shadow:0 3px 12px rgba(10,45,24,.28)}
-  .mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#34794c,#245b38);border:1px solid #75bd88;color:#f0fff2;box-shadow:0 0 0 2px rgba(117,189,136,.16),0 5px 16px rgba(0,0,0,.35)}
+  .mobile-menu-btn{display:block;position:absolute;top:0;right:0;width:auto!important;min-width:104px;min-height:46px;background:linear-gradient(145deg,#294b60,#1d3440);border:1px solid #47758c;color:#c9eafa;font-weight:750;box-shadow:0 3px 12px rgba(10,35,55,.28)}
+  .mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#74501f,#493719);border:1px solid #b68b43;color:#ffdf9a;box-shadow:0 0 0 2px rgba(255,204,112,.16),0 5px 16px rgba(0,0,0,.35)}
   .tabs{display:none;position:absolute;z-index:20;top:100%;left:0;right:0;flex:none;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:8px 0 0;padding:12px;gap:9px;background:linear-gradient(145deg,#203b29,#14271b);border:1px solid #52745a;border-radius:17px;box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
   .tabs.menu-open{display:grid}
   .top>.row button:not(.mobile-menu-btn){width:100%;min-height:44px}
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
   .logo{padding:9px;font-size:21px}
-  .tabs button{width:100%;min-width:0;min-height:48px;padding:10px 8px;white-space:normal;gap:7px;background:rgba(255,255,255,.07);border:1px solid rgba(151,205,245,.32)}
+  .tabs button{width:100%;min-width:0;min-height:52px;padding:10px 12px;white-space:normal;display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;justify-items:start;gap:9px;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(151,205,245,.24)}
+  .tabs button span{min-width:0;text-align:left;line-height:1.25}
   .tabs .active{background:linear-gradient(145deg,#326b43,#245638);border-color:#75bd88;box-shadow:0 2px 10px rgba(55,160,91,.22)}
-  .tabs .nav-icon{width:18px;height:18px;flex-basis:18px}
+  .tabs .nav-icon{width:19px;height:19px;flex:0 0 19px;justify-self:center}
   .head{align-items:stretch;flex-direction:column;gap:10px}
   .head h2{font-size:18px}
   .head button{width:100%;min-height:44px}
