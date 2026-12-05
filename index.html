@@ -60,8 +60,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .head h2{margin:0;font-size:19px}
 .list{display:grid;gap:22px}
 .list-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px) auto;gap:9px;align-items:center;margin:0 0 16px}
-.list-tools input,.list-tools select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#111a14;color:var(--text);font:inherit}
-.list-tools input:focus,.list-tools select:focus{outline:2px solid rgba(214,173,85,.55);border-color:#d6ad55}
+.list-tools input,.list-tools select{width:100%;min-width:0;min-height:46px;padding:11px 13px;border:1px solid #405744;border-radius:10px;background:#111a14;color:var(--t);font:inherit}
+.list-tools select{color-scheme:dark;background-color:#17231b;border-color:#58734f;font-weight:600;cursor:pointer}
+.list-tools select option{background-color:#17231b;color:#f2f7f2;padding:10px}
+.list-tools input:focus,.list-tools select:focus{outline:2px solid rgba(214,173,85,.65);border-color:#d6ad55}
 .list-tools small{grid-column:1/-1}
 @media(max-width:600px){.list-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.list-tools input{grid-column:1/-1}.list-tools button{width:100%}}
 
