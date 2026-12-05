@@ -283,7 +283,7 @@ function render(){
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
   $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
   $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
-  $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
+  $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button class="btn-edit" data-edit="orders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
   document.querySelectorAll("[data-add-order]").forEach(b=>b.onclick=()=>$("addo").click());
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
