@@ -150,6 +150,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <nav class="tabs">
     <button class="active" data-tab="dashboard">Áttekintés</button>
     <button data-tab="orders">Rendelések</button>
+    <button data-tab="reorders">Hamarosan újrarendelendő</button>
     <button data-tab="reminders">Emlékeztetők</button>
     <button data-tab="customers">Ügyfelek</button>
     <button data-tab="products">Termékek</button>
@@ -162,6 +163,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
   <section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
   <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
+  <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section>
   <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
 </div>
@@ -181,10 +183,10 @@ const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const empty=x=>`<div class="empty">${x}</div>`;
 
-const validTabs=["dashboard","customers","products","orders","reminders"];
+const validTabs=["dashboard","orders","reorders","reminders","customers","products"];
 function tab(t){
   if(!validTabs.includes(t))t="dashboard";
-  ["dashboard","customers","products","orders","reminders"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+  ["dashboard","customers","products","orders","reorders","reminders"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);
 }
@@ -304,6 +306,7 @@ function render(){
 
   const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))} – ${esc(x.product_name||"Újrarendelés")}</h3><p>${dt(x.due_date)}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
+  $("reorderList").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
   $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
   $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
   $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button class="btn-edit" data-edit="orders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
