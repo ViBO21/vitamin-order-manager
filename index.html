@@ -87,8 +87,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
   .logo{padding:9px;font-size:21px}
-  .tabs{margin:14px -12px 12px;padding:0 12px 7px;gap:7px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-  .tabs button{flex:0 0 auto;min-height:42px;padding:10px 13px;scroll-snap-align:start}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:14px 0 12px;padding:0;gap:7px}
+  .tabs button{width:100%;min-width:0;min-height:42px;padding:10px 8px;white-space:normal}
   .head{align-items:stretch;flex-direction:column;gap:10px}
   .head h2{font-size:18px}
   .head button{width:100%;min-height:44px}
@@ -147,10 +147,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   </div>
   <nav class="tabs">
     <button class="active" data-tab="dashboard">Áttekintés</button>
-    <button data-tab="customers">Ügyfelek</button>
-    <button data-tab="products">Termékek</button>
     <button data-tab="orders">Rendelések</button>
     <button data-tab="reminders">Emlékeztetők</button>
+    <button data-tab="customers">Ügyfelek</button>
+    <button data-tab="products">Termékek</button>
   </nav>
   <section id="dashboard">
     <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
