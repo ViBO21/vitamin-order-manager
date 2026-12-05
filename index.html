@@ -165,7 +165,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 <div id="app" class="wrap hidden">
   <header class="top">
     <div class="brand home-brand" data-home role="link" tabindex="0" aria-label="Vissza az áttekintéshez"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small id="user"></small></div></div>
-    <div class="row"><button id="mobileMenu" class="mobile-menu-btn" aria-expanded="false" aria-controls="mainNav">☰ Menü</button><button id="notify">🔔 Értesítések</button><button id="logout">Kilépés</button></div>
+    <div class="row"><button id="mobileMenu" class="mobile-menu-btn" aria-expanded="false" aria-controls="mainNav">☰ Menü</button></div>
     <nav class="tabs" id="mainNav" aria-label="Főmenü">
       <button class="active" data-tab="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Áttekintés</span></button>
       <button data-tab="orders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg><span>Rendelések</span></button>
@@ -174,6 +174,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <button data-tab="customers"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg><span>Ügyfelek</span></button>
       <button data-tab="products"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg><span>Termékek</span></button>
       <button data-tab="stats"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-5h3v5M14 16V7h3v9M20 16V3h2"/></svg><span>Statisztikák</span></button>
+      <button id="notify">🔔 Értesítések</button>
+      <button id="logout">Kilépés</button>
     </nav>
   </header>
   <div id="notices"></div>
