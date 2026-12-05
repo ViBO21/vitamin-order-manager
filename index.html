@@ -39,6 +39,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#74501f,#493719);border:1px solid #b68b43;color:#ffdf9a}
 
 .tabs{display:flex;gap:8px;overflow:auto;margin:17px 0 18px;padding:11px;background:linear-gradient(145deg,#1c2b21,#142019);border:1px solid #405b48;border-radius:18px;box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)}
+.tabs button[data-tab="reminders"]{color:#f3d28a;border-color:rgba(193,151,66,.42);background:linear-gradient(145deg,rgba(111,79,28,.26),rgba(70,52,24,.18))}.tabs button[data-tab="reminders"] .nav-icon{stroke:#e6bd68}#notify{color:#f3d28a;border-color:rgba(193,151,66,.48);background:linear-gradient(145deg,rgba(111,79,28,.28),rgba(70,52,24,.2))}#notify.notify-active{color:#ffe5a6;border-color:#b68b43;background:linear-gradient(145deg,#74501f,#493719)}
 .tabs button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border:1px solid rgba(120,150,128,.18);background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,box-shadow .18s}
 .tabs .nav-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
 .tabs .active{background:linear-gradient(145deg,#2c6943,#245638);border-color:#59bd7d;box-shadow:0 2px 9px rgba(55,160,91,.2),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -237,12 +238,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     </nav>
   </header>
   <div id="notices"></div>
-  <div class="grid">
-    <div class="stat"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
-    <div class="stat"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
-    <div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
-    <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
-  </div>
   <section id="dashboard">
     <div class="dashboard-hero">
       <div><span class="dashboard-eyebrow">VITAMIN ORDER MANAGER</span><h2>Üzleti áttekintés</h2><p>Rendelések, ügyfelek és újrarendelések – minden fontos adat egy helyen.</p></div>
@@ -254,6 +249,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <button class="quick-tile" id="dashAddProduct"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg></span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
       <button class="quick-tile" id="quickrem"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
     </div>
+  <div class="grid">
+    <div class="stat"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
+    <div class="stat"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
+    <div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
+    <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
+  </div>
     <div class="dashboard-grid">
       <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div></div>
       <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
@@ -519,7 +520,7 @@ function render(){
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
-  const chartW=720,chartH=250,left=68,right=22,top=24,plotW=chartW-left-right,plotH=165,baseY=top+plotH;
+  const chartW=720,chartH=250,left=68,right=76,top=24,plotW=chartW-left-right,plotH=165,baseY=top+plotH;
   const points=monthly.map((x,i)=>({ ...x,x:left+(plotW/(monthly.length-1))*i,y:baseY-(x.total/maxMonth)*plotH }));
   const linePath=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
   const areaPath=linePath+` L ${points[points.length-1].x} ${baseY} L ${points[0].x} ${baseY} Z`;
@@ -832,9 +833,8 @@ async function refreshNotifyButton(){
     const matches=currentKey&&new Uint8Array(currentKey).length===expectedKey.length&&
       new Uint8Array(currentKey).every((byte,index)=>byte===expectedKey[index]);
     if(matches){
-      button.textContent="✓ Értesítések aktívak";
+      button.textContent="✓ Értesítések kikapcsolása";
       button.classList.add("notify-active");
-      button.disabled=true;
     }
   }catch(e){console.warn("Értesítési állapot ellenőrzése sikertelen:",e);}
 }
@@ -842,14 +842,20 @@ $("notify").onclick=async()=>{
   const button=$("notify");
   button.disabled=true;
   try{
-    await setupPushNotifications();
-    await refreshNotifyButton();
-    alert("Sikeres! Ez az eszköz feliratkozott a vitaminos emlékeztetőkre.");
+    if(button.classList.contains("notify-active")){
+      const registration=await navigator.serviceWorker.getRegistration();
+      const subscription=await registration?.pushManager?.getSubscription();
+      if(subscription)await subscription.unsubscribe();
+      await refreshNotifyButton();
+      alert("Az értesítések ezen az eszközön ki vannak kapcsolva.");
+    }else{
+      await setupPushNotifications();
+      await refreshNotifyButton();
+      alert("Sikeres! Ez az eszköz feliratkozott a vitaminos emlékeztetőkre.");
+    }
   }catch(e){
-    alert(e.message||"Nem sikerült bekapcsolni az értesítéseket.");
-  }finally{
-    if(!button.classList.contains("notify-active"))button.disabled=false;
-  }
+    alert(e.message||"Nem sikerült módosítani az értesítéseket.");
+  }finally{button.disabled=false;}
 };
 
 async function show(user){
