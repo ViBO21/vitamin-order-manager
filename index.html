@@ -72,6 +72,16 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 #close:active{transform:scale(.96)}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .notice{background:#382e19;border:1px solid #6a542a;border-radius:12px;padding:12px;color:#ffe0a2;margin-bottom:14px}
+.backup-options{display:grid;gap:11px;margin-top:18px}
+.backup-option{display:flex;align-items:center;gap:13px;width:100%;min-height:82px;padding:14px;text-align:left;background:linear-gradient(145deg,#1b2b20,#142019);border:1px solid #3b5743;border-radius:14px}
+.backup-option:hover,.backup-option.selected{background:linear-gradient(145deg,#254a30,#193323);border-color:#69bd80}
+.backup-option-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#244d32;color:#b8f1c7;font-size:23px}
+.backup-option-copy{display:grid;gap:5px;flex:1;min-width:0}
+.backup-option-copy strong{font-size:14px}
+.backup-option-copy small{color:var(--m);font-size:12px;line-height:1.4}
+.backup-option-arrow{color:#9acda7;font-size:25px}
+.backup-choice-info{margin-top:14px;padding:13px;border:1px solid #49634d;border-radius:12px;background:#15251a;color:#ccebd3;font-size:13px;line-height:1.5}
+
 #notices{margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .danger{color:#ffaaaa}
@@ -282,7 +292,24 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <section id="orders" class="hidden"><div class="card"><div class="head"><h2>Rendelések</h2><button class="primary" id="addo">+ Új rendelés</button></div><div id="olist" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button class="primary" id="addr">+ Új emlékeztető</button></div><div id="rlist" class="list"></div></div></section>
-  <section id="backup" class="hidden"><div class="card"><div class="head"><h2>Adatmentés</h2></div><p class="muted">Itt tudod majd egyetlen lépéssel biztonságba helyezni az ügyfelek, termékek, rendelések és emlékeztetők adatait.</p><div class="notice">A teljes JSON-mentés és a későbbi visszaállítás funkciója a következő fejlesztési lépésben készül el.</div></div></section>
+  <section id="backup" class="hidden">
+    <div class="card">
+      <div class="head"><h2>Adatmentés és visszaállítás</h2></div>
+      <p class="muted">Válaszd ki, mit szeretnél tenni az adataiddal.</p>
+      <div class="backup-options">
+        <button type="button" class="backup-option" data-backup-choice="full">
+          <span class="backup-option-icon">▣</span><span class="backup-option-copy"><strong>Teljes adatmentés</strong><small>Az összes ügyfél, termék, rendelés és emlékeztető mentése egy JSON-fájlba.</small></span><span class="backup-option-arrow">›</span>
+        </button>
+        <button type="button" class="backup-option" data-backup-choice="selected">
+          <span class="backup-option-icon">☷</span><span class="backup-option-copy"><strong>Választott adatok mentése</strong><small>Csak az általad kijelölt adattípusok mentése.</small></span><span class="backup-option-arrow">›</span>
+        </button>
+        <button type="button" class="backup-option" data-backup-choice="restore">
+          <span class="backup-option-icon">↥</span><span class="backup-option-copy"><strong>Adatok visszaállítása</strong><small>Korábban készített JSON-mentés betöltése.</small></span><span class="backup-option-arrow">›</span>
+        </button>
+      </div>
+      <div id="backupChoiceInfo" class="backup-choice-info hidden" aria-live="polite"></div>
+    </div>
+  </section>
   <section id="stats" class="hidden">
     <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div></div></div>
   </section>
@@ -315,6 +342,18 @@ function tab(t){
 }
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const backupChoiceMessages={
+  full:"A teljes mentés az összes adatot egyetlen JSON-fájlba fogja exportálni.",
+  selected:"Itt majd kiválaszthatod, hogy az ügyfeleket, termékeket, rendeléseket vagy emlékeztetőket szeretnéd menteni.",
+  restore:"Itt töltheted majd fel a korábban letöltött JSON-mentést. Visszaállítás előtt ellenőrizzük a fájl tartalmát."
+};
+document.querySelectorAll("[data-backup-choice]").forEach(button=>button.onclick=()=>{
+  document.querySelectorAll("[data-backup-choice]").forEach(item=>item.classList.toggle("selected",item===button));
+  const info=$("backupChoiceInfo");
+  info.textContent=backupChoiceMessages[button.dataset.backupChoice];
+  info.classList.remove("hidden");
+});
+
 $("mobileMenu").onclick=()=>{const open=$("mainNav").classList.toggle("menu-open");$("mobileMenu").setAttribute("aria-expanded",String(open));$("mobileMenu").textContent=open?"✕ Bezárás":"☰ Menü";};
 const closeMobileMenu=()=>{const nav=$("mainNav"),button=$("mobileMenu");if(!nav||!button)return;nav.classList.remove("menu-open");button.setAttribute("aria-expanded","false");button.textContent="☰ Menü";};
 document.addEventListener("click",event=>{const nav=$("mainNav"),button=$("mobileMenu");if(nav?.classList.contains("menu-open")&&!nav.contains(event.target)&&!button?.contains(event.target))closeMobileMenu();});
