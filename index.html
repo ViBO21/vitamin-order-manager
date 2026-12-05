@@ -35,7 +35,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:0}
 .stat{background:var(--p2);border:1px solid var(--line);border-radius:13px;padding:14px}
 .stat strong{display:block;font-size:25px;margin-top:5px}
-.mobile-menu-btn{display:none}
+.mobile-menu-btn{display:block;background:linear-gradient(145deg,#294b60,#1d3440);border:1px solid #47758c;color:#c9eafa;font-weight:750;box-shadow:0 3px 12px rgba(10,35,55,.2)}
+.mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#74501f,#493719);border:1px solid #b68b43;color:#ffdf9a}
+
 .tabs{display:flex;gap:8px;overflow:auto;margin:17px 0 18px;padding:11px;background:linear-gradient(145deg,#1c2b21,#142019);border:1px solid #405b48;border-radius:18px;box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)}
 .tabs button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border:1px solid rgba(120,150,128,.18);background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,box-shadow .18s}
 .tabs .nav-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
@@ -83,10 +85,11 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 /* Egységes belső térköz a statisztikai blokkok és minden aloldal első kártyája között */
 .wrap>.grid~section:not(#dashboard){margin-top:16px}
 #dashboard{padding-top:0;margin-top:16px!important}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "nav nav";align-items:center;column-gap:16px;row-gap:14px;margin-bottom:16px}
+.top{display:grid;position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions";align-items:center;column-gap:16px;row-gap:14px;margin-bottom:16px}
 .top>.brand{grid-area:brand;min-width:0}
 .top>.row{grid-area:actions;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end}
-.top>.tabs{grid-area:nav;width:100%;min-width:0;margin:0}
+.top>.tabs{grid-area:nav;display:none;width:100%;min-width:0;margin:0}
+.top>.tabs.menu-open{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 /* Mobil nézet */
 @media(max-width:680px){
   body{font-size:15px}
