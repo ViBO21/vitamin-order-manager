@@ -157,7 +157,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   <section id="dashboard">
     <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
     <div class="card"><div class="head"><h2>Egyéb emlékeztetők</h2><div class="row"><button class="primary" id="quickrem">+ Emlékeztető</button><button data-go="reminders">Összes megtekintése</button></div></div><div id="customDue" class="list"></div></div>
-    <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><button data-go="orders">Összes rendelés</button></div><div id="recent" class="list"></div></div>
+    <div class="card"><div class="head"><h2>Legutóbbi rendelések</h2><div class="row"><button class="primary" data-add-order>+ Új rendelés</button><button data-go="orders">Összes rendelés</button></div></div><div id="recent" class="list"></div></div>
   </section>
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div id="clist" class="list"></div></div></section>
   <section id="products" class="hidden"><div class="card"><div class="head"><h2>Termékek</h2><button class="primary" id="addp">+ Új termék</button></div><div id="plist" class="list"></div></div></section>
@@ -283,8 +283,9 @@ function render(){
   $("rlist").innerHTML=d.reminders.map(rh).join("")||empty("Még nincs emlékeztető.");
   $("due").innerHTML=reorderItems.map(rh).join("")||empty("Nincs közelgő újrarendelés.");
   $("customDue").innerHTML=customItems.map(rh).join("")||empty("Nincs egyéb emlékeztető.");
-  $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)} • ${esc(x.status||"Rögzítve")}</p></div><b>${Number(x.total||0).toLocaleString("hu-HU")} Ft</b></div>`).join("")||empty("Még nincs rendelés.");
+  $("recent").innerHTML=orders.slice(0,5).map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button data-edit="orders" data-id="${x.id}">Módosítás</button><button class="danger" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||empty("Még nincs rendelés.");
 
+  document.querySelectorAll("[data-add-order]").forEach(b=>b.onclick=()=>$("addo").click());
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const table=b.dataset.edit, item=d[table].find(x=>x.id===b.dataset.id);
     if(!item)return;
