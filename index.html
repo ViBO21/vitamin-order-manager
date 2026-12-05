@@ -85,29 +85,24 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .backup-check-list label{display:flex;align-items:center;gap:12px;min-height:32px;color:var(--t);line-height:1.35}
 .backup-check-list input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;accent-color:#d6ad55;width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;padding:0;border:0;border-radius:4px;background:transparent}
 
-/* Arany fájlválasztó gomb az adat-visszaállításnál */
-.backup-choice-info input[type="file"]::file-selector-button{
-  background:#d6ad55;
-  color:#172018;
-  border:1px solid #e8c875;
-  border-radius:8px;
-  padding:9px 14px;
-  margin-right:12px;
-  font:inherit;
-  font-weight:700;
-  cursor:pointer;
-}
-.backup-choice-info input[type="file"]::file-selector-button:hover{background:#e8c875}
+/* Kompakt, áttetsző arany fájlválasztó – az Értesítések menügomb stílusában */
+.backup-choice-info input[type="file"]::file-selector-button,
 .backup-choice-info input[type="file"]::-webkit-file-upload-button{
-  background:#d6ad55;
-  color:#172018;
-  border:1px solid #e8c875;
+  color:#f8e7bd;
+  border:1px solid rgba(220,184,111,.62);
+  background:linear-gradient(145deg,rgba(151,116,53,.42),rgba(112,85,39,.34));
   border-radius:8px;
-  padding:9px 14px;
-  margin-right:12px;
+  padding:6px 10px;
+  margin-right:10px;
   font:inherit;
-  font-weight:700;
+  font-weight:600;
   cursor:pointer;
+  transition:background .18s,border-color .18s;
+}
+.backup-choice-info input[type="file"]::file-selector-button:hover,
+.backup-choice-info input[type="file"]::-webkit-file-upload-button:hover{
+  background:linear-gradient(145deg,rgba(151,116,53,.55),rgba(112,85,39,.46));
+  border-color:rgba(220,184,111,.8);
 }
 #notices{margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
