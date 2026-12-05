@@ -419,7 +419,7 @@ function render(){
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
-  $("monthlyStats").innerHTML=monthly.map(x=>`<div class="stats-row"><div class="stats-row-top"><span>${x.label}</span><strong>${money(x.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(x.total/maxMonth*100)}%"></div></div></div>`).join("");
+  $("monthlyStats").innerHTML=[...monthly].reverse().map(x=>`<div class="stats-row"><div class="stats-row-top"><span>${x.label}</span><strong>${money(x.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(x.total/maxMonth*100)}%"></div></div></div>`).join("");
   const productTotals=new Map();const linePattern=/(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft/g;
   validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
   const topProducts=[...productTotals.entries()].sort((a,b)=>b[1].quantity-a[1].quantity).slice(0,5);const maxProduct=Math.max(1,...topProducts.map(x=>x[1].quantity));
