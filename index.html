@@ -8,6 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Vitamin Order Manager</title>
+<script>
+/* A dashboard fragmentum ne görgesse le automatikusan a fejlécet betöltéskor. */
+if(location.hash==="#dashboard")history.replaceState(null,"",location.pathname+location.search);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--p:#17211a;--p2:#1d2b21;--line:#304235;--t:#f2f7f2;--m:#a8b7aa;--g:#63d38b;--red:#ff9999}
@@ -301,7 +305,7 @@ function tab(t){
   if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
   ["dashboard","customers","products","orders","reorders","reminders","stats"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
-  if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);
+  const nextUrl=t==="dashboard"?location.pathname+location.search:"#"+t;if(location.hash!==(t==="dashboard"?"": "#"+t))history.replaceState(null,"",nextUrl);
 }
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
