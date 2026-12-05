@@ -314,6 +314,8 @@ function tab(t){
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("mobileMenu").onclick=()=>{const open=$("mainNav").classList.toggle("menu-open");$("mobileMenu").setAttribute("aria-expanded",String(open));$("mobileMenu").textContent=open?"✕ Bezárás":"☰ Menü";};
+const closeMobileMenu=()=>{const nav=$("mainNav"),button=$("mobileMenu");if(!nav||!button)return;nav.classList.remove("menu-open");button.setAttribute("aria-expanded","false");button.textContent="☰ Menü";};
+document.addEventListener("click",event=>{const nav=$("mainNav"),button=$("mobileMenu");if(nav?.classList.contains("menu-open")&&!nav.contains(event.target)&&!button?.contains(event.target))closeMobileMenu();});
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
 document.querySelectorAll("[data-home]").forEach(b=>{
   b.addEventListener("click",()=>tab("dashboard"));
