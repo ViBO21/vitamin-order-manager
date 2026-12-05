@@ -110,6 +110,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .mobile-menu-btn[aria-expanded="true"]{background:linear-gradient(145deg,#74501f,#493719);border:1px solid #b68b43;color:#ffdf9a;box-shadow:0 0 0 2px rgba(255,204,112,.16),0 5px 16px rgba(0,0,0,.35)}
   .tabs{display:none;position:absolute;z-index:20;top:100%;left:0;right:0;flex:none;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:8px 0 0;padding:12px;gap:9px;background:linear-gradient(145deg,#203b29,#14271b);border:1px solid #52745a;border-radius:17px;box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
   .tabs.menu-open{display:grid}
+  .top>.tabs.menu-open{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .top>.tabs.menu-open button{min-height:62px;padding:10px 11px;grid-template-columns:22px minmax(0,1fr);gap:8px;overflow-wrap:anywhere}
+  .top>.tabs.menu-open button span{display:block;min-width:0;line-height:1.2;overflow-wrap:anywhere}
+  .top>.tabs.menu-open .nav-icon{width:19px;height:19px;justify-self:center}
   .top>.row button:not(.mobile-menu-btn){width:100%;min-height:44px}
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
@@ -233,7 +237,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
       <button data-tab="customers"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg><span>Ügyfelek</span></button>
       <button data-tab="products"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg><span>Termékek</span></button>
       <button data-tab="stats"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-5h3v5M14 16V7h3v9M20 16V3h2"/></svg><span>Statisztikák</span></button>
-      <button id="notify">🔔 Értesítések</button>
+      <button id="notify"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Értesítések</span></button>
       <button id="logout" class="logout-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Kilépés</span></button>
     </nav>
   </header>
