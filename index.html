@@ -35,9 +35,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:var(--p2);border:1px solid var(--line);border-radius:13px;padding:14px}
 .stat strong{display:block;font-size:25px;margin-top:5px}
-.tabs{display:flex;gap:8px;overflow:auto;margin:17px 0 18px;padding:10px;background:var(--p2);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px rgba(0,0,0,.12)}
-.tabs button{white-space:nowrap}
-.tabs .active{background:#285d3a;border-color:#4eaa70}
+.tabs{display:flex;gap:8px;overflow:auto;margin:17px 0 18px;padding:11px;background:linear-gradient(145deg,#1c2b21,#142019);border:1px solid #405b48;border-radius:18px;box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)}
+.tabs button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border:1px solid rgba(120,150,128,.18);background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,box-shadow .18s}
+.tabs .nav-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.tabs .active{background:linear-gradient(145deg,#2c6943,#245638);border-color:#59bd7d;box-shadow:0 2px 9px rgba(55,160,91,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.tabs button:not(.active){color:var(--t)}
+.tabs button:not(.active):hover{background:rgba(255,255,255,.07);border-color:#587361}
 .head{margin-bottom:13px}
 .head h2{margin:0;font-size:19px}
 .list{display:grid;gap:9px}
@@ -91,8 +94,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
   .brand h1{font-size:17px}
   .brand small{font-size:12px}
   .logo{padding:9px;font-size:21px}
-  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:14px 0 16px;padding:9px;gap:7px}
-  .tabs button{width:100%;min-width:0;min-height:42px;padding:10px 8px;white-space:normal}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:14px 0 17px;padding:10px;gap:8px}
+  .tabs button{width:100%;min-width:0;min-height:48px;padding:10px 8px;white-space:normal;gap:7px}
+  .tabs .nav-icon{width:18px;height:18px;flex-basis:18px}
   .head{align-items:stretch;flex-direction:column;gap:10px}
   .head h2{font-size:18px}
   .head button{width:100%;min-height:44px}
@@ -152,14 +156,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
     <div class="stat"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
     <div class="stat"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
-  <nav class="tabs">
-    <button class="active" data-tab="dashboard">Áttekintés</button>
-    <button data-tab="orders">Rendelések</button>
-    <button data-tab="reorders">Hamarosan újrarendelendő</button>
-    <button data-tab="reminders">Emlékeztetők</button>
-    <button data-tab="customers">Ügyfelek</button>
-    <button data-tab="products">Termékek</button>
-    <button data-tab="stats">Statisztikák</button>
+  <nav class="tabs" aria-label="Főmenü">
+    <button class="active" data-tab="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Áttekintés</span></button>
+    <button data-tab="orders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg><span>Rendelések</span></button>
+    <button data-tab="reorders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg><span>Hamarosan újrarendelendő</span></button>
+    <button data-tab="reminders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Emlékeztetők</span></button>
+    <button data-tab="customers"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg><span>Ügyfelek</span></button>
+    <button data-tab="products"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg><span>Termékek</span></button>
+    <button data-tab="stats"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-5h3v5M14 16V7h3v9M20 16V3h2"/></svg><span>Statisztikák</span></button>
   </nav>
   <section id="dashboard">
         <div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button data-go="reminders">Összes megtekintése</button></div><div id="due" class="list"></div></div>
