@@ -25,6 +25,7 @@ button{background:var(--p2);color:var(--t);border:1px solid var(--line);border-r
 button.primary{background:#1f8d50;border-color:#1f8d50;font-weight:650}
 button.notify-active{background:#1d5634;border-color:#4eaa70;color:#d9f4e0;cursor:default}
 input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}
+input[type="date"],input[type="time"]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23a8b7aa%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 select:focus{outline:2px solid rgba(103,201,137,.35);outline-offset:1px;border-color:#4f9b68}select option{background:#142219;color:#e8f0eb}select option:checked{background:#294b34;color:#fff}
 .visually-hidden-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
@@ -110,7 +111,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .order-status{margin-top:7px;font-weight:650}.order-status[data-status="Teljesítve"]{background:#233b2c;color:#bce9c8}.order-status[data-status="Feldolgozás alatt"]{background:#1d3440;color:#b5e3f5}.order-status[data-status="Törölve"]{background:#482527;color:#ffb4b4}
 .empty{text-align:center;padding:25px;color:var(--m)}
 .modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:3}
-.modalbox{width:min(550px,100%);max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--line);border-radius:17px;padding:18px}
+.modalbox{display:flex;flex-direction:column;width:min(550px,100%);max-height:90vh;overflow:hidden;background:var(--p);border:1px solid var(--line);border-radius:17px;padding:18px}#mb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}.modalbox>#save{flex:0 0 auto;width:100%;min-height:48px}
 .modalbox>.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #close{flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#3a2022;border:1px solid #81464b;color:#ffb8bb;font-size:21px;line-height:1;font-weight:600}
 #close:hover{background:#4a292c;border-color:#a65d63}
@@ -246,9 +247,11 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   input,select,textarea{font-size:16px;min-height:46px}
   textarea{min-height:90px}
   .modal{align-items:end;padding:0}
-  .modalbox{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:17px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto}
-  .modalbox>.head{flex-direction:row;align-items:center}
-  #save{width:100%;min-height:48px;position:sticky;bottom:0}
+  .modalbox{width:100%;height:auto;max-height:88dvh;border-radius:20px 20px 0 0;padding:17px 16px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+  .modalbox>.head{flex:0 0 auto;flex-direction:row;align-items:center}
+  #mb{min-height:0;overflow-y:auto}
+  .modalbox>#save{position:static;width:100%;min-height:48px;margin-top:12px;flex:0 0 auto}
+  input[type="date"],input[type="time"]{width:100%;max-width:100%;min-width:0;font-size:16px;padding:12px 8px}
   .auth{margin:5vh auto}
   .auth .row{display:grid;grid-template-columns:1fr}
   .auth .row button{width:100%;min-height:46px}
@@ -739,7 +742,7 @@ function modal(title,html,save){
   $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");
   enhanceModalSelects();
   $("save")?.remove();
-  let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").appendChild(b);
+  let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").parentElement.appendChild(b);
 }
 function close(){$("modal").classList.add("hidden")}
 $("close").onclick=close;
