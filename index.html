@@ -260,7 +260,16 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .dashboard-panel .reminder-item{align-items:flex-start;flex-wrap:wrap}
 .dashboard-panel .reminder-actions{flex-wrap:wrap}
 .dashboard-panel .empty{padding:18px 8px;font-size:13px}
-.dashboard-panel #dashboardProductStats .stats-row-top{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}.dashboard-panel #dashboardProductStats .stats-row-top span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.4}.dashboard-panel #dashboardProductStats .stats-row-top strong{justify-self:end}.dashboard-panel #dashboardProductStats .stats-track{margin-top:3px}
+#dashboardProductStats{display:grid;gap:10px}
+.dashboard-product-row{min-width:0;padding:12px 13px;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)}
+.dashboard-product-heading{display:grid;grid-template-columns:25px minmax(0,1fr);align-items:start;gap:9px}
+.dashboard-product-rank{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#244d32;color:#9be2b3;font-size:11px;font-weight:800}
+.dashboard-product-name{min-width:0;color:#e5eee8;font-size:13px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.dashboard-product-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 8px 34px;color:var(--m);font-size:11px}
+.dashboard-product-meta strong{color:#f0f5f1;font-size:13px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dashboard-product-track{height:6px;margin-left:34px;border-radius:20px;background:#29392e;overflow:hidden}
+.dashboard-product-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#4dbb7c,#79dda0)}
+@media(max-width:390px){.dashboard-product-row{padding:10px}.dashboard-product-name{font-size:12px}.dashboard-product-meta strong{font-size:12px}}
 .status-overview{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;gap:18px}
 .status-donut{width:142px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#63d38b 0deg 0deg,#294033 0deg 360deg)}
 .status-donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#17231b}
@@ -824,7 +833,8 @@ function render(){
   validOrders.forEach(order=>{const notes=String(order.notes||"").replace(/\\n/g,"\n");let match;while((match=linePattern.exec(notes))!==null){const name=match[1].trim();const quantity=Number(match[2]);const total=Number(match[4].replace(/[\s.]/g,""))||0;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);}linePattern.lastIndex=0;});
   const topProducts=[...productTotals.entries()].sort((a,b)=>b[1].quantity-a[1].quantity).slice(0,5);const maxProduct=Math.max(1,...topProducts.map(x=>x[1].quantity));
   const productStatsHtml=topProducts.length?topProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A korábbi rendelések terméksorai alapján még nincs megjeleníthető adat.</div>';
-  $("productStats").innerHTML=productStatsHtml;$("dashboardProductStats").innerHTML=topProducts.length?productStatsHtml:'<div class="stats-empty">A terméksorok alapján még nincs megjeleníthető adat.</div>';
+  $("productStats").innerHTML=productStatsHtml;
+  $("dashboardProductStats").innerHTML=topProducts.length?topProducts.map(([name,v],index)=>`<div class="dashboard-product-row"><div class="dashboard-product-heading"><span class="dashboard-product-rank">${index+1}</span><span class="dashboard-product-name">${esc(name)}</span></div><div class="dashboard-product-meta"><span>${v.quantity} db eladva</span><strong>${money(v.total)}</strong></div><div class="dashboard-product-track"><div class="dashboard-product-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A terméksorok alapján még nincs megjeleníthető adat.</div>';
   const customerTotals=new Map();validOrders.forEach(o=>{const old=customerTotals.get(o.customer_id)||{total:0,count:0};old.total+=Number(o.total||0);old.count++;customerTotals.set(o.customer_id,old);});
   const topCustomers=[...customerTotals.entries()].sort((a,b)=>b[1].total-a[1].total).slice(0,5);const maxCustomer=Math.max(1,...topCustomers.map(x=>x[1].total));
   $("customerStats").innerHTML=topCustomers.length?topCustomers.map(([id,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(cn(id))} · ${v.count} rendelés</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.total/maxCustomer*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">Még nincs rendelési adat.</div>';
