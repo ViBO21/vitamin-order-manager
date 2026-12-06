@@ -99,8 +99,11 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 
 .item{margin:0;min-width:0}
 .item{border:1px solid var(--line);background:#111a14;border-radius:12px;padding:12px}
-.order-item{position:relative}
-.order-total{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.order-item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:7px 16px;padding:12px 14px}
+.order-item>div:first-child{grid-column:1;grid-row:1 / span 2;min-width:0}
+.order-total{position:static;grid-column:2;grid-row:1;justify-self:end;transform:none;white-space:nowrap;font-size:16px}
+.order-item>.row{grid-column:2;grid-row:2;justify-self:end;align-self:end}
+#recent.list{gap:10px}
 .item h3{margin:0 0 4px;font-size:15px}
 .item p{margin:0;color:var(--m);font-size:13px}
 .pill{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:30px;background:#263a2b;color:#b9efc8;padding:5px 9px;font-size:12px}
