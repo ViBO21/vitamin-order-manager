@@ -27,6 +27,17 @@ button.notify-active{background:#1d5634;border-color:#4eaa70;color:#d9f4e0;curso
 input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}
 select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23a8b7aa%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 select:focus{outline:2px solid rgba(103,201,137,.35);outline-offset:1px;border-color:#4f9b68}select option{background:#142219;color:#e8f0eb}select option:checked{background:#294b34;color:#fff}
+.visually-hidden-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.custom-status-select{position:relative}
+.custom-status-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:#0f1711;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--t);font:inherit}
+.custom-status-trigger:focus-visible{outline:2px solid rgba(103,201,137,.35);border-color:#4f9b68}
+.custom-status-chevron{color:#a8b7aa;font-size:19px;line-height:1}
+.custom-status-menu{position:absolute;z-index:80;top:calc(100% + 6px);left:0;right:0;padding:5px;border:1px solid #3b5744;border-radius:12px;background:#142219;box-shadow:0 12px 30px rgba(0,0,0,.45);display:grid;gap:3px}
+.custom-status-menu.hidden{display:none!important}
+.custom-status-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#e8f0eb;text-align:left;font:inherit}
+.custom-status-option:hover,.custom-status-option.selected{background:#294b34;border-color:#456c50;color:#fff}
+.custom-status-option.selected>span:last-child{color:#91dca8;font-weight:800}
+
 .field{display:grid;gap:6px;margin:12px 0}
 .field label,.muted{color:var(--m)}
 .brand,.top,.head,.item{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -709,13 +720,19 @@ async function editOrder(x){
   modal("Rendelés módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
-    <div class="field"><label>Állapot</label><select id="status">${orderStatusOptions(x.status)}</select></div>
+    <div class="field"><label>Állapot</label><select id="status" class="visually-hidden-select">${orderStatusOptions(x.status)}</select><div class="custom-status-select" id="customStatusSelect"><button type="button" class="custom-status-trigger" id="statusTrigger"><span id="statusCurrent"></span><span class="custom-status-chevron">⌄</span></button><div class="custom-status-menu hidden" id="statusMenu">${ORDER_STATUSES_PLACEHOLDER}</div></div></div>
     <h3 style="margin:18px 0 8px">Termékek</h3>
     <div id="editOrderProductRows"></div>
     <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
     <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
     <p class="muted">A termékek, darabszámok és árak itt módosíthatók. A változtatások az automatikus újrarendelési emlékeztetőket is frissítik.</p>`);
   $("c").value=x.customer_id;
+  const statusSelect=$("status"),statusTrigger=$("statusTrigger"),statusMenu=$("statusMenu");
+  statusMenu.innerHTML=[...statusSelect.options].map(option=>'<button type="button" class="custom-status-option'+(option.selected?' selected':'')+'" data-status-value="'+esc(option.value)+'"><span>'+esc(option.textContent)+'</span>'+(option.selected?'<span>✓</span>':'')+'</button>').join("");
+  const refreshStatus=()=>{$("statusCurrent").textContent=statusSelect.options[statusSelect.selectedIndex]?.textContent||"";statusMenu.querySelectorAll("button").forEach(button=>{const selected=button.dataset.statusValue===statusSelect.value;button.classList.toggle("selected",selected);button.innerHTML='<span>'+esc(button.dataset.statusValue)+'</span>'+(selected?'<span>✓</span>':'')})};
+  statusTrigger.onclick=()=>statusMenu.classList.toggle("hidden");
+  statusMenu.querySelectorAll("button").forEach(button=>button.onclick=()=>{statusSelect.value=button.dataset.statusValue;refreshStatus();statusMenu.classList.add("hidden")});
+  refreshStatus();
   let rowCount=0;
   const updateTotal=()=>{
     const sum=[...document.querySelectorAll(".edit-order-product-row")].reduce((total,row)=>total+Number(row.querySelector(".edit-order-product-price").value||0)*Number(row.querySelector(".edit-order-product-qty").value||1),0);
