@@ -720,7 +720,7 @@ async function editOrder(x){
   modal("Rendelés módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
-    <div class="field"><label>Állapot</label><select id="status" class="visually-hidden-select">${orderStatusOptions(x.status)}</select><div class="custom-status-select" id="customStatusSelect"><button type="button" class="custom-status-trigger" id="statusTrigger"><span id="statusCurrent"></span><span class="custom-status-chevron">⌄</span></button><div class="custom-status-menu hidden" id="statusMenu">${ORDER_STATUSES_PLACEHOLDER}</div></div></div>
+    <div class="field"><label>Állapot</label><select id="status" class="visually-hidden-select">${orderStatusOptions(x.status)}</select><div class="custom-status-select" id="customStatusSelect"><button type="button" class="custom-status-trigger" id="statusTrigger"><span id="statusCurrent"></span><span class="custom-status-chevron">⌄</span></button><div class="custom-status-menu hidden" id="statusMenu"></div></div></div>
     <h3 style="margin:18px 0 8px">Termékek</h3>
     <div id="editOrderProductRows"></div>
     <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
