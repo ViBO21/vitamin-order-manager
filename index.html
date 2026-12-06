@@ -532,6 +532,25 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 @media(max-width:380px){
  .order-form-section .order-product-row .formgrid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Rendelés módosítása: az új rendeléshez igazított, elkülönített szekciók */
+.modalbox:has(.edit-order-product-row),.modalbox:has(#editOrderProductRows){width:min(680px,100%)}
+#mb:has(#editOrderProductRows){display:flex;flex-direction:column;gap:13px;padding:2px 3px 10px}
+#editOrderProductRows{display:grid;gap:10px;min-width:0}
+.edit-order-product-row{margin:0!important;padding:13px!important;border:1px solid #35513f!important;border-radius:12px!important;background:#122019!important;min-width:0}
+.edit-order-product-row .field{min-width:0}
+.edit-order-product-row .formgrid{align-items:start;gap:10px}
+.edit-order-product-row .edit-remove-order-product{display:block;position:static;clear:both;width:auto;max-width:100%;margin:12px 0 0!important}
+.edit-add-product{display:inline-flex;margin:10px 0 0!important}
+@media(max-width:600px){
+ .modalbox:has(#editOrderProductRows){width:100%;max-height:94dvh;padding:14px}
+ #mb:has(#editOrderProductRows){gap:10px;padding:1px 1px 8px}
+ #editOrderProductRows{gap:12px}
+ .edit-order-product-row{padding:12px!important}
+ .edit-order-product-row .formgrid{grid-template-columns:minmax(0,1fr);gap:0}
+ .edit-order-product-row .edit-remove-order-product{margin-top:12px!important}
+ .edit-add-product{width:100%;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -976,13 +995,21 @@ async function editOrder(x){
   const defaultReminderDate=new Date((x.order_date||today())+"T12:00:00");defaultReminderDate.setDate(defaultReminderDate.getDate()+2);
   const defaultReminderDateText=defaultReminderDate.getFullYear()+"-"+String(defaultReminderDate.getMonth()+1).padStart(2,"0")+"-"+String(defaultReminderDate.getDate()).padStart(2,"0");
   modal("Rendelés módosítása",`
-    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
-    <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
-    <div class="field"><label>Állapot</label><select id="status" class="visually-hidden-select">${orderStatusOptions(x.status)}</select><div class="custom-status-select" id="customStatusSelect"><button type="button" class="custom-status-trigger" id="statusTrigger"><span id="statusCurrent"></span><span class="custom-status-chevron">⌄</span></button><div class="custom-status-menu hidden" id="statusMenu"></div></div></div>
-    <h3 style="margin:18px 0 8px">Termékek</h3>
-    <div id="editOrderProductRows"></div>
-    <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
-    <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
+    <section class="order-form-section">
+      <div class="order-form-section-head"><span class="order-form-step">01</span><div><h3>Ügyfél</h3><p>Válaszd ki, kihez tartozik a rendelés</p></div></div>
+      <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+    </section>
+    <section class="order-form-section">
+      <div class="order-form-section-head"><span class="order-form-step">02</span><div><h3>Termékek</h3><p>A rendelés tételei, darabszámai és egységárai</p></div></div>
+      <div id="editOrderProductRows"></div>
+      <button type="button" id="editAddProduct" class="edit-add-product">＋ Termék hozzáadása</button>
+    </section>
+    <section class="order-form-section">
+      <div class="order-form-section-head"><span class="order-form-step">03</span><div><h3>Rendelés adatai</h3><p>Dátum, végösszeg, állapot és megjegyzés</p></div></div>
+      <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
+      <div class="field"><label>Állapot</label><select id="status" class="visually-hidden-select">${orderStatusOptions(x.status)}</select><div class="custom-status-select" id="customStatusSelect"><button type="button" class="custom-status-trigger" id="statusTrigger"><span id="statusCurrent"></span><span class="custom-status-chevron">⌄</span></button><div class="custom-status-menu hidden" id="statusMenu"></div></div></div>
+      <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
+    </section>
     <section class="order-form-section order-form-reminder" style="margin-top:16px"><div class="order-form-section-head"><span class="order-form-step">04</span><div><h3>Emlékeztető</h3><p>Az ehhez a rendeléshez tartozó külön teendő kezelése</p></div></div><div class="card order-reminder-inner" style="margin-top:0;padding:14px"><label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer"><input id="editReminderEnabled" type="checkbox" ${customReminder&&!customReminder.completed?"checked":""} style="width:18px;height:18px"> Emlékeztető aktív</label><div id="editReminderFields" style="margin-top:12px;${customReminder&&!customReminder.completed?"":"display:none"}"><div class="formgrid"><div class="field"><label>Jelzés dátuma</label><input id="editReminderDate" type="date" value="${customReminder?.due_date||defaultReminderDateText}"></div><div class="field"><label>Időpont</label><input id="editReminderTime" type="time" value="${customReminder?.due_time||"09:00"}"></div></div><div class="field"><label>Teendő</label><input id="editReminderNote" value="${esc(customReminder?.note||"Rendeld meg neki a terméket")}"></div></div></div></section>
     <p class="muted">A termékek, darabszámok és árak itt módosíthatók. A változtatások az automatikus újrarendelési emlékeztetőket is frissítik.</p>`);
   $("c").value=x.customer_id;$("c").dispatchEvent(new Event("change"));
@@ -1000,7 +1027,6 @@ async function editOrder(x){
   const addRow=(line={})=>{
     const row=document.createElement("div");
     row.className="card edit-order-product-row";
-    row.style.cssText="margin:8px 0;padding:12px";
     row.innerHTML=`
       <div class="field"><label>Termék ${++rowCount}</label><select class="edit-order-product-select"><option value="">Válassz terméket</option>${d.products.map(p=>`<option value="${p.id}">${esc(p.name)}${p.price!=null?" – "+Number(p.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="edit-order-product-qty" type="number" min="1" step="1" value="${line.quantity||1}"></div><div class="field"><label>Egységár (Ft)</label><input class="edit-order-product-price" type="number" min="0" value="${line.price??""}"></div></div>
