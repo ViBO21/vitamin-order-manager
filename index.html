@@ -399,6 +399,16 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   .reminder-actions button{width:100%;min-width:0;padding:0 8px!important;font-size:13px!important}
 }
 
+
+/* Mobil: az irányítópult emlékeztetőkártyái ne szűküljenek betűoszlopra */
+@media(max-width:680px){
+  .dashboard-panel .reminder-item{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;min-width:0;align-items:start}
+  .dashboard-panel .reminder-info{display:block;width:100%!important;max-width:100%;min-width:0!important;flex:none!important;grid-column:1}
+  .dashboard-panel .reminder-info h3,.dashboard-panel .reminder-info p,.dashboard-panel .reminder-products,.dashboard-panel .reminder-products li{display:block;width:100%;max-width:100%;min-width:0;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+  .dashboard-panel .reminder-actions{display:grid!important;width:100%!important;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:center}
+  .dashboard-panel .reminder-actions .status-pill{grid-column:1/-1;justify-self:start}
+  .dashboard-panel .reminder-actions button{width:100%;min-width:0;grid-column:auto!important}
+}
 </style>
 </head>
 <body>
