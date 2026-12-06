@@ -438,6 +438,29 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 @media(max-width:390px){
   .dashboard-panel[class*="dashboard-panel-"]{border-radius:15px}
 }
+
+/* Dashboard felso gyorsmuveletek es statisztikak szinkodolt keretei */
+.quick-tile{border:2px solid var(--tile-accent,#355743);background:linear-gradient(145deg,#17271e,#142219);transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.quick-tile-order{--tile-accent:#42b983}
+.quick-tile-customer{--tile-accent:#438bd6}
+.quick-tile-product{--tile-accent:#a47ae0}
+.quick-tile-reminder{--tile-accent:#e1a34b}
+.quick-tile .quick-icon{background:color-mix(in srgb,var(--tile-accent) 18%,#142219);color:var(--tile-accent)}
+.quick-tile:hover{border-color:var(--tile-accent);background:linear-gradient(145deg,#1b3024,#17271e)}
+.dashboard-stat{border:1.5px solid var(--stat-accent,#355743);background:linear-gradient(145deg,#19291f,#15231b)}
+.dashboard-stat-customers{--stat-accent:#42b983}
+.dashboard-stat-orders{--stat-accent:#438bd6}
+.dashboard-stat-reminders{--stat-accent:#e1a34b}
+.dashboard-stat-products{--stat-accent:#a47ae0}
+.dashboard-stat .muted{color:color-mix(in srgb,var(--stat-accent) 75%,#c2d0c6)}
+@media(max-width:760px){
+ .quick-tile{border-width:2px;min-width:0}
+ .dashboard-stat{border-width:1.5px;min-width:0}
+}
+@media(max-width:390px){
+ .quick-tile{border-radius:13px}
+ .dashboard-stat{border-radius:13px}
+}
 </style>
 </head>
 <body>
@@ -476,16 +499,16 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
       <div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div>
     </div>
     <div class="quick-actions">
-      <button class="quick-tile" id="dashAddOrder"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg></span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
-      <button class="quick-tile" id="dashAddCustomer"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg></span><span><b>Új ügyfél</b><small>Ügyfél hozzáadása</small></span></button>
-      <button class="quick-tile" id="dashAddProduct"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg></span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
-      <button class="quick-tile" id="quickrem"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
+      <button class="quick-tile quick-tile-order" id="dashAddOrder"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg></span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
+      <button class="quick-tile quick-tile-customer" id="dashAddCustomer"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg></span><span><b>Új ügyfél</b><small>Ügyfél hozzáadása</small></span></button>
+      <button class="quick-tile quick-tile-product" id="dashAddProduct"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg></span><span><b>Új termék</b><small>Termékkatalógus bővítése</small></span></button>
+      <button class="quick-tile quick-tile-reminder" id="quickrem"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><b>Új emlékeztető</b><small>Teendő felvétele</small></span></button>
     </div>
   <div class="grid">
-    <div class="stat dashboard-stat" role="button" tabindex="0" data-go="customers" aria-label="Ügyfelek megnyitása"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
-    <div class="stat dashboard-stat" role="button" tabindex="0" data-go="orders" aria-label="Rendelések megnyitása"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
-    <div class="stat dashboard-stat" role="button" tabindex="0" data-go="reminders" aria-label="Esedékes emlékeztetők megnyitása"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
-    <div class="stat dashboard-stat" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
+    <div class="stat dashboard-stat dashboard-stat-customers" role="button" tabindex="0" data-go="customers" aria-label="Ügyfelek megnyitása"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
+    <div class="stat dashboard-stat dashboard-stat-orders" role="button" tabindex="0" data-go="orders" aria-label="Rendelések megnyitása"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
+    <div class="stat dashboard-stat dashboard-stat-reminders" role="button" tabindex="0" data-go="reminders" aria-label="Esedékes emlékeztetők megnyitása"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
+    <div class="stat dashboard-stat dashboard-stat-products" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
     <div class="dashboard-grid">
       <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div></div>
