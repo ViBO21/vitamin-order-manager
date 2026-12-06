@@ -551,6 +551,90 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
  .edit-order-product-row .edit-remove-order-product{margin-top:12px!important}
  .edit-add-product{width:100%;justify-content:center}
 }
+
+/* Rendelés módosítása – a terméksor művelete külön, jól látható helyet kap */
+#mb:has(#editOrderProductRows) .edit-order-product-row{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:12px;
+  overflow:visible;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row>.field{
+  margin:0;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row>.formgrid{
+  width:100%;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row .edit-new-product-fields{
+  display:grid;
+  gap:10px;
+  padding-top:12px;
+  border-top:1px solid #304b38;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row .edit-new-product-fields.hidden{
+  display:none!important;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row .edit-remove-order-product{
+  position:static!important;
+  align-self:flex-end;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  width:auto;
+  max-width:100%;
+  margin:0!important;
+  padding:9px 14px;
+  border:1px solid #784448;
+  border-radius:10px;
+  background:#352023;
+  color:#ffc0c0;
+  font-weight:650;
+  line-height:1.25;
+  white-space:nowrap;
+}
+#mb:has(#editOrderProductRows) .edit-order-product-row .edit-remove-order-product:hover{
+  background:#48272b;
+  border-color:#a45a60;
+}
+#mb:has(#editOrderProductRows) .edit-add-product{
+  min-height:44px;
+  border-color:#477b56;
+  background:#1b3825;
+  color:#c9f0d3;
+  font-weight:650;
+}
+@media(max-width:600px){
+  .modalbox:has(#editOrderProductRows)>.head{
+    flex:0 0 auto;
+    align-items:center;
+    gap:10px;
+    padding-bottom:12px;
+    border-bottom:1px solid #304235;
+    margin-bottom:12px;
+  }
+  .modalbox:has(#editOrderProductRows)>.head h2{
+    min-width:0;
+    font-size:18px;
+    line-height:1.25;
+  }
+  #mb:has(#editOrderProductRows) .edit-order-product-row{
+    gap:11px;
+  }
+  #mb:has(#editOrderProductRows) .edit-order-product-row .edit-remove-order-product{
+    align-self:stretch;
+    width:100%;
+    min-height:42px;
+    margin-top:2px!important;
+  }
+  #mb:has(#editOrderProductRows) .edit-add-product{
+    width:100%;
+    justify-content:center;
+    margin:2px 0 0!important;
+  }
+}
+
 </style>
 </head>
 <body>
