@@ -779,7 +779,7 @@ async function editOrder(x){
     <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
     <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
     <p class="muted">A termékek, darabszámok és árak itt módosíthatók. A változtatások az automatikus újrarendelési emlékeztetőket is frissítik.</p>`);
-  $("c").value=x.customer_id;
+  $("c").value=x.customer_id;$("c").dispatchEvent(new Event("change"));
   const statusSelect=$("status"),statusTrigger=$("statusTrigger"),statusMenu=$("statusMenu");
   statusMenu.innerHTML=[...statusSelect.options].map(option=>'<button type="button" class="custom-status-option'+(option.selected?' selected':'')+'" data-status-value="'+esc(option.value)+'"><span>'+esc(option.textContent)+'</span>'+(option.selected?'<span>✓</span>':'')+'</button>').join("");
   const refreshStatus=()=>{$("statusCurrent").textContent=statusSelect.options[statusSelect.selectedIndex]?.textContent||"";statusMenu.querySelectorAll("button").forEach(button=>{const selected=button.dataset.statusValue===statusSelect.value;button.classList.toggle("selected",selected);button.innerHTML='<span>'+esc(button.dataset.statusValue)+'</span>'+(selected?'<span>✓</span>':'')})};
