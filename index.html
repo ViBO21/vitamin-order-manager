@@ -697,7 +697,7 @@ function viewOrder(x){
   modal("Rendelés részletei",html);$("save")?.remove();
 }
 async function editOrder(x){
-  const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed,push_sent_at").eq("order_id",x.id).eq("reminder_type","reorder");
+  const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed").eq("order_id",x.id).eq("reminder_type","reorder");
   if(linkedError){alert("A rendelés termékeinek betöltése nem sikerült: "+linkedError.message);return}
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const oldLines=[];
