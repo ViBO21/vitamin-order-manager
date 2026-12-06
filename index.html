@@ -1104,6 +1104,10 @@ $("addo").onclick=()=>{
       const details=[productDetails,$("note").value.trim()].filter(Boolean).join("\\n");
       const missingDuration=lines.filter(line=>!(line.durationDays>0));
       if(missingDuration.length&&!confirm("Ezekhez a termékekhez nincs beállítva felhasználási idő, ezért nem készül automatikus újrarendelési emlékeztető: "+missingDuration.map(line=>line.name).join(", ")+". Folytatod a rendelés mentését?"))return;
+      if($("orderReminderEnabled").checked&&$("orderReminderDays").value==="custom"){
+        const selectedReminderDate=$("orderReminderCustomDate").value;
+        if(!selectedReminderDate||selectedReminderDate<$("date").value){alert("Válassz a rendelés dátumával azonos vagy későbbi emlékeztető dátumot.");return}
+      }
       const {data:orderData,error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Új",notes:details}).select("id").single();
       if(error){alert(error.message);return}
       const reminderRows=lines.filter(line=>line.durationDays>0).map(line=>{
@@ -1125,7 +1129,6 @@ $("addo").onclick=()=>{
         let dueDate;
         if($("orderReminderDays").value==="custom"){
           dueDate=$("orderReminderCustomDate").value;
-          if(!dueDate||dueDate<$("date").value){alert("Válassz a rendelés dátumával azonos vagy későbbi emlékeztető dátumot.");return}
         }else{
           baseDate.setDate(baseDate.getDate()+Number($("orderReminderDays").value));
           dueDate=baseDate.getFullYear()+"-"+String(baseDate.getMonth()+1).padStart(2,"0")+"-"+String(baseDate.getDate()).padStart(2,"0");
