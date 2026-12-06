@@ -828,8 +828,6 @@ function enhanceModalSelects(){
       const searchWrap=document.createElement("div");searchWrap.className="app-select-search-wrap";
       searchInput=document.createElement("input");searchInput.type="search";searchInput.className="app-select-search";searchInput.placeholder="Keresés...";searchInput.autocomplete="off";searchInput.setAttribute("aria-label","Keresés a listában");
       searchWrap.appendChild(searchInput);menu.appendChild(searchWrap);
-      searchInput.addEventListener("input",renderOptions);
-      searchInput.addEventListener("keydown",event=>{if(event.key==="Escape"){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");trigger.focus()}});
     }
     const optionsBox=document.createElement("div");optionsBox.className="app-select-options";menu.appendChild(optionsBox);
     const renderOptions=()=>{
@@ -847,6 +845,10 @@ function enhanceModalSelects(){
       });
       if(!shown){const empty=document.createElement("div");empty.className="app-select-empty";empty.textContent="Nincs találat.";optionsBox.appendChild(empty)}
     };
+    if(searchInput){
+      searchInput.addEventListener("input",renderOptions);
+      searchInput.addEventListener("keydown",event=>{if(event.key==="Escape"){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");trigger.focus()}});
+    }
     const refresh=()=>{
       const option=select.options[select.selectedIndex];
       label.textContent=option?option.textContent:"Válassz...";
