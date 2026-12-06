@@ -451,14 +451,14 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
       <div class="dashboard-columns">
         <div class="dashboard-stack">
           <div class="dashboard-panel dashboard-order-status-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
-          <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">KÖVETKEZŐ LÉPÉS</span><h3>Közelgő újrarendelések</h3></div><button data-go="reorders">Összes megtekintése ↗</button></div><div id="due" class="list"></div></div>
+          <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">KÖVETKEZŐ LÉPÉS</span><h3>Közelgő újrarendelések</h3></div><button data-go="reorders">Összes megtekintése ↗</button></div><div id="due" class="list"></div></div><div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">FRISS AKTIVITÁS</span><h3>Legutóbbi rendelések</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="recent" class="list"></div></div>
         </div>
         <div class="dashboard-stack">
           <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">TOP TERMÉKEK</span><h3>Legnépszerűbb termékek</h3></div><button data-go="stats">Részletek ↗</button></div><div id="dashboardProductStats"></div></div>
           <div class="dashboard-panel"><div class="dashboard-panel-head"><div><span class="panel-kicker">NYITOTT TEENDŐK</span><h3>Aktív emlékeztetők <span class="panel-count" id="dashReminderCount">0</span></h3></div><button data-go="reminders">Összes megtekintése ↗</button></div><div id="customDue" class="list"></div></div>
         </div>
       </div>
-      <div class="dashboard-panel dashboard-wide"><div class="dashboard-panel-head"><div><span class="panel-kicker">FRISS AKTIVITÁS</span><h3>Legutóbbi rendelések</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="recent" class="list"></div></div>
+      
     </div>
   </section>
   <section id="customers" class="hidden"><div class="card"><div class="head"><h2>Ügyfelek</h2><button class="primary" id="addc">+ Új ügyfél</button></div><div class="list-tools"><input id="customerSearch" type="search" placeholder="Keresés név, e-mail vagy telefon alapján..."><input type="hidden" id="customerSort" value="az"><div class="customer-sort"><button type="button" id="customerSortToggle" class="customer-sort-toggle" aria-haspopup="listbox" aria-expanded="false">Név szerint: A–Z <span aria-hidden="true">⌄</span></button><div id="customerSortMenu" class="customer-sort-menu hidden" role="listbox" aria-label="Ügyfelek rendezése"><button type="button" role="option" aria-selected="true" data-sort="az">Név szerint: A–Z</button><button type="button" role="option" aria-selected="false" data-sort="za">Név szerint: Z–A</button></div></div><button type="button" class="btn-edit" id="customerFilterReset">Szűrők törlése</button><small id="customerResultCount" class="muted" aria-live="polite"></small></div><div id="clist" class="list"></div></div></section>
