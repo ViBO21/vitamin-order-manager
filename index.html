@@ -951,6 +951,9 @@ function viewOrder(x){
 async function editOrder(x){
   const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed").eq("order_id",x.id).eq("reminder_type","reorder");
   if(linkedError){alert("A rendelés termékeinek betöltése nem sikerült: "+linkedError.message);return}
+  const {data:customRows,error:customError}=await sb.from("vom_reminders").select("id,customer_id,product_name,due_date,due_time,note,completed").eq("order_id",x.id).eq("reminder_type","custom").order("due_date",{ascending:false}).limit(1);
+  if(customError){alert("Az egyéni emlékeztető betöltése nem sikerült: "+customError.message);return}
+  const customReminder=customRows?.[0]||null;
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const oldLines=[];
   const remainingNotes=[];
@@ -969,6 +972,8 @@ async function editOrder(x){
     });
   }
   const lines=oldLines.length?oldLines:[{productId:"",name:"",quantity:1,price:0,durationDays:0}];
+  const defaultReminderDate=new Date((x.order_date||today())+"T12:00:00");defaultReminderDate.setDate(defaultReminderDate.getDate()+2);
+  const defaultReminderDateText=defaultReminderDate.getFullYear()+"-"+String(defaultReminderDate.getMonth()+1).padStart(2,"0")+"-"+String(defaultReminderDate.getDate()).padStart(2,"0");
   modal("Rendelés módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="formgrid"><div class="field"><label>Dátum</label><input id="date" type="date" value="${x.order_date||today()}"></div><div class="field"><label>Végösszeg (Ft)</label><input id="total" type="number" min="0" readonly value="${x.total??0}"></div></div>
@@ -977,6 +982,7 @@ async function editOrder(x){
     <div id="editOrderProductRows"></div>
     <button type="button" id="editAddProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
     <div class="field"><label>Rendelés részletei / megjegyzés</label><textarea id="note">${esc(remainingNotes.join("\n"))}</textarea></div>
+    <section class="order-form-section order-form-reminder" style="margin-top:16px"><div class="order-form-section-head"><span class="order-form-step">04</span><div><h3>Emlékeztető</h3><p>Az ehhez a rendeléshez tartozó külön teendő kezelése</p></div></div><div class="card order-reminder-inner" style="margin-top:0;padding:14px"><label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer"><input id="editReminderEnabled" type="checkbox" ${customReminder&&!customReminder.completed?"checked":""} style="width:18px;height:18px"> Emlékeztető aktív</label><div id="editReminderFields" style="margin-top:12px;${customReminder&&!customReminder.completed?"":"display:none"}"><div class="formgrid"><div class="field"><label>Jelzés dátuma</label><input id="editReminderDate" type="date" value="${customReminder?.due_date||defaultReminderDateText}"></div><div class="field"><label>Időpont</label><input id="editReminderTime" type="time" value="${customReminder?.due_time||"09:00"}"></div></div><div class="field"><label>Teendő</label><input id="editReminderNote" value="${esc(customReminder?.note||"Rendeld meg neki a terméket")}"></div></div></div></section>
     <p class="muted">A termékek, darabszámok és árak itt módosíthatók. A változtatások az automatikus újrarendelési emlékeztetőket is frissítik.</p>`);
   $("c").value=x.customer_id;$("c").dispatchEvent(new Event("change"));
   const statusSelect=$("status"),statusTrigger=$("statusTrigger"),statusMenu=$("statusMenu");
@@ -1025,6 +1031,7 @@ async function editOrder(x){
   };
   lines.forEach(addRow);
   $("editAddProduct").onclick=()=>addRow();
+  $("editReminderEnabled").onchange=()=>{$("editReminderFields").style.display=$("editReminderEnabled").checked?"block":"none"};
   updateTotal();
   $("save").onclick=async()=>{
     const button=$("save");button.disabled=true;
@@ -1061,6 +1068,9 @@ async function editOrder(x){
         desired.push({productId,name,quantity,price,durationDays});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
+      const reminderEnabled=$("editReminderEnabled").checked;
+      const reminderDueDate=$("editReminderDate").value;
+      if(reminderEnabled&&(!reminderDueDate||reminderDueDate<nextDate))return alert("Az emlékeztető dátuma nem lehet korábbi a rendelés dátumánál.");
       const total=desired.reduce((sum,line)=>sum+line.price*line.quantity,0);
       const productDetails=desired.map(line=>`${line.name} – ${line.quantity} db × ${line.price.toLocaleString("hu-HU")} Ft = ${(line.price*line.quantity).toLocaleString("hu-HU")} Ft`).join("\n");
       const notes=[productDetails,$("note").value.trim()].filter(Boolean).join("\n");
@@ -1086,6 +1096,14 @@ async function editOrder(x){
       for(const obsolete of pending){
         const {error:deleteError}=await sb.from("vom_reminders").delete().eq("id",obsolete.id);
         if(deleteError){alert("A rendelés mentve, de egy eltávolított termék emlékeztetőjét nem sikerült törölni: "+deleteError.message);break}
+      }
+      if(reminderEnabled){
+        const customData={order_id:x.id,customer_id:nextCustomer,product_name:desired.map(line=>line.name).join(", "),due_date:reminderDueDate,due_time:$("editReminderTime").value||null,note:$("editReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő",completed:false,reminder_type:"custom"};
+        const customResult=customReminder?await sb.from("vom_reminders").update(customData).eq("id",customReminder.id):await sb.from("vom_reminders").insert(customData);
+        if(customResult.error){alert("A rendelés mentve, de az egyéni emlékeztető mentése nem sikerült: "+customResult.error.message);close();await load();return}
+      }else if(customReminder&&!customReminder.completed){
+        const {error:deactivateError}=await sb.from("vom_reminders").update({completed:true}).eq("id",customReminder.id);
+        if(deactivateError){alert("A rendelés mentve, de az emlékeztető kikapcsolása nem sikerült: "+deactivateError.message);close();await load();return}
       }
       close();await load();
     }finally{if($("save"))$("save").disabled=false}
