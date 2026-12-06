@@ -987,8 +987,8 @@ $("addo").onclick=()=>{
       <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer"><input id="orderReminderEnabled" type="checkbox" checked style="width:18px;height:18px"> Emlékeztető beállítása ehhez a rendeléshez</label>
       <div id="orderReminderFields" style="margin-top:12px">
         <div class="field"><label>Mikor emlékeztessen?</label><select id="orderReminderDays"><option value="1">Holnap</option><option value="2" selected>2 nap múlva</option><option value="3">3 nap múlva</option><option value="5">5 nap múlva</option><option value="7">7 nap múlva</option><option value="custom">Egyéni dátum</option></select></div>
-        <div class="field hidden" id="orderReminderCustomDateField"><label>Emlékeztető dátuma</label><input id="orderReminderCustomDate" type="date" value="${today()}">
-        <div class="field"><label>Időpont</label><input id="orderReminderTime" type="time" value="09:00"></div></div>
+        <div class="field hidden" id="orderReminderCustomDateField"><label>Emlékeztető dátuma</label><input id="orderReminderCustomDate" type="date" value="${today()}"></div>
+        <div class="field"><label>Időpont</label><input id="orderReminderTime" type="time" value="09:00"></div>
         <div class="field"><label>Teendő</label><input id="orderReminderNote" value="Rendeld meg neki a terméket"></div>
       </div>
     </div>`);
