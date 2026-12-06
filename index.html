@@ -270,6 +270,25 @@ select{appearance:none;-webkit-appearance:none;padding-right:42px;background-ima
 .dashboard-product-meta strong{color:#f0f5f1;font-size:13px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dashboard-product-track{height:6px;margin-left:34px;border-radius:20px;background:#29392e;overflow:hidden}
 .dashboard-product-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#4dbb7c,#79dda0)}
+.order-view-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 20px}
+.order-view-cell{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid #304638;border-radius:12px;background:rgba(9,19,13,.38);min-width:0}
+.order-view-cell>span,.order-view-notes>span{font-size:11px;color:var(--m);font-weight:650;letter-spacing:.03em}
+.order-view-cell>strong{font-size:14px;color:#e8f0eb;overflow-wrap:anywhere}
+.order-view-total{background:rgba(54,130,82,.13);border-color:#376b4a}
+.order-view-total strong{font-size:19px;color:#8ee0aa}
+.order-view-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+.order-view-section-title h3{margin:0;font-size:17px}
+.order-view-section-title>span{font-size:11px;color:var(--m)}
+.order-view-products{display:grid;gap:9px}
+.order-view-product{padding:12px 13px;border:1px solid #304638;border-radius:12px;background:rgba(9,19,13,.32)}
+.order-view-product-top{display:flex;align-items:flex-start;gap:9px}
+.order-view-product-top strong{font-size:13px;line-height:1.45;color:#e8f0eb;overflow-wrap:anywhere}
+.order-view-product-index{flex:0 0 23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#244d32;color:#9be2b3;font-size:11px;font-weight:800}
+.order-view-product-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0 32px;padding-top:9px;border-top:1px solid #2b3d31;color:var(--m);font-size:12px}
+.order-view-product-bottom b{color:#8ee0aa;font-size:14px;white-space:nowrap}
+.order-view-notes{margin-top:14px;padding:13px;border-radius:12px;background:rgba(9,19,13,.32);border:1px solid #304638}
+.order-view-notes p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:480px){.order-view-summary{gap:7px}.order-view-cell{padding:10px}.order-view-cell>strong{font-size:12px}.order-view-total strong{font-size:16px}}
 @media(max-width:390px){.dashboard-product-row{padding:10px}.dashboard-product-name{font-size:12px}.dashboard-product-meta strong{font-size:12px}}
 .status-overview{display:grid;grid-template-columns:142px minmax(0,1fr);align-items:center;gap:18px}
 .status-donut{width:142px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#63d38b 0deg 0deg,#294033 0deg 360deg)}
@@ -654,12 +673,16 @@ function orderStatusOptions(current){
 }
 function viewOrder(x){
   const customer=d.customers.find(c=>c.id===x.customer_id);
-  const lines=String(x.notes||"").split("\n").map(line=>{const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);return m?{name:m[1],qty:m[2],price:m[3],total:m[4]}:null}).filter(Boolean);
-  const notes=String(x.notes||"").split("\n").filter(line=>!lines.some(p=>line.startsWith(p.name+" – "))&&line.trim());
-  let html="<div class=\"formgrid\"><div class=\"field\"><label>Ügyfél</label><strong>"+esc(customer?.name||"Ismeretlen ügyfél")+"</strong></div><div class=\"field\"><label>Dátum</label><strong>"+dt(x.order_date)+"</strong></div></div><div class=\"formgrid\"><div class=\"field\"><label>Állapot</label><strong>"+esc(x.status||"Új")+"</strong></div><div class=\"field\"><label>Végösszeg</label><strong>"+Number(x.total||0).toLocaleString("hu-HU")+" Ft</strong></div></div><h3>Termékek</h3>";
-  html+=lines.length?lines.map(p=>"<div class=\"card\" style=\"padding:12px;margin:8px 0\"><strong>"+esc(p.name)+"</strong><p>"+p.qty+" db × "+p.price+" Ft</p><b>"+p.total+" Ft</b></div>").join(""):"<p class=\"muted\">A rendeléshez nem található terméksor.</p>";
-  if(notes.length)html+="<div class=\"field\"><label>Megjegyzés</label><p>"+esc(notes.join("\n"))+"</p></div>";
-  modal("Rendelés megtekintése",html);$("save")?.remove();
+  const rawNotes=String(x.notes||"").replace(/\\n/g,"\n");
+  const parsed=rawNotes.split("\n").map(line=>{
+    const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+    return m?{name:m[1].trim(),qty:Number(m[2]),price:Number(String(m[3]).replace(/[^0-9]/g,"")),total:Number(String(m[4]).replace(/[^0-9]/g,""))}:null;
+  }).filter(Boolean);
+  const notes=rawNotes.split("\n").filter(line=>line.trim()&&!parsed.some(p=>line.startsWith(p.name+" – ")));
+  let html='<div class="order-view-summary"><div class="order-view-cell"><span>Ügyfél</span><strong>'+esc(customer?.name||"Ismeretlen ügyfél")+'</strong></div><div class="order-view-cell"><span>Rendelés dátuma</span><strong>'+dt(x.order_date)+'</strong></div><div class="order-view-cell"><span>Állapot</span><strong>'+esc(x.status||"Új")+'</strong></div><div class="order-view-cell order-view-total"><span>Végösszeg</span><strong>'+Number(x.total||0).toLocaleString("hu-HU")+' Ft</strong></div></div><div class="order-view-section-title"><h3>Rendelt termékek</h3><span>'+parsed.length+' tétel</span></div>';
+  html+=parsed.length?'<div class="order-view-products">'+parsed.map((p,i)=>'<div class="order-view-product"><div class="order-view-product-top"><span class="order-view-product-index">'+(i+1)+'</span><strong>'+esc(p.name)+'</strong></div><div class="order-view-product-bottom"><span>'+p.qty+' db × '+p.price.toLocaleString("hu-HU")+' Ft</span><b>'+p.total.toLocaleString("hu-HU")+' Ft</b></div></div>').join("")+'</div>':'<p class="muted">Ehhez a rendeléshez nem található terméksor.</p>';
+  if(notes.length)html+='<div class="order-view-notes"><span>Megjegyzés</span><p>'+esc(notes.join("\n"))+'</p></div>';
+  modal("Rendelés részletei",html);$("save")?.remove();
 }
 async function editOrder(x){
   const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed,push_sent_at").eq("order_id",x.id).eq("reminder_type","reorder");
@@ -667,7 +690,7 @@ async function editOrder(x){
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const oldLines=[];
   const remainingNotes=[];
-  String(x.notes||"").split("\n").forEach(line=>{
+  String(x.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
     const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
     if(m){
       const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
