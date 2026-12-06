@@ -712,7 +712,7 @@ async function editOrder(x){
       <button type="button" class="edit-remove-order-product">Eltávolítás</button>`;
     $("editOrderProductRows").appendChild(row);
     const select=row.querySelector(".edit-order-product-select");
-    if(line.name&&!line.productId){const legacy=document.createElement("option");legacy.value="__legacy__";legacy.textContent=line.name+" (korábbi rendelési tétel)";select.appendChild(legacy);row.dataset.legacyName=line.name;row.dataset.legacyDuration=String(line.durationDays||0)}
+    if(line.name&&!line.productId){const legacy=document.createElement("option");legacy.value="__legacy__";legacy.textContent=line.name+" (korábbi rendelési tétel)";select.appendChild(legacy);select.value="__legacy__";row.dataset.legacyName=line.name;row.dataset.legacyDuration=String(line.durationDays||0)}
     const price=row.querySelector(".edit-order-product-price");
     const newFields=row.querySelector(".edit-new-product-fields");
     if(line.productId)select.value=line.productId;
