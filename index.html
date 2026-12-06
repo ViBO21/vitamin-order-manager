@@ -506,6 +506,29 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
  .order-form-section{padding:10px}
  .order-form-section .order-product-row .formgrid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Keresheto lenyilo valasztok */
+.app-select-search-wrap{position:sticky;top:0;z-index:1;padding:5px 5px 8px;background:#142219}
+.app-select-search{width:100%;min-height:40px;padding:9px 11px;border:1px solid #45664e;border-radius:9px;background:#0f1b14;color:#edf5ef;font:inherit;box-sizing:border-box;outline:none}
+.app-select-search:focus{border-color:#67c58a;box-shadow:0 0 0 2px rgba(103,197,138,.15)}
+.app-select-options{display:grid;gap:3px;min-width:0}
+.app-select-empty{padding:13px 10px;color:#a8b7aa;text-align:center;font-size:13px}
+.formgrid{align-items:start}
+.formgrid>.field{min-width:0;margin:0}
+.formgrid>.field>label{display:flex;align-items:flex-end;min-height:22px;line-height:1.35}
+.order-product-row>.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.order-product-row>.formgrid>.field{margin:0;min-width:0}
+.order-form-details>.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.order-form-details>.formgrid>.field{margin:0;min-width:0}
+@media(max-width:600px){
+ .order-form-section .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .order-form-section .formgrid>.field{margin:0}
+ .order-form-section .formgrid>.field>label{min-height:22px}
+ .order-form-section .order-product-row .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+ .order-form-section .order-product-row .formgrid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -794,24 +817,55 @@ function enhanceModalSelects(){
   const enhance=select=>{
     if(select.classList.contains("visually-hidden-select")||select.dataset.customized==="1")return;
     select.dataset.customized="1";
+    const searchable=select.dataset.searchable==="1";
     const wrap=document.createElement("div");wrap.className="app-select";
-    const trigger=document.createElement("button");trigger.type="button";trigger.className="app-select-trigger";
+    const trigger=document.createElement("button");trigger.type="button";trigger.className="app-select-trigger";trigger.setAttribute("aria-haspopup","listbox");trigger.setAttribute("aria-expanded","false");
     const label=document.createElement("span");const arrow=document.createElement("span");arrow.className="app-select-arrow";
     trigger.append(label,arrow);
     const menu=document.createElement("div");menu.className="app-select-menu hidden";
+    let searchInput=null;
+    if(searchable){
+      const searchWrap=document.createElement("div");searchWrap.className="app-select-search-wrap";
+      searchInput=document.createElement("input");searchInput.type="search";searchInput.className="app-select-search";searchInput.placeholder="Keresés...";searchInput.autocomplete="off";searchInput.setAttribute("aria-label","Keresés a listában");
+      searchWrap.appendChild(searchInput);menu.appendChild(searchWrap);
+      searchInput.addEventListener("input",renderOptions);
+      searchInput.addEventListener("keydown",event=>{if(event.key==="Escape"){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");trigger.focus()}});
+    }
+    const optionsBox=document.createElement("div");optionsBox.className="app-select-options";menu.appendChild(optionsBox);
+    const renderOptions=()=>{
+      optionsBox.innerHTML="";
+      const query=(searchInput?.value||"").trim().toLocaleLowerCase("hu-HU");
+      let shown=0;
+      [...select.options].forEach(option=>{
+        if(query&&!option.textContent.toLocaleLowerCase("hu-HU").includes(query))return;
+        shown++;
+        const item=document.createElement("button");item.type="button";item.className="app-select-option"+(option.value===select.value?" selected":"");item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.value===select.value));
+        const text=document.createElement("span");text.textContent=option.textContent;item.appendChild(text);
+        if(option.value===select.value){const tick=document.createElement("span");tick.className="app-select-tick";tick.textContent="✓";item.appendChild(tick)}
+        item.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");if(searchInput)searchInput.value=""};
+        optionsBox.appendChild(item);
+      });
+      if(!shown){const empty=document.createElement("div");empty.className="app-select-empty";empty.textContent="Nincs találat.";optionsBox.appendChild(empty)}
+    };
     const refresh=()=>{
       const option=select.options[select.selectedIndex];
       label.textContent=option?option.textContent:"Válassz...";
-      menu.innerHTML="";
-      [...select.options].forEach(option=>{
-        const item=document.createElement("button");item.type="button";item.className="app-select-option"+(option.value===select.value?" selected":"");
-        const text=document.createElement("span");text.textContent=option.textContent;item.appendChild(text);
-        if(option.value===select.value){const tick=document.createElement("span");tick.className="app-select-tick";tick.textContent="✓";item.appendChild(tick)}
-        item.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false")};
-        menu.appendChild(item);
-      });
+      renderOptions();
     };
-    trigger.onclick=()=>{const open=menu.classList.contains("hidden");document.querySelectorAll(".app-select-menu").forEach(m=>m.classList.add("hidden"));if(!open){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");return}if(menu.parentElement!==document.body)document.body.appendChild(menu);const rect=trigger.getBoundingClientRect();const availableBelow=window.innerHeight-rect.bottom-12;const availableAbove=rect.top-12;const openUp=availableBelow<Math.min(260,menu.scrollHeight+12)&&availableAbove>availableBelow;const maxHeight=Math.max(100,Math.min(280,(openUp?availableAbove:availableBelow)-8));menu.style.position="fixed";const menuWidth=Math.min(rect.width,window.innerWidth-16);const menuLeft=Math.max(8,Math.min(rect.left,window.innerWidth-menuWidth-8));menu.style.left=menuLeft+"px";menu.style.width=menuWidth+"px";menu.style.maxHeight=maxHeight+"px";menu.style.top=(openUp?Math.max(8,rect.top-Math.min(menu.scrollHeight,maxHeight)-8):Math.min(window.innerHeight-maxHeight-8,rect.bottom+6))+"px";menu.classList.remove("hidden");trigger.setAttribute("aria-expanded","true")};
+    trigger.onclick=()=>{
+      const open=menu.classList.contains("hidden");
+      document.querySelectorAll(".app-select-menu").forEach(m=>m.classList.add("hidden"));
+      document.querySelectorAll(".app-select-trigger[aria-expanded=true]").forEach(t=>t.setAttribute("aria-expanded","false"));
+      if(!open){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");return}
+      if(searchInput){searchInput.value="";renderOptions()}
+      if(menu.parentElement!==document.body)document.body.appendChild(menu);
+      const rect=trigger.getBoundingClientRect();const availableBelow=window.innerHeight-rect.bottom-12;const availableAbove=rect.top-12;
+      const desiredHeight=Math.min(320,menu.scrollHeight+12);const openUp=availableBelow<Math.min(260,desiredHeight)&&availableAbove>availableBelow;
+      const maxHeight=Math.max(120,Math.min(320,(openUp?availableAbove:availableBelow)-8));
+      menu.style.position="fixed";const menuWidth=Math.min(rect.width,window.innerWidth-16);const menuLeft=Math.max(8,Math.min(rect.left,window.innerWidth-menuWidth-8));menu.style.left=menuLeft+"px";menu.style.width=menuWidth+"px";menu.style.maxHeight=maxHeight+"px";
+      menu.style.top=(openUp?Math.max(8,rect.top-Math.min(menu.scrollHeight,maxHeight)-8):Math.min(window.innerHeight-maxHeight-8,rect.bottom+6))+"px";
+      menu.classList.remove("hidden");trigger.setAttribute("aria-expanded","true");if(searchInput)requestAnimationFrame(()=>searchInput.focus());
+    };
     select.addEventListener("change",refresh);
     wrap.append(trigger,menu);select.insertAdjacentElement("afterend",wrap);select.classList.add("app-select-native");refresh();
   };
@@ -826,7 +880,10 @@ function enhanceModalSelects(){
   if(!document._appSelectOutside){
     document._appSelectOutside=true;
     document.addEventListener("click",event=>{
-      if(!event.target.closest(".app-select"))document.querySelectorAll(".app-select-menu").forEach(menu=>menu.classList.add("hidden"));
+      if(!event.target.closest(".app-select")&&!event.target.closest(".app-select-menu")){
+        document.querySelectorAll(".app-select-menu").forEach(menu=>menu.classList.add("hidden"));
+        document.querySelectorAll(".app-select-trigger[aria-expanded=true]").forEach(t=>t.setAttribute("aria-expanded","false"));
+      }
     });
   }
 }
@@ -1225,7 +1282,7 @@ $("dashAddProduct").onclick=()=>$("addp").click();
 $("addo").onclick=()=>{
   modal("Új rendelés",`
     <section class="order-form-section order-form-customer"><div class="order-form-section-head"><span class="order-form-step">01</span><div><h3>Ügyfél</h3><p>Válaszd ki, kinek rögzíted a rendelést</p></div></div>
-    <div class="field"><label>Ügyfél *</label><select id="orderCustomer"><option value="">Válassz ügyfelet</option>${customerOpts()}<option value="__new__">＋ Új ügyfél létrehozása</option></select></div>
+    <div class="field"><label>Ügyfél *</label><select id="orderCustomer" data-searchable="1"><option value="">Válassz ügyfelet</option>${customerOpts()}<option value="__new__">＋ Új ügyfél létrehozása</option></select></div>
     <div id="newCustomerBox" class="card hidden" style="margin:8px 0;padding:12px">
       <h3>Új ügyfél adatai</h3>
       <div class="field"><label>Név *</label><input id="newCustomerName"></div>
@@ -1268,7 +1325,7 @@ $("addo").onclick=()=>{
     row.className="card order-product-row";
     row.style.cssText="margin:8px 0;padding:12px";
     row.innerHTML=`
-      <div class="field"><label>Termék ${rowId}</label><select class="order-product-select"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+      <div class="field"><label>Termék ${rowId}</label><select class="order-product-select" data-searchable="1"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="order-product-qty" type="number" min="1" step="1" value="1"></div><div class="field"><label>Egységár (Ft)</label><input class="order-product-price" type="number" min="0"></div></div>
       <div class="new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="new-product-name"></div>
