@@ -42,10 +42,10 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .app-select-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#0f1711;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--t);font:inherit;min-height:47px}
 .app-select-trigger>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app-select-trigger:focus-visible{outline:2px solid rgba(103,201,137,.35);border-color:#4f9b68}
-.app-select-arrow{flex:0 0 auto;color:#a8b7aa;font-size:19px;line-height:1}
-.app-select-menu{position:absolute;z-index:120;top:calc(100% + 6px);left:0;right:0;max-height:250px;overflow-y:auto;padding:5px;border:1px solid #3b5744;border-radius:12px;background:#142219;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;gap:3px}
+.app-select-arrow{flex:0 0 9px;width:9px;height:9px;border-right:2px solid #a8b7aa;border-bottom:2px solid #a8b7aa;transform:rotate(45deg) translateY(-2px);transform-origin:center;margin:0 4px 5px 0;box-sizing:border-box}
+.app-select-menu{position:fixed;z-index:9999;max-height:280px;overflow-y:auto;overflow-x:hidden;padding:5px;border:1px solid #3b5744;border-radius:12px;background:#142219;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;gap:3px;box-sizing:border-box}
 .app-select-menu.hidden{display:none!important}
-.app-select-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#e8f0eb;text-align:left;font:inherit}
+.app-select-option{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#e8f0eb;text-align:left;font:inherit;box-sizing:border-box}.app-select-option>span:first-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .app-select-option:hover,.app-select-option.selected{background:#294b34;border-color:#456c50;color:#fff}
 .app-select-tick{color:#91dca8;font-weight:800}
 
@@ -658,7 +658,7 @@ function enhanceModalSelects(){
     select.dataset.customized="1";
     const wrap=document.createElement("div");wrap.className="app-select";
     const trigger=document.createElement("button");trigger.type="button";trigger.className="app-select-trigger";
-    const label=document.createElement("span");const arrow=document.createElement("span");arrow.className="app-select-arrow";arrow.textContent="⌄";
+    const label=document.createElement("span");const arrow=document.createElement("span");arrow.className="app-select-arrow";
     trigger.append(label,arrow);
     const menu=document.createElement("div");menu.className="app-select-menu hidden";
     const refresh=()=>{
@@ -673,7 +673,7 @@ function enhanceModalSelects(){
         menu.appendChild(item);
       });
     };
-    trigger.onclick=()=>{const open=menu.classList.contains("hidden");root.querySelectorAll(".app-select-menu").forEach(m=>m.classList.add("hidden"));menu.classList.toggle("hidden",!open);trigger.setAttribute("aria-expanded",String(open))};
+    trigger.onclick=()=>{const open=menu.classList.contains("hidden");document.querySelectorAll(".app-select-menu").forEach(m=>m.classList.add("hidden"));if(!open){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");return}if(menu.parentElement!==document.body)document.body.appendChild(menu);const rect=trigger.getBoundingClientRect();const availableBelow=window.innerHeight-rect.bottom-12;const availableAbove=rect.top-12;const openUp=availableBelow<Math.min(260,menu.scrollHeight+12)&&availableAbove>availableBelow;const maxHeight=Math.max(100,Math.min(280,(openUp?availableAbove:availableBelow)-8));menu.style.position="fixed";menu.style.left=Math.max(8,rect.left)+"px";menu.style.width=Math.min(rect.width,window.innerWidth-16)+"px";menu.style.maxHeight=maxHeight+"px";menu.style.top=(openUp?Math.max(8,rect.top-Math.min(menu.scrollHeight,maxHeight)-8):rect.bottom+6)+"px";menu.classList.remove("hidden");trigger.setAttribute("aria-expanded","true")};
     select.addEventListener("change",refresh);
     wrap.append(trigger,menu);select.insertAdjacentElement("afterend",wrap);select.classList.add("app-select-native");refresh();
   };
@@ -688,7 +688,7 @@ function enhanceModalSelects(){
   if(!document._appSelectOutside){
     document._appSelectOutside=true;
     document.addEventListener("click",event=>{
-      if(!event.target.closest(".app-select"))document.querySelectorAll("#mb .app-select-menu").forEach(menu=>menu.classList.add("hidden"));
+      if(!event.target.closest(".app-select"))document.querySelectorAll(".app-select-menu").forEach(menu=>menu.classList.add("hidden"));
     });
   }
 }
