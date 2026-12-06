@@ -660,9 +660,9 @@ async function editOrder(x){
   String(x.notes||"").split("\n").forEach(line=>{
     const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
     if(m){
-      const product=d.products.find(p=>p.name===m[1]);
-      const reminder=(linked||[]).find(r=>r.product_name===m[1]);
-      oldLines.push({productId:product?.id||"",name:m[1],quantity:Number(m[2]),price:parseAmount(m[3]),durationDays:Number(product?.duration_days||reminder?.duration_days||0)});
+      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
+      const reminder=(linked||[]).find(r=>(r.product_name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
+      oldLines.push({productId:product?.id||"",name:m[1].trim(),quantity:Number(m[2]),price:parseAmount(m[3]),durationDays:Number(product?.duration_days||reminder?.duration_days||0)});
     }else if(line.trim())remainingNotes.push(line);
   });
   if(!oldLines.length&&(linked||[]).length){
@@ -702,6 +702,7 @@ async function editOrder(x){
       <button type="button" class="edit-remove-order-product">Eltávolítás</button>`;
     $("editOrderProductRows").appendChild(row);
     const select=row.querySelector(".edit-order-product-select");
+    if(line.name&&!line.productId){const legacy=document.createElement("option");legacy.value="__legacy__";legacy.textContent=line.name+" (korábbi rendelési tétel)";select.appendChild(legacy);row.dataset.legacyName=line.name;row.dataset.legacyDuration=String(line.durationDays||0)}
     const price=row.querySelector(".edit-order-product-price");
     const newFields=row.querySelector(".edit-new-product-fields");
     if(line.productId)select.value=line.productId;
@@ -745,11 +746,13 @@ async function editOrder(x){
           const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,duration_days").single();
           if(error)return alert("Az új termék létrehozása nem sikerült: "+error.message);
           productId=data.id;name=data.name;durationDays=Number(data.duration_days||0);d.products.push(data);
+        }else if(productId==="__legacy__"){
+          name=row.dataset.legacyName||"";durationDays=Number(row.dataset.legacyDuration||0);
+          if(!name)return alert("A korábbi termék neve nem olvasható.");
         }else{
           if(!productId)return alert("Minden terméksornál válassz terméket vagy hozz létre újat.");
           const product=d.products.find(p=>p.id===productId);
-          name=product?.name||"";
-          durationDays=Number(product?.duration_days||0);
+          name=product?.name||"";durationDays=Number(product?.duration_days||0);
         }
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
         desired.push({productId,name,quantity,price,durationDays});
