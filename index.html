@@ -651,6 +651,15 @@ function orderStatusOptions(current){
   const statuses=ORDER_STATUSES.includes(value)?ORDER_STATUSES:[...ORDER_STATUSES,value];
   return statuses.map(status=>`<option value="${esc(status)}" ${status===value?"selected":""}>${esc(status)}</option>`).join("");
 }
+function viewOrder(x){
+  const customer=d.customers.find(c=>c.id===x.customer_id);
+  const lines=String(x.notes||"").split("\n").map(line=>{const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);return m?{name:m[1],qty:m[2],price:m[3],total:m[4]}:null}).filter(Boolean);
+  const notes=String(x.notes||"").split("\n").filter(line=>!lines.some(p=>line.startsWith(p.name+" – "))&&line.trim());
+  let html="<div class=\"formgrid\"><div class=\"field\"><label>Ügyfél</label><strong>"+esc(customer?.name||"Ismeretlen ügyfél")+"</strong></div><div class=\"field\"><label>Dátum</label><strong>"+dt(x.order_date)+"</strong></div></div><div class=\"formgrid\"><div class=\"field\"><label>Állapot</label><strong>"+esc(x.status||"Új")+"</strong></div><div class=\"field\"><label>Végösszeg</label><strong>"+Number(x.total||0).toLocaleString("hu-HU")+" Ft</strong></div></div><h3>Termékek</h3>";
+  html+=lines.length?lines.map(p=>"<div class=\"card\" style=\"padding:12px;margin:8px 0\"><strong>"+esc(p.name)+"</strong><p>"+p.qty+" db × "+p.price+" Ft</p><b>"+p.total+" Ft</b></div>").join(""):"<p class=\"muted\">A rendeléshez nem található terméksor.</p>";
+  if(notes.length)html+="<div class=\"field\"><label>Megjegyzés</label><p>"+esc(notes.join("\n"))+"</p></div>";
+  modal("Rendelés megtekintése",html);$("save")?.remove();
+}
 async function editOrder(x){
   const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed,push_sent_at").eq("order_id",x.id).eq("reminder_type","reorder");
   if(linkedError){alert("A rendelés termékeinek betöltése nem sikerült: "+linkedError.message);return}
@@ -877,7 +886,7 @@ function render(){
   const orderQuery=$("orderSearch").value.trim().toLocaleLowerCase("hu-HU"),orderStatus=$("orderStatusFilter").value,orderFrom=$("orderDateFrom").value,orderTo=$("orderDateTo").value,orderSort=$("orderSort").value;
   const filteredOrders=d.orders.filter(x=>{const customer=cn(x.customer_id).toLocaleLowerCase("hu-HU"),status=x.status==="Rögzítve"||!x.status?"Új":x.status;return customer.includes(orderQuery)&&(!orderStatus||status===orderStatus)&&(!orderFrom||(x.order_date||"")>=orderFrom)&&(!orderTo||(x.order_date||"")<=orderTo)}).slice().sort((a,b)=>{if(orderSort==="oldest")return (a.order_date||"").localeCompare(b.order_date||"");if(orderSort==="low")return Number(a.total||0)-Number(b.total||0);if(orderSort==="high")return Number(b.total||0)-Number(a.total||0);return (b.order_date||"").localeCompare(a.order_date||"")});
   $("orderResultCount").textContent=filteredOrders.length+" / "+d.orders.length+" rendelés";
-  $("olist").innerHTML=filteredOrders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button class="btn-edit" data-edit="orders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.orders.length?empty("Nincs a szűrésnek megfelelő rendelés."):empty("Még nincs rendelés."));
+  $("olist").innerHTML=filteredOrders.map(x=>`<div class="item order-item"><div><h3>${esc(cn(x.customer_id))}</h3><p>${dt(x.order_date)}</p><span class="pill order-status" data-status="${esc(x.status||"Új")}">${esc(x.status==="Rögzítve"||!x.status?"Új":x.status)}</span></div><b class="order-total">${Number(x.total||0).toLocaleString("hu-HU")} Ft</b><div class="row"><button class="btn-view" data-view-order="${x.id}">Megtekintés</button><button class="btn-edit" data-edit="orders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="orders" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.orders.length?empty("Nincs a szűrésnek megfelelő rendelés."):empty("Még nincs rendelés."));
   ["orderSearch","orderStatusFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id).oninput=()=>render());
   const orderStatusToggle=$("orderStatusToggle"),orderStatusMenu=$("orderStatusMenu"),orderStatusValue=$("orderStatusFilter");
   const closeOrderStatus=()=>{orderStatusMenu.classList.add("hidden");orderStatusToggle.setAttribute("aria-expanded","false")};
@@ -947,6 +956,7 @@ function render(){
     else if(table==="orders")editOrder(item);
     else if(table==="reminders")editReminder(item);
   });
+  document.querySelectorAll("[data-view-order]").forEach(b=>b.onclick=()=>{const order=d.orders.find(x=>x.id===b.dataset.viewOrder);if(order)viewOrder(order)});
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeItem(b.dataset.del,b.dataset.id));
 }
 function customerOpts(){return d.customers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}
