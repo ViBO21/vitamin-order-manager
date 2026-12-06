@@ -298,16 +298,25 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .dashboard-panel .order-total{position:static;transform:none}
 .dashboard-panel .order-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .dashboard-panel .order-item>.row{grid-column:1/-1;justify-content:flex-end}
-.dashboard-panel .reminder-item{align-items:flex-start;flex-wrap:wrap}
-.dashboard-panel .reminder-actions{flex-wrap:wrap}
-.dashboard-panel .reminder-item{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:14px!important;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)}
-.dashboard-panel .reminder-info{width:100%;min-width:0;flex:none}
-.dashboard-panel .reminder-info h3{margin:0 0 7px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;color:#e8f0eb}
-.dashboard-panel .reminder-info p{margin:0;color:#a8b7aa;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.dashboard-panel .reminder-actions{width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px}
+.dashboard-panel .reminder-item{
+  display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;min-width:0;box-sizing:border-box;padding:14px;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)
+}
+.dashboard-panel .reminder-info{display:block;flex:1 1 auto;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.dashboard-panel .reminder-info h3,.dashboard-panel .reminder-info p{display:block;width:100%;margin:0 0 7px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.dashboard-panel .reminder-info h3{font-size:14px;color:#e8f0eb}
+.dashboard-panel .reminder-info p{color:#a8b7aa;font-size:12px}
+.dashboard-panel .reminder-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px;width:100%;min-width:0}
 .dashboard-panel .reminder-actions .status-pill{margin-right:auto}
 .dashboard-panel .reminder-actions button{flex:0 1 auto}
-@media(max-width:600px){.dashboard-panel .reminder-item{gap:10px;padding:12px!important}.dashboard-panel .reminder-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-panel .reminder-actions .status-pill{grid-column:1/-1;justify-self:start;margin:0}.dashboard-panel .reminder-actions button{width:100%;padding-left:9px!important;padding-right:9px!important}.dashboard-panel .reminder-actions .btn-delete{grid-column:1/-1}}
+@media(max-width:600px){
+.dashboard-panel .reminder-item{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;gap:10px;padding:12px;box-sizing:border-box}
+.dashboard-panel .reminder-info{display:block;width:100%;min-width:0;max-width:100%;flex:none}
+.dashboard-panel .reminder-info h3,.dashboard-panel .reminder-info p{width:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+.dashboard-panel .reminder-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;gap:7px}
+.dashboard-panel .reminder-actions .status-pill{grid-column:1/-1;justify-self:start;margin:0}
+.dashboard-panel .reminder-actions button{width:100%;min-width:0;padding-left:9px;padding-right:9px}
+.dashboard-panel .reminder-actions .btn-delete{grid-column:1/-1}
+}
 .dashboard-panel .empty{padding:18px 8px;font-size:13px}
 #dashboardProductStats{display:grid;gap:10px}
 .dashboard-product-row{min-width:0;padding:12px 13px;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)}
@@ -400,83 +409,6 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 }
 
 
-/* Egységes mobilos elrendezés az áttekintő emlékeztetőkártyákhoz */
-@media(max-width:680px){
-  .dashboard-panel .reminder-item{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    align-items:start!important;
-    justify-items:stretch!important;
-    gap:12px!important;
-    width:100%!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
-    padding:14px!important;
-  }
-  .dashboard-panel .reminder-item .reminder-info{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    flex:none!important;
-    box-sizing:border-box!important;
-  }
-  .dashboard-panel .reminder-info h3{
-    display:block!important;
-    width:100%!important;
-    margin:0 0 9px!important;
-    writing-mode:horizontal-tb!important;
-    word-break:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  .dashboard-panel .reminder-info .reminder-products{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    gap:7px!important;
-    width:100%!important;
-    min-width:0!important;
-    margin:0 0 10px!important;
-    padding:0!important;
-  }
-  .dashboard-panel .reminder-info .reminder-product{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
-    writing-mode:horizontal-tb!important;
-    white-space:normal!important;
-    word-break:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  .dashboard-panel .reminder-info .reminder-meta{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    writing-mode:horizontal-tb!important;
-    overflow-wrap:anywhere!important;
-  }
-  .dashboard-panel .reminder-item .reminder-actions{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    align-items:center!important;
-    justify-content:stretch!important;
-    width:100%!important;
-    min-width:0!important;
-    gap:8px!important;
-  }
-  .dashboard-panel .reminder-actions .status-pill{
-    grid-column:1/-1!important;
-    justify-self:start!important;
-    margin:0!important;
-  }
-  .dashboard-panel .reminder-actions button{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    grid-column:auto!important;
-    white-space:nowrap!important;
-  }
-}
 </style>
 </head>
 <body>
