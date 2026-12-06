@@ -284,6 +284,14 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .dashboard-panel .order-item>.row{grid-column:1/-1;justify-content:flex-end}
 .dashboard-panel .reminder-item{align-items:flex-start;flex-wrap:wrap}
 .dashboard-panel .reminder-actions{flex-wrap:wrap}
+.dashboard-panel .reminder-item{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:14px!important;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)}
+.dashboard-panel .reminder-info{width:100%;min-width:0;flex:none}
+.dashboard-panel .reminder-info h3{margin:0 0 7px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;color:#e8f0eb}
+.dashboard-panel .reminder-info p{margin:0;color:#a8b7aa;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.dashboard-panel .reminder-actions{width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px}
+.dashboard-panel .reminder-actions .status-pill{margin-right:auto}
+.dashboard-panel .reminder-actions button{flex:0 1 auto}
+@media(max-width:600px){.dashboard-panel .reminder-item{gap:10px;padding:12px!important}.dashboard-panel .reminder-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-panel .reminder-actions .status-pill{grid-column:1/-1;justify-self:start;margin:0}.dashboard-panel .reminder-actions button{width:100%;padding-left:9px!important;padding-right:9px!important}.dashboard-panel .reminder-actions .btn-delete{grid-column:1/-1}}
 .dashboard-panel .empty{padding:18px 8px;font-size:13px}
 #dashboardProductStats{display:grid;gap:10px}
 .dashboard-product-row{min-width:0;padding:12px 13px;border:1px solid #304638;border-radius:13px;background:rgba(9,19,13,.38)}
