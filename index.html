@@ -1272,7 +1272,7 @@ async function editOrder(x){
     }finally{if($("save"))$("save").disabled=false}
   };
 }
-function reminderCustomerId(x){const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;return linkedOrder?.customer_id||x.customer_id||""}
+function reminderCustomerId(x){const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;return x.customer_id||linkedOrder?.customer_id||""}
 function editReminder(x){
   modal("Emlékeztető módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
