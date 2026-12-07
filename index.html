@@ -635,6 +635,11 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   }
 }
 
+
+/* Emlékeztető módosítása: a Teljesítve jelölő és felirat egy sorban, zöld pipával */
+#mb .reminder-completed-field{display:block;margin:20px 0 8px}
+#mb .reminder-completed-label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:max-content;max-width:100%;min-height:32px;color:var(--m);line-height:1.35;cursor:pointer}
+#mb #completed{appearance:checkbox!important;-webkit-appearance:checkbox!important;accent-color:#4eaa70!important;display:inline-block;width:20px!important;min-width:20px;max-width:20px;height:20px!important;min-height:20px;flex:0 0 20px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1226,7 +1231,7 @@ function editReminder(x){
     <div class="field"><label>Termék neve</label><input id="prod" value="${esc(x.product_name||"")}"></div>
     <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}"></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>
-    <div class="field"><label><input id="completed" type="checkbox" style="width:auto" ${x.completed?"checked":""}> Teljesítve</label></div>`,
+    <div class="field reminder-completed-field"><label class="reminder-completed-label" for="completed"><input id="completed" type="checkbox" ${x.completed?"checked":""}>Teljesítve</label></div>`,
     ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
   );
   $("c").value=x.customer_id;
