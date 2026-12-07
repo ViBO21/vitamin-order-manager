@@ -1464,7 +1464,7 @@ function reminder(){
     ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false,reminder_type:"custom"})}
   );
 }
-$("addr").onclick=$("quickrem").onclick=reminder;
+const addReminderButton=$("addr");if(addReminderButton)addReminderButton.onclick=reminder;$("quickrem").onclick=reminder;
 $("dashAddOrder").onclick=()=>$("addo").click();
 $("dashAddCustomer").onclick=()=>$("addc").click();
 $("dashAddProduct").onclick=()=>$("addp").click();
