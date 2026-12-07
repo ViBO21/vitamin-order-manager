@@ -669,6 +669,24 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   background-position:center!important;
   background-size:16px 16px!important;
 }
+
+/* iOS Safari: teljesen egyedi, natív kék pipától független jelölő */
+#mb .reminder-completed-label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:max-content!important;max-width:100%;min-height:32px;cursor:pointer}
+#mb .reminder-completed-label #completed{
+  appearance:none!important;-webkit-appearance:none!important;
+  display:inline-grid!important;place-items:center!important;
+  box-sizing:border-box!important;width:22px!important;height:22px!important;
+  min-width:22px!important;max-width:22px!important;min-height:22px!important;
+  flex:0 0 22px!important;margin:0!important;padding:0!important;
+  border:1.5px solid #66816d!important;border-radius:6px!important;
+  background:#101a13!important;cursor:pointer!important;
+}
+#mb .reminder-completed-label #completed:checked{
+  border-color:#38a86b!important;background:#38a86b!important;
+}
+#mb .reminder-completed-label #completed:checked::after{
+  content:"✓";display:block;color:#fff;font-size:17px;font-weight:800;line-height:1;
+}
 </style>
 </head>
 <body>
