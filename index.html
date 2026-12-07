@@ -640,6 +640,35 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 #mb .reminder-completed-field{display:block;margin:20px 0 8px}
 #mb .reminder-completed-label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:max-content;max-width:100%;min-height:32px;color:var(--m);line-height:1.35;cursor:pointer}
 #mb #completed{appearance:checkbox!important;-webkit-appearance:checkbox!important;accent-color:#4eaa70!important;display:inline-block;width:20px!important;min-width:20px;max-width:20px;height:20px!important;min-height:20px;flex:0 0 20px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer}
+
+/* iOS-kompatibilis Teljesítve jelölő: saját zöld pipa, nem natív kék checkbox */
+#mb #completed{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  display:inline-grid!important;
+  place-items:center;
+  box-sizing:border-box;
+  width:22px!important;
+  min-width:22px;
+  max-width:22px;
+  height:22px!important;
+  min-height:22px;
+  flex:0 0 22px;
+  margin:0!important;
+  padding:0!important;
+  border:2px solid #6b8974!important;
+  border-radius:6px!important;
+  background:#101a13!important;
+  cursor:pointer;
+}
+#mb #completed:checked{
+  border-color:#4eaa70!important;
+  background-color:#23965a!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5 8 14l8-9' fill='none' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+  background-size:16px 16px!important;
+}
 </style>
 </head>
 <body>
@@ -1225,6 +1254,7 @@ async function editOrder(x){
     }finally{if($("save"))$("save").disabled=false}
   };
 }
+function reminderCustomerId(x){const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;return linkedOrder?.customer_id||x.customer_id||""}
 function editReminder(x){
   modal("Emlékeztető módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
@@ -1234,7 +1264,7 @@ function editReminder(x){
     <div class="field reminder-completed-field"><label class="reminder-completed-label" for="completed"><input id="completed" type="checkbox" ${x.completed?"checked":""}>Teljesítve</label></div>`,
     ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
   );
-  $("c").value=x.customer_id;
+  $("c").value=reminderCustomerId(x);
 }
 async function load(){
   for(const n of ["customers","products","orders","reminders"]){
@@ -1340,7 +1370,7 @@ function render(){
   $("orderFilterReset").onclick=()=>{$("orderSearch").value="";$("orderStatusFilter").value="";orderStatusToggle.firstChild.textContent="Minden állapot ";orderStatusMenu.querySelectorAll("[data-status]").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.status==="")));closeOrderStatus();$("orderDateFrom").value="";$("orderDateTo").value="";syncOrderDateTriggers();closeOrderCalendar();orderSortValue.value="newest";orderSortToggle.firstChild.textContent="Legújabb elöl ";orderSortMenu.querySelectorAll("[data-sort]").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.sort==="newest")));closeOrderSort();render()};
 
   const reminderProductNames=x=>{const raw=String(x.product_name||"Újrarendelés");const known=(d.products||[]).map(p=>p.name).filter(Boolean).sort((a,b)=>b.length-a.length);const found=[];let rest=raw;while(rest){const match=known.find(name=>rest===name||rest.startsWith(name+", "));if(!match)break;found.push(match);rest=rest.slice(match.length).replace(/^,\s*/,"");}return found.length&& !rest?found:[raw];};
-  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";const products=reminderProductNames(x);return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(x.customer_id))}</h3><div class="reminder-products">${products.map(name=>`<div class="reminder-product">${esc(name)}</div>`).join("")}</div><p class="reminder-meta">${dt(x.due_date)}${x.due_time?" • "+String(x.due_time).slice(0,5):""}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
+  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";const products=reminderProductNames(x);return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(reminderCustomerId(x)))}</h3><div class="reminder-products">${products.map(name=>`<div class="reminder-product">${esc(name)}</div>`).join("")}</div><p class="reminder-meta">${dt(x.due_date)}${x.due_time?" • "+String(x.due_time).slice(0,5):""}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   const customReminderList=d.reminders.filter(x=>x.reminder_type!=="reorder");
   const reminderQuery=$("reminderSearch").value.trim().toLocaleLowerCase("hu-HU"),reminderStatus=$("reminderStatusToggle").dataset.value||"",reminderFrom=$("reminderDateFrom").value,reminderTo=$("reminderDateTo").value,reminderSort=$("reminderSortToggle").dataset.value||"soon";
   const reminderItems=customReminderList.filter(x=>{const customer=cn(x.customer_id).toLocaleLowerCase("hu-HU"),product=String(x.product_name||"").toLocaleLowerCase("hu-HU"),status=x.completed?"done":x.due_date<today()?"overdue":x.due_date===today()?"today":"upcoming";return (customer.includes(reminderQuery)||product.includes(reminderQuery)||String(x.note||"").toLocaleLowerCase("hu-HU").includes(reminderQuery))&&(!reminderStatus||status===reminderStatus)&&(!reminderFrom||(x.due_date||"")>=reminderFrom)&&(!reminderTo||(x.due_date||"")<=reminderTo)}).slice().sort((a,b)=>{if(reminderSort==="late")return (a.due_date||"").localeCompare(b.due_date||"");if(reminderSort==="newest")return (b.created_at||"").localeCompare(a.created_at||"");if(reminderSort==="az"||reminderSort==="za"){const cmp=cn(a.customer_id).localeCompare(cn(b.customer_id),"hu");return reminderSort==="az"?cmp:-cmp}return (a.due_date||"").localeCompare(b.due_date||"")});
