@@ -1275,14 +1275,13 @@ async function editOrder(x){
 function reminderCustomerId(x){const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;return x.customer_id||linkedOrder?.customer_id||""}
 function editReminder(x){
   modal("Emlékeztető módosítása",`
-    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
+    <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts(reminderCustomerId(x))}</select></div>
     <div class="field"><label>Termék neve</label><input id="prod" value="${esc(x.product_name||"")}"></div>
     <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}"></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>
     <div class="field reminder-completed-field"><label class="reminder-completed-label" for="completed"><input id="completed" type="checkbox" ${x.completed?"checked":""}>Teljesítve</label></div>`,
     ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
   );
-  $("c").value=reminderCustomerId(x);
 }
 async function load(){
   for(const n of ["customers","products","orders","reminders"]){
@@ -1436,7 +1435,7 @@ function render(){
   document.querySelectorAll("[data-view-order]").forEach(b=>b.onclick=()=>{const order=d.orders.find(x=>x.id===b.dataset.viewOrder);if(order)viewOrder(order)});
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeItem(b.dataset.del,b.dataset.id));
 }
-function customerOpts(){return d.customers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}
+function customerOpts(selectedId=""){return d.customers.map(x=>`<option value="${x.id}" ${x.id===selectedId?"selected":""}>${esc(x.name)}</option>`).join("")}
 
 $("addc").onclick=()=>modal("Új ügyfél",`
   <div class="field"><label>Név *</label><input id="n"></div>
