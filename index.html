@@ -1498,8 +1498,9 @@ $("addo").onclick=()=>{
   $("orderCustomer").onchange=()=>{
     const isNew=$("orderCustomer").value==="__new__";
     $("newCustomerBox").classList.toggle("hidden",!isNew);
-    $("productSection").classList.toggle("hidden",isNew);
-    $("orderDetailsSection").classList.toggle("hidden",isNew);
+    // Új ügyfél felvitelekor a rendelés többi része is maradjon látható.
+    $("productSection").classList.remove("hidden");
+    $("orderDetailsSection").classList.remove("hidden");
   };
   $("save").onclick=async()=>{
     const saveButton=$("save");
