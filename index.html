@@ -1447,7 +1447,7 @@ function render(){
   $("orderFilterReset").onclick=()=>{$("orderSearch").value="";$("orderStatusFilter").value="";orderStatusToggle.firstChild.textContent="Minden állapot ";orderStatusMenu.querySelectorAll("[data-status]").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.status==="")));closeOrderStatus();$("orderDateFrom").value="";$("orderDateTo").value="";syncOrderDateTriggers();closeOrderCalendar();orderSortValue.value="newest";orderSortToggle.firstChild.textContent="Legújabb elöl ";orderSortMenu.querySelectorAll("[data-sort]").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.sort==="newest")));closeOrderSort();render()};
 
   const reminderProductNames=x=>{const raw=String(x.product_name||"Újrarendelés");const known=(d.products||[]).map(p=>p.name).filter(Boolean).sort((a,b)=>b.length-a.length);const found=[];let rest=raw;while(rest){const match=known.find(name=>rest===name||rest.startsWith(name+", "));if(!match)break;found.push(match);rest=rest.slice(match.length).replace(/^,\s*/,"");}return found.length&& !rest?found:[raw];};
-  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";const products=reminderProductNames(x);return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(reminderCustomerId(x)))}</h3><div class="reminder-products">${products.map(name=>`<div class="reminder-product">${esc(name)}</div>`).join("")}</div><p class="reminder-meta">${dt(x.due_date)}${x.due_time?" • "+String(x.due_time).slice(0,5):""}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span><button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
+  const rh=x=>{const status=x.completed?"Teljesítve":x.due_date<today()?"Lejárt":x.due_date===today()?"Ma esedékes":"Közelgő";const statusClass=x.completed?"is-done":x.due_date<today()?"is-overdue":x.due_date===today()?"is-today":"is-upcoming";const products=reminderProductNames(x);const startOrderButton=!x.completed&&x.due_date<=today()?`<button class="btn-view" data-start-order="${x.id}">Rendelés indítása</button>`:"";return `<div class="item reminder-item"><div class="reminder-info"><h3>${esc(cn(reminderCustomerId(x)))}</h3><div class="reminder-products">${products.map(name=>`<div class="reminder-product">${esc(name)}</div>`).join("")}</div><p class="reminder-meta">${dt(x.due_date)}${x.due_time?" • "+String(x.due_time).slice(0,5):""}${x.note?" • "+esc(x.note):""}</p></div><div class="row reminder-actions"><span class="pill status-pill ${statusClass}">${status}</span>${startOrderButton}<button class="btn-edit" data-edit="reminders" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="reminders" data-id="${x.id}">Törlés</button></div></div>`};
   const customReminderList=d.reminders.filter(x=>x.reminder_type!=="reorder");
    const activeDueReminders=customReminderList.filter(x=>!x.completed&&x.due_date<=today());
    $("notices").innerHTML=activeDueReminders.length?`<div class="notice notice-action" role="button" tabindex="0" aria-label="${activeDueReminders.length} esedékes vagy lejárt emlékeztető megnyitása">🔔 ${activeDueReminders.length} emlékeztető esedékes vagy lejárt. <span aria-hidden="true">›</span></div>`:"";
@@ -1498,6 +1498,12 @@ function render(){
   });
   document.querySelectorAll("[data-view-order]").forEach(b=>b.onclick=()=>{const order=d.orders.find(x=>x.id===b.dataset.viewOrder);if(order)viewOrder(order)});
   document.querySelectorAll("[data-customer-history]").forEach(b=>b.onclick=()=>viewCustomerHistory(b.dataset.customerHistory));
+  document.querySelectorAll("[data-start-order]").forEach(button=>button.onclick=()=>{
+    const sourceReminder=d.reminders.find(item=>item.id===button.dataset.startOrder);
+    if(!sourceReminder)return;
+    const linkedOrder=sourceReminder.order_id?d.orders.find(order=>order.id===sourceReminder.order_id):null;
+    openOrderForm(linkedOrder||null,sourceReminder);
+  });
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeItem(b.dataset.del,b.dataset.id));
 }
 function customerOpts(selectedId=""){return d.customers.map(x=>`<option value="${x.id}" ${x.id===selectedId?"selected":""}>${esc(x.name)}</option>`).join("")}
@@ -1529,7 +1535,7 @@ $("dashAddOrder").onclick=()=>$("addo").click();
 $("dashAddCustomer").onclick=()=>$("addc").click();
 $("dashAddProduct").onclick=()=>$("addp").click();
 
-function openOrderForm(prefillOrder=null){
+function openOrderForm(prefillOrder=null,sourceReminder=null){
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const previousReminderLines=prefillOrder?d.reminders.filter(r=>r.order_id===prefillOrder.id&&r.reminder_type==="reorder"):[];
   const prefillLines=[];
@@ -1545,6 +1551,13 @@ function openOrderForm(prefillOrder=null){
     if(!prefillLines.length)previousReminderLines.forEach(line=>{
       const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===(line.product_name||"").trim().toLocaleLowerCase("hu-HU"));
       prefillLines.push({productId:product?.id||"",name:line.product_name,quantity:Number(line.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||line.duration_days||0)});
+    });
+  }
+  if(sourceReminder&&!prefillLines.length){
+    const sourceNames=String(sourceReminder.product_name||"").split(/,\\s*/).filter(Boolean);
+    sourceNames.forEach(name=>{
+      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===name.trim().toLocaleLowerCase("hu-HU"));
+      prefillLines.push({productId:product?.id||"",name:name.trim(),quantity:Number(sourceReminder.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||sourceReminder.duration_days||0)});
     });
   }
 
@@ -1650,8 +1663,9 @@ function openOrderForm(prefillOrder=null){
     $("productSection").classList.remove("hidden");
     $("orderDetailsSection").classList.remove("hidden");
   };
-  if(prefillOrder?.customer_id){
-    $("orderCustomer").value=prefillOrder.customer_id;
+  const preselectedCustomerId=prefillOrder?.customer_id||sourceReminder?.customer_id;
+  if(preselectedCustomerId){
+    $("orderCustomer").value=preselectedCustomerId;
     $("orderCustomer").dispatchEvent(new Event("change"));
   }
   $("save").onclick=async()=>{
