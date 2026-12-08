@@ -1752,8 +1752,9 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         if(reminderError)alert("A rendelés elmentve, de az automatikus emlékeztető létrehozása nem sikerült: "+reminderError.message);
       }
       if(sourceReminder){
-        const {error:sourceReminderError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",sourceReminder.id);
+        const {data:updatedSourceReminder,error:sourceReminderError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",sourceReminder.id).select("id,reorder_status,followup_order_id").maybeSingle();
         if(sourceReminderError)alert("A rendelés elmentve, de a korábbi újrarendelési emlékeztető összekapcsolása nem sikerült: "+sourceReminderError.message);
+        else if(!updatedSourceReminder)alert("A rendelés elmentve, de a korábbi emlékeztető nem frissült (0 módosított rekord). Kérlek, jelezd ezt a hibát.");
       }
       if($("orderReminderEnabled").checked){
         const baseDate=new Date($("date").value+"T12:00:00");
