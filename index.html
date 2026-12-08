@@ -690,6 +690,10 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   content:"✓";display:block;color:#fff;font-size:17px;font-weight:800;line-height:1;
 }
 </style>
+
+<style>
+.reorder-list-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:0 0 16px}.reorder-list-tools>input[type=search]{grid-column:1/-1;min-width:0}.reorder-list-tools>.order-filter-field{display:grid;gap:7px;min-width:0}.reorder-list-tools .order-filter-label{color:#9eafa3;font-size:10px;font-weight:800;letter-spacing:1.1px}.reorder-list-tools select{width:100%;min-width:0;min-height:48px}@media(max-width:600px){.reorder-list-tools{grid-template-columns:minmax(0,1fr)}.reorder-list-tools>input[type=search]{grid-column:1}.reorder-list-tools #reorderFilterReset{width:100%}.reorder-list-tools #reorderResultCount{text-align:center}}
+</style>
 </head>
 <body>
 <div id="auth" class="wrap auth">
@@ -1942,7 +1946,3 @@ boot();
 </script>
 </body>
 </html>
-
-<style>
-.reorder-list-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:0 0 16px}.reorder-list-tools>input[type=search]{grid-column:1/-1;min-width:0}.reorder-list-tools>.order-filter-field{display:grid;gap:7px;min-width:0}.reorder-list-tools .order-filter-label{color:#9eafa3;font-size:10px;font-weight:800;letter-spacing:1.1px}.reorder-list-tools select{width:100%;min-width:0;min-height:48px}@media(max-width:600px){.reorder-list-tools{grid-template-columns:minmax(0,1fr)}.reorder-list-tools>input[type=search]{grid-column:1}.reorder-list-tools #reorderFilterReset{width:100%}.reorder-list-tools #reorderResultCount{text-align:center}}
-</style>
