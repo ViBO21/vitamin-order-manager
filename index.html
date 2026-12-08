@@ -339,6 +339,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .order-view-cell>strong{font-size:14px;color:#e8f0eb;overflow-wrap:anywhere}
 .order-view-total{background:rgba(54,130,82,.13);border-color:#376b4a}
 .order-view-total strong{font-size:19px;color:#8ee0aa}
+.history-order-details{margin-top:13px;padding:13px 0 2px;border-top:1px solid #304235;display:grid;gap:12px}.history-order-lines{display:grid;gap:9px}.history-order-line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;color:#c5d2c8;font-size:14px;line-height:1.45}.history-order-line strong{color:#e5eee7;white-space:nowrap}.history-order-note{padding:10px 12px;border:1px solid #304235;border-radius:10px;background:#152019}.history-order-note>span{display:block;color:#a8b7aa;font-size:12px;font-weight:650;margin-bottom:5px}.history-order-note p{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce7df;font-size:14px;line-height:1.5;margin:0}
 .order-view-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
 .order-view-section-title h3{margin:0;font-size:17px}
 .order-view-section-title>span{font-size:11px;color:var(--m)}
@@ -1082,8 +1083,28 @@ function viewCustomerHistory(customerId){
   modal("Vásárlási előzmények – "+customer.name,html);
   $("save")?.remove();
   document.querySelectorAll("[data-history-order]").forEach(button=>button.onclick=()=>{
+    const card=button.closest(".order-view-product");
     const order=d.orders.find(x=>x.id===button.dataset.historyOrder);
-    if(order)viewOrder(order);
+    if(!card||!order)return;
+    const existing=card.querySelector(".history-order-details");
+    if(existing){
+      existing.remove();
+      button.textContent="Részletek";
+      button.setAttribute("aria-expanded","false");
+      return;
+    }
+    const rawNotes=String(order.notes||"").replace(/\\n/g,"\n");
+    const parsed=rawNotes.split("\n").map(line=>{
+      const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+      return m?{name:m[1].trim(),qty:Number(m[2]),price:Number(String(m[3]).replace(/[^0-9]/g,"")),total:Number(String(m[4]).replace(/[^0-9]/g,""))}:null;
+    }).filter(Boolean);
+    const notes=rawNotes.split("\n").filter(line=>line.trim()&&!parsed.some(p=>line.startsWith(p.name+" – ")));
+    const details=document.createElement("div");
+    details.className="history-order-details";
+    details.innerHTML=(parsed.length?'<div class="history-order-lines">'+parsed.map((p,i)=>'<div class="history-order-line"><span>'+(i+1)+'. '+esc(p.name)+' · '+p.qty+' db × '+money(p.price)+'</span><strong>'+money(p.total)+'</strong></div>').join("")+'</div>':'<p class="muted">Ehhez a rendeléshez nem található terméksor.</p>')+(notes.length?'<div class="history-order-note"><span>Megjegyzés</span><p>'+esc(notes.join("\n"))+'</p></div>':"");
+    card.appendChild(details);
+    button.textContent="Bezárás";
+    button.setAttribute("aria-expanded","true");
   });
 }
 function editCustomer(x){
