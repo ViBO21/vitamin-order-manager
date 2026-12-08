@@ -6,6 +6,10 @@ create table if not exists public.vom_orders(id uuid primary key default gen_ran
 create table if not exists public.vom_order_items(id uuid primary key default gen_random_uuid(),order_id uuid not null references public.vom_orders(id) on delete cascade,product_id uuid references public.vom_products(id) on delete set null,product_name text not null,quantity numeric(12,2) not null default 1,unit_price numeric(12,2) not null default 0,created_at timestamptz not null default now());
 create table if not exists public.vom_reminders(id uuid primary key default gen_random_uuid(),customer_id uuid not null references public.vom_customers(id) on delete cascade,product_name text,due_date date not null,note text,completed boolean not null default false,created_at timestamptz not null default now());
 alter table public.vom_reminders add column if not exists due_time time;
+alter table public.vom_reminders add column if not exists reorder_status text not null default 'pending';
+alter table public.vom_reminders add column if not exists followup_order_id uuid references public.vom_orders(id) on delete set null;
+alter table public.vom_reminders drop constraint if exists vom_reminders_reorder_status_check;
+alter table public.vom_reminders add constraint vom_reminders_reorder_status_check check (reorder_status in ('pending','recorded','completed'));
 alter table public.vom_customers enable row level security; alter table public.vom_products enable row level security; alter table public.vom_orders enable row level security; alter table public.vom_order_items enable row level security; alter table public.vom_reminders enable row level security;
 drop policy if exists "Team manage customers" on public.vom_customers; create policy "Team manage customers" on public.vom_customers for all to authenticated using(true) with check(true);
 drop policy if exists "Team manage products" on public.vom_products; create policy "Team manage products" on public.vom_products for all to authenticated using(true) with check(true);
