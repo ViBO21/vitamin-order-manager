@@ -120,7 +120,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 #close:active{transform:scale(.96)}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .notice{background:#382e19;border:1px solid #6a542a;border-radius:12px;padding:12px;color:#ffe0a2;margin-bottom:14px}.notice-action{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;transition:background .18s,border-color .18s}
-.reminder-filters{margin:0 0 14px}.reminder-filters>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:12px 16px;border:1px solid var(--b);border-radius:12px;background:var(--panel2);color:var(--text);font-weight:650}.reminder-filters>summary::-webkit-details-marker{display:none}.reminder-filters>summary::after{content:"⌄";color:var(--gold);font-size:22px;transition:transform .18s}.reminder-filters[open]>summary::after{transform:rotate(180deg)}.reminder-filters[open] .reminder-list-tools{margin-top:12px}.notice-action:hover,.notice-action:focus-visible{background:#49391e;border-color:#a17a35;outline:2px solid #a17a35;outline-offset:2px}.notice-action:active{transform:translateY(1px)}
+.reminder-order-products{margin:4px 0 18px;padding:13px;border:1px solid #34513e;border-radius:13px;background:#122019}.reminder-order-products-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#dce9df}.reminder-order-products-head span{font-size:13px;color:#a8b8ac}.reminder-order-product{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2b4033}.reminder-order-product-index{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:8px;background:#205438;color:#b9e8c9;font-weight:700;font-size:13px}.reminder-order-product-info{display:grid;gap:3px;min-width:0;flex:1}.reminder-order-product-info strong{color:#e4eee6;font-size:14px;overflow-wrap:anywhere}.reminder-order-product-info span{color:#a8b8ac;font-size:12px}.reminder-order-product>b{color:#dce9df;font-size:13px;white-space:nowrap}.reminder-filters{margin:0 0 14px}.reminder-filters>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:12px 16px;border:1px solid var(--b);border-radius:12px;background:var(--panel2);color:var(--text);font-weight:650}.reminder-filters>summary::-webkit-details-marker{display:none}.reminder-filters>summary::after{content:"⌄";color:var(--gold);font-size:22px;transition:transform .18s}.reminder-filters[open]>summary::after{transform:rotate(180deg)}.reminder-filters[open] .reminder-list-tools{margin-top:12px}.notice-action:hover,.notice-action:focus-visible{background:#49391e;border-color:#a17a35;outline:2px solid #a17a35;outline-offset:2px}.notice-action:active{transform:translateY(1px)}
 .backup-options{display:grid;gap:11px;margin-top:18px}
 .backup-option{display:flex;align-items:center;gap:13px;width:100%;min-height:82px;padding:14px;text-align:left;background:linear-gradient(145deg,#1b2b20,#142019);border:1px solid #3b5743;border-radius:14px}
 .backup-option:hover,.backup-option.selected{background:linear-gradient(145deg,#254a30,#193323);border-color:#69bd80}
@@ -1312,9 +1312,25 @@ async function editOrder(x){
 }
 function reminderCustomerId(x){const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;return x.customer_id||linkedOrder?.customer_id||""}
 function editReminder(x){
+  const linkedOrder=x.order_id?d.orders.find(o=>o.id===x.order_id):null;
+  const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
+  const orderLines=[];
+  if(linkedOrder){
+    String(linkedOrder.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
+      const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+      if(m)orderLines.push({name:m[1].trim(),quantity:Number(m[2]),price:parseAmount(m[3]),total:parseAmount(m[4])});
+    });
+    if(!orderLines.length){
+      d.reminders.filter(r=>r.order_id===linkedOrder.id&&r.reminder_type==="reorder").forEach(r=>{
+        orderLines.push({name:r.product_name,quantity:Number(r.quantity||1),price:0,total:0});
+      });
+    }
+  }
+  const productsHtml=orderLines.length?'<section class="reminder-order-products"><div class="reminder-order-products-head"><strong>A rendelés termékei</strong><span>'+orderLines.length+' tétel</span></div>'+orderLines.map((line,index)=>'<div class="reminder-order-product"><span class="reminder-order-product-index">'+(index+1)+'</span><div class="reminder-order-product-info"><strong>'+esc(line.name)+'</strong><span>'+line.quantity+' db × '+line.price.toLocaleString("hu-HU")+' Ft</span></div><b>'+line.total.toLocaleString("hu-HU")+' Ft</b></div>').join("")+'</section>':'';
   modal("Emlékeztető módosítása",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts(reminderCustomerId(x))}</select></div>
-    <div class="field"><label>Termék neve</label><input id="prod" value="${esc(x.product_name||"")}"></div>
+    ${productsHtml}
+    <div class="field"><label>${linkedOrder?"Emlékeztető tárgya":"Termék neve"}</label><input id="prod" value="${esc(x.product_name||"")}"></div>
     <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}"></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>
     <div class="field reminder-completed-field"><label class="reminder-completed-label" for="completed"><input id="completed" type="checkbox" ${x.completed?"checked":""}>Teljesítve</label></div>`,
