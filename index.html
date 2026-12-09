@@ -1673,7 +1673,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
     });
   }
   if(sourceReminder&&!prefillLines.length){
-    const sourceNames=String(sourceReminder.product_name||"").split(/,\\s*/).filter(Boolean);
+    const sourceNames=String(sourceReminder.product_name||"").split(/,\s*/).filter(Boolean);
     sourceNames.forEach(name=>{
       const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===name.trim().toLocaleLowerCase("hu-HU"));
       prefillLines.push({productId:product?.id||"",name:name.trim(),quantity:Number(sourceReminder.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||sourceReminder.duration_days||0)});
