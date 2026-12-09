@@ -1442,8 +1442,10 @@ function render(){
   $("dashboardProductStats").innerHTML=topProducts.length?topProducts.map(([name,v],index)=>`<div class="dashboard-product-row"><div class="dashboard-product-heading"><span class="dashboard-product-rank">${index+1}</span><span class="dashboard-product-name">${esc(name)}</span></div><div class="dashboard-product-meta"><span>${v.quantity} db eladva</span><strong>${money(v.total)}</strong></div><div class="dashboard-product-track"><div class="dashboard-product-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A terméksorok alapján még nincs megjeleníthető adat.</div>';
   const validOrderIds=new Set(validOrders.map(o=>o.id));
   const orderCostRows=(d.orderItems||[]).filter(item=>validOrderIds.has(item.order_id));
-  const costKnownRows=orderCostRows.filter(item=>item.cost_unit_price!==null&&item.cost_unit_price!==undefined);
-  const knownCostOrderIds=new Set(costKnownRows.map(item=>item.order_id));
+  const costRowsByOrder=new Map();
+  orderCostRows.forEach(item=>{const rows=costRowsByOrder.get(item.order_id)||[];rows.push(item);costRowsByOrder.set(item.order_id,rows)});
+  const knownCostOrderIds=new Set([...costRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.cost_unit_price!==null&&item.cost_unit_price!==undefined)).map(([id])=>id));
+  const costKnownRows=orderCostRows.filter(item=>knownCostOrderIds.has(item.order_id));
   const totalCost=costKnownRows.reduce((sum,item)=>sum+Number(item.cost_unit_price||0)*Number(item.quantity||0),0);
   const knownRevenue=validOrders.filter(o=>knownCostOrderIds.has(o.id)).reduce((sum,o)=>sum+Number(o.total||0),0);
   const grossMargin=knownRevenue-totalCost;
