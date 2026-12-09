@@ -837,7 +837,7 @@ const empty=x=>`<div class="empty">${x}</div>`;
 const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
 const navigationHistory=[];
 const tabScrollPositions=new Map();
-let activeTab="dashboard";
+let activeTab=null;
 function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const visible=navigationHistory.length>0||!$("modal").classList.contains("hidden");bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
 function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;const current=activeTab;tab(previous.tab,{fromBack:true,restoreScroll:previous.scrollY});}
 function tab(t,options={}){
