@@ -836,13 +836,15 @@ const empty=x=>`<div class="empty">${x}</div>`;
 
 const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
 const navigationHistory=[];
+const forwardHistory=[];
 const tabScrollPositions=new Map();
 let activeTab=null;
 function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const visible=navigationHistory.length>0||!$("modal").classList.contains("hidden");bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
-function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;const current=activeTab;tab(previous.tab,{fromBack:true,restoreScroll:previous.scrollY});}
+function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;forwardHistory.push({tab:activeTab,scrollY:window.scrollY});tab(previous.tab,{fromHistory:true,restoreScroll:previous.scrollY});}
+function navigateForward(){if(!$("modal").classList.contains("hidden"))return;const next=forwardHistory.pop();if(!next)return;navigationHistory.push({tab:activeTab,scrollY:window.scrollY});tab(next.tab,{fromHistory:true,restoreScroll:next.scrollY});}
 function tab(t,options={}){
   if(!validTabs.includes(t))t="dashboard";
-  if(t!==activeTab&&!options.fromBack){navigationHistory.push({tab:activeTab,scrollY:window.scrollY});}
+  if(t!==activeTab&&!options.fromHistory){navigationHistory.push({tab:activeTab,scrollY:window.scrollY});forwardHistory.length=0;}
   if(t!==activeTab&&activeTab)tabScrollPositions.set(activeTab,window.scrollY);
   const mobileNav=$("mainNav"),mobileMenu=$("mobileMenu");
   if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
@@ -850,7 +852,7 @@ function tab(t,options={}){
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   const nextUrl=t==="dashboard"?location.pathname+location.search:"#"+t;if(location.hash!==(t==="dashboard"?"": "#"+t))history.replaceState(null,"",nextUrl);
   activeTab=t;refreshBackButton();
-  requestAnimationFrame(()=>window.scrollTo({top:options.fromBack?(options.restoreScroll??tabScrollPositions.get(t)??0):0,left:0,behavior:"instant"}));
+  requestAnimationFrame(()=>window.scrollTo({top:options.fromHistory?(options.restoreScroll??tabScrollPositions.get(t)??0):0,left:0,behavior:"instant"}));
 }
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -1112,8 +1114,8 @@ function close(){$("modal").classList.add("hidden");refreshBackButton()}
 $("close").onclick=close;
 $("globalBackButton").onclick=navigateBack;
 let globalSwipeStart=null;
-document.addEventListener("touchstart",event=>{if(event.touches.length!==1)return;const target=event.target;if(target.closest("input,textarea,select,button,[contenteditable=true],.app-select-menu,.custom-status-menu,.customer-sort-menu,.custom-time-overlay"))return;const touch=event.touches[0];if(touch.clientX>42)return;globalSwipeStart={x:touch.clientX,y:touch.clientY,modalOpen:!$("modal").classList.contains("hidden")};},{passive:true});
-document.addEventListener("touchend",event=>{if(!globalSwipeStart||event.changedTouches.length!==1)return;const touch=event.changedTouches[0],dx=touch.clientX-globalSwipeStart.x,dy=touch.clientY-globalSwipeStart.y,wasModalOpen=globalSwipeStart.modalOpen;globalSwipeStart=null;if(dx>85&&dx>Math.abs(dy)*1.35){if(wasModalOpen)close();else navigateBack()}},{passive:true});
+document.addEventListener("touchstart",event=>{if(event.touches.length!==1)return;const target=event.target;if(target.closest("input,textarea,select,button,[contenteditable=true],.app-select-menu,.custom-status-menu,.customer-sort-menu,.custom-time-overlay"))return;const touch=event.touches[0],edge=42;if(touch.clientX<=edge)globalSwipeStart={direction:"back",x:touch.clientX,y:touch.clientY,modalOpen:!$("modal").classList.contains("hidden")};else if(touch.clientX>=window.innerWidth-edge)globalSwipeStart={direction:"forward",x:touch.clientX,y:touch.clientY,modalOpen:!$("modal").classList.contains("hidden")};},{passive:true});
+document.addEventListener("touchend",event=>{if(!globalSwipeStart||event.changedTouches.length!==1)return;const touch=event.changedTouches[0],dx=touch.clientX-globalSwipeStart.x,dy=touch.clientY-globalSwipeStart.y,direction=globalSwipeStart.direction,wasModalOpen=globalSwipeStart.modalOpen;globalSwipeStart=null;if(Math.abs(dx)>85&&Math.abs(dx)>Math.abs(dy)*1.35){if(direction==="back"&&dx>0){if(wasModalOpen)close();else navigateBack()}else if(direction==="forward"&&dx<0&&!wasModalOpen){navigateForward()}}},{passive:true});
 
 async function add(table,obj){
   const {error}=await sb.from("vom_"+table).insert(obj);
