@@ -1167,11 +1167,12 @@ function editProduct(x){
   modal("Termék módosítása",`
     <div class="field"><label>Terméknév *</label><input id="n" value="${esc(x.name)}"></div>
     <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku" value="${esc(x.sku||"")}"></div><div class="field"><label>Eladási ár (Ft)</label><input id="price" type="number" min="0" value="${x.price??""}"></div></div>
-    <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" value="${x.cost_price??""}" placeholder="Pl. 5200"></div>
+    <div class="field"><label>Elszámolás típusa</label><select id="settlementType"><option value="purchase" ${x.settlement_type!=="commission"?"selected":""}>Saját beszerzés – beszerzési árral</option><option value="commission" ${x.settlement_type==="commission"?"selected":""}>Jutalékos – nettó ár 10%-a</option></select></div><div class="field" id="costPriceField"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" value="${x.cost_price??""}" placeholder="Pl. 5200"></div>
     <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input id="duration" type="number" min="1" step="1" value="${x.duration_days??""}" placeholder="Pl. 30"></div>`,
-    ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,cost_price:$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
+    ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,settlement_type:$("settlementType").value,cost_price:$("settlementType").value==="purchase"&&$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
   );
 }
+function commissionForGross(gross){return Number(gross||0)/1.27*0.10}
 const ORDER_STATUSES=["Új","Feldolgozás alatt","Fizetésre vár","Teljesítve","Törölve"];
 function orderStatusOptions(current){
   const value=current==="Rögzítve"||!current?"Új":current;
@@ -1317,8 +1318,10 @@ async function editOrder(x){
           name=product?.name||"";durationDays=Number(product?.duration_days||0);
         }
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
-        const costPrice=productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(d.products.find(p=>p.id===productId)?.cost_price==null?null:Number(d.products.find(p=>p.id===productId).cost_price));
-        desired.push({productId,name,quantity,price,costPrice,durationDays});
+        const selectedProduct=d.products.find(p=>p.id===productId);
+        const settlementType=productId==="__new__"?"purchase":productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
+        const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
+        desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
       const reminderEnabled=$("editReminderEnabled").checked;
@@ -1332,7 +1335,7 @@ async function editOrder(x){
       if(error)return alert(error.message);
       const {error:deleteItemsError}=await sb.from("vom_order_items").delete().eq("order_id",x.id);
       if(deleteItemsError)return alert("A rendelés mentve, de a terméktételek frissítése nem sikerült: "+deleteItemsError.message);
-      const updatedItemRows=desired.map(line=>({order_id:x.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice}));
+      const updatedItemRows=desired.map(line=>({order_id:x.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice,settlement_type:line.settlementType}));
       const {error:insertItemsError}=await sb.from("vom_order_items").insert(updatedItemRows);
       if(insertItemsError)return alert("A rendelés mentve, de a profitadatok frissítése nem sikerült: "+insertItemsError.message);
       const linkedLifecycle=nextOrderStatus==="Teljesítve"?{reorder_status:"completed",completed:true}:nextOrderStatus==="Törölve"?{reorder_status:"pending",followup_order_id:null,completed:false}:{reorder_status:"recorded",completed:false};
@@ -1444,21 +1447,23 @@ function render(){
   const orderCostRows=(d.orderItems||[]).filter(item=>validOrderIds.has(item.order_id));
   const costRowsByOrder=new Map();
   orderCostRows.forEach(item=>{const rows=costRowsByOrder.get(item.order_id)||[];rows.push(item);costRowsByOrder.set(item.order_id,rows)});
-  const knownCostOrderIds=new Set([...costRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.cost_unit_price!==null&&item.cost_unit_price!==undefined)).map(([id])=>id));
-  const costKnownRows=orderCostRows.filter(item=>knownCostOrderIds.has(item.order_id));
-  const totalCost=costKnownRows.reduce((sum,item)=>sum+Number(item.cost_unit_price||0)*Number(item.quantity||0),0);
-  const knownRevenue=validOrders.filter(o=>knownCostOrderIds.has(o.id)).reduce((sum,o)=>sum+Number(o.total||0),0);
-  const grossMargin=knownRevenue-totalCost;
-  const knownOrderCount=knownCostOrderIds.size;
+  const completeProfitOrderIds=new Set([...costRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
+  const profitRows=orderCostRows.filter(item=>completeProfitOrderIds.has(item.order_id));
+  const totalCost=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?0:Number(item.cost_unit_price||0))*Number(item.quantity||0),0);
+  const totalCommission=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
+  const knownRevenue=profitRows.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+  const grossMargin=knownRevenue-totalCost-totalCommission;
+  const knownOrderCount=completeProfitOrderIds.size;
   $("profitStats").innerHTML=[
     ["Bruttó árrés",money(grossMargin)],
     ["Beszerzési költség",money(totalCost)],
+    ["Jutalék",money(totalCommission)],
     ["Profitban figyelembe vett rendelések",knownOrderCount+" db"],
     ["Hiányzó beszerzési árú / régi rendelések",Math.max(0,validOrders.length-knownOrderCount)+" db"],
     ["Árrésszint",knownRevenue>0?(grossMargin/knownRevenue*100).toLocaleString("hu-HU",{maximumFractionDigits:1})+"%":"—"]
   ].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const profitByProduct=new Map();
-  costKnownRows.forEach(item=>{const key=item.product_name||"Ismeretlen termék";const current=profitByProduct.get(key)||{quantity:0,revenue:0,cost:0,profit:0};const quantity=Number(item.quantity||0);current.quantity+=quantity;current.revenue+=Number(item.unit_price||0)*quantity;current.cost+=Number(item.cost_unit_price||0)*quantity;current.profit+=((Number(item.unit_price||0)-Number(item.cost_unit_price||0))*quantity);profitByProduct.set(key,current)});
+  profitRows.forEach(item=>{const key=item.product_name||"Ismeretlen termék";const current=profitByProduct.get(key)||{quantity:0,revenue:0,cost:0,commission:0,profit:0};const quantity=Number(item.quantity||0);const revenue=Number(item.unit_price||0)*quantity;const cost=item.settlement_type==="commission"?0:Number(item.cost_unit_price||0)*quantity;const commission=item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*quantity:0;current.quantity+=quantity;current.revenue+=revenue;current.cost+=cost;current.commission+=commission;current.profit+=revenue-cost-commission;profitByProduct.set(key,current)});
   const bestProfitProducts=[...profitByProduct.entries()].sort((a,b)=>b[1].profit-a[1].profit).slice(0,5);
   $("profitProductStats").innerHTML=bestProfitProducts.length?bestProfitProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.profit)}</strong></div><div class="stats-row-top"><span>Bevétel: ${money(v.revenue)}</span><span>Beszerzés: ${money(v.cost)}</span></div></div>`).join(""):'<div class="stats-empty">Még nincs olyan rendelési tétel, amelyhez beszerzési ár tartozik.</div>';
   const customerTotals=new Map();validOrders.forEach(o=>{const old=customerTotals.get(o.customer_id)||{total:0,count:0};old.total+=Number(o.total||0);old.count++;customerTotals.set(o.customer_id,old);});
@@ -1614,9 +1619,9 @@ $("addc").onclick=()=>modal("Új ügyfél",`
 $("addp").onclick=()=>modal("Új termék",`
   <div class="field"><label>Terméknév *</label><input id="n"></div>
   <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku"></div><div class="field"><label>Eladási ár (Ft)</label><input id="price" type="number" min="0"></div></div>
-  <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" placeholder="Pl. 5200"></div>
+  <div class="field"><label>Elszámolás típusa</label><select id="settlementType"><option value="purchase">Saját beszerzés – beszerzési árral</option><option value="commission">Jutalékos – nettó ár 10%-a</option></select></div><div class="field" id="costPriceField"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" placeholder="Pl. 5200"></div>
   <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input id="duration" type="number" min="1" step="1" placeholder="Pl. 30"></div>`,
-  ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,cost_price:$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
+  ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,settlement_type:$("settlementType").value,cost_price:$("settlementType").value==="purchase"&&$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
 );
 
 function reminder(){
@@ -1831,7 +1836,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       }
       const {data:orderData,error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Új",notes:details}).select("id").single();
       if(error){alert(error.message);return}
-      const orderItemRows=lines.map(line=>({order_id:orderData.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice}));
+      const orderItemRows=lines.map(line=>({order_id:orderData.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice,settlement_type:line.settlementType}));
       const {error:itemsInsertError}=await sb.from("vom_order_items").insert(orderItemRows);
       if(itemsInsertError){alert("A rendelés elmentve, de a profitadatok mentése nem sikerült: "+itemsInsertError.message);return}
       const reminderGroups=new Map();
