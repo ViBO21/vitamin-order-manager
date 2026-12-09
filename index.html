@@ -385,7 +385,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
 .revenue-chart{width:100%;min-width:0}
 .revenue-chart svg{display:block;width:100%;height:auto;overflow:hidden}.revenue-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding-top:12px;margin-top:4px;border-top:1px solid rgba(160,190,170,.12)}.revenue-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;min-width:0}.revenue-values span{color:var(--m);white-space:nowrap}.revenue-values strong{white-space:nowrap;font-variant-numeric:tabular-nums}@media(max-width:600px){.revenue-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
+.profit-bar{fill:#65d995;opacity:.88}.dashboard-profit-chart{margin-top:22px;padding-top:18px;border-top:1px solid rgba(160,190,170,.14)}\n.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
 .revenue-axis{fill:#8fa497;font-size:11px}
 .revenue-month{fill:#a8b8ad;font-size:11px}
 .revenue-area{fill:url(#revenueArea)}
@@ -756,7 +756,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     <div class="stat dashboard-stat dashboard-stat-products" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
     <div class="dashboard-grid">
-      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div></div>
+      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div><div class="dashboard-profit-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">EREDMÉNY</span><h3>Havi árrés</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyProfit"></div></div></div>
       <div class="dashboard-columns">
         <div class="dashboard-stack">
           <div class="dashboard-panel dashboard-order-status-panel dashboard-panel-orders"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
@@ -808,7 +808,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     </div>
   </section>
   <section id="stats" class="hidden">
-    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
+    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Havi árrés alakulása</h3><div id="monthlyProfitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
   </section>
   <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
 </div>
@@ -1457,6 +1457,14 @@ function render(){
   });
   const completeProfitOrderIds=new Set([...profitRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
   const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
+  const monthlyProfit=monthKeys.map(month=>{const monthOrders=validOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)).reduce((sum,item)=>{const revenue=Number(item.unit_price||0)*Number(item.quantity||0);const cost=item.settlement_type==="commission"?0:Number(item.cost_unit_price||0)*Number(item.quantity||0);const commission=item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0;return sum+revenue-cost-commission},0);return {...month,profit,orders:monthOrders.length}});
+  const maxMonthlyProfit=Math.max(1,...monthlyProfit.map(item=>Math.max(0,item.profit)));
+  const profitChartW=720,profitChartH=250,profitLeft=68,profitRight=24,profitTop=24,profitPlotW=profitChartW-profitLeft-profitRight,profitPlotH=160,profitBaseY=profitTop+profitPlotH,profitBarW=Math.min(54,profitPlotW/monthlyProfit.length*.48);
+  const profitAxis=[0,.5,1].map(r=>{const y=profitBaseY-r*profitPlotH;return `<line x1="${profitLeft}" y1="${y}" x2="${profitChartW-profitRight}" y2="${y}" class="revenue-grid"/><text x="${profitLeft-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonthlyProfit*r/1000).toLocaleString("hu-HU")} e</text>`}).join("");
+  const profitBars=monthlyProfit.map((item,index)=>{const x=profitLeft+(profitPlotW/monthlyProfit.length)*(index+.5)-profitBarW/2;const h=Math.max(0,item.profit)/maxMonthlyProfit*profitPlotH;const y=profitBaseY-h;return `<rect x="${x}" y="${y}" width="${profitBarW}" height="${h}" rx="6" class="profit-bar"><title>${item.label}: ${money(item.profit)} · ${item.orders} rendelés</title></rect><text x="${x+profitBarW/2}" y="${profitChartH-18}" text-anchor="middle" class="revenue-month">${item.label.replace(/\\.$/,"")}</text>`}).join("");
+  const monthlyProfitChartHtml=`<div class="revenue-chart"><svg viewBox="0 0 ${profitChartW} ${profitChartH}" role="img" aria-label="Havi árrés az utolsó hat hónapban">${profitAxis}${profitBars}</svg><div class="revenue-values">${monthlyProfit.map(item=>`<div><span>${item.label}</span><strong>${money(item.profit)}</strong></div>`).join("")}</div></div>`;
+  $("monthlyProfitStats").innerHTML=monthlyProfitChartHtml;
+  $("dashboardMonthlyProfit").innerHTML=monthlyProfitChartHtml;
   const totalCost=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?0:Number(item.cost_unit_price||0))*Number(item.quantity||0),0);
   const totalCommission=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
   const knownRevenue=profitRows.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
