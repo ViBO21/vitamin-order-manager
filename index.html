@@ -1681,7 +1681,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const previousReminderLines=prefillOrder?d.reminders.filter(r=>r.order_id===prefillOrder.id&&r.reminder_type==="reorder"):[];
   const prefillLines=[];
-  if(prefillOrder){
+  if(prefillOrder&&!sourceReminder){
     String(prefillOrder.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
       const match=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
       if(!match)return;
@@ -1695,13 +1695,15 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       prefillLines.push({productId:product?.id||"",name:line.product_name,quantity:Number(line.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||line.duration_days||0)});
     });
   }
-  if(sourceReminder&&!prefillLines.length){
+  if(sourceReminder){
     const sourceNames=String(sourceReminder.product_name||"").split(/,\s*/).filter(Boolean);
     sourceNames.forEach(name=>{
       const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===name.trim().toLocaleLowerCase("hu-HU"));
       prefillLines.push({productId:product?.id||"",name:name.trim(),quantity:Number(sourceReminder.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||sourceReminder.duration_days||0)});
     });
   }
+
+  const otherCustomerReorders=sourceReminder?d.reminders.filter(r=>r.id!==sourceReminder.id&&r.customer_id===sourceReminder.customer_id&&r.reminder_type==="reorder"&&!r.completed&&!r.followup_order_id&&(r.reorder_status||"pending")==="pending"):[];
 
   modal("Új rendelés",`
     <section class="order-form-section order-form-customer"><div class="order-form-section-head"><span class="order-form-step">01</span><div><h3>Ügyfél</h3><p>Válaszd ki, kinek rögzíted a rendelést</p></div></div>
@@ -1712,6 +1714,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       <div class="formgrid"><div class="field"><label>E-mail</label><input id="newCustomerEmail" type="email"></div><div class="field"><label>Telefon</label><input id="newCustomerPhone"></div></div>
       <div class="field"><label>Megjegyzés</label><textarea id="newCustomerNote"></textarea></div>
     </div></section>
+    ${otherCustomerReorders.length?'<section class="order-form-section" id="otherReordersSection" style="border-color:#80652f;background:#211e14"><div class="order-form-section-head"><span class="order-form-step" style="background:#5b451f;color:#f4d18a">＋</span><div><h3>További újrarendelhető termékek</h3><p>Ennek az ügyfélnek még '+otherCustomerReorders.length+' terméke is újrarendelhető. Szeretnéd ezeket is hozzáadni?</p></div></div><div id="otherReorderChoices" style="display:grid;gap:10px">'+otherCustomerReorders.map((r,i)=>'<label style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid #554729;border-radius:10px;background:#171b13"><input type="checkbox" class="other-reorder-choice" data-reminder-id="'+esc(r.id)+'" style="width:18px;height:18px;flex:0 0 18px;margin:2px 0;accent-color:#d6ad55"><span><strong>'+esc(r.product_name)+'</strong><br><small style="color:#b9ad91">Korábbi mennyiség: '+Number(r.quantity||1)+' db</small></span></label>').join("")+'</div><button type="button" id="addOtherReorders" style="margin-top:12px;background:#49391e;border-color:#94743a;color:#ffe0a2">Kiválasztott termékek hozzáadása</button></section>':''}
     <section id="productSection" class="order-form-section order-form-products"><div class="order-form-section-head"><span class="order-form-step">02</span><div><h3>Termékek</h3><p>Add hozzá a rendelés tételeit és mennyiségét</p></div></div>
       <div id="orderProductRows"></div>
       <button type="button" id="addOrderProduct" style="margin:6px 0">＋ Termék hozzáadása</button>
@@ -1793,6 +1796,22 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
     row.querySelector(".remove-order-product").onclick=()=>{row.remove();updateTotal()};
   };
   $("addOrderProduct").onclick=addProductRow;
+  const addOtherReordersButton=$("addOtherReorders");
+  if(addOtherReordersButton)addOtherReordersButton.onclick=()=>{
+    const selected=[...document.querySelectorAll(".other-reorder-choice:checked")];
+    if(!selected.length){alert("Válaszd ki, mely további termékeket szeretnéd hozzáadni.");return}
+    for(const choice of selected){
+      const reminder=otherCustomerReorders.find(r=>r.id===choice.dataset.reminderId);
+      if(!reminder)continue;
+      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===(reminder.product_name||"").trim().toLocaleLowerCase("hu-HU"));
+      if(!product){alert("A termék nem található a terméktörzsben: "+reminder.product_name);continue}
+      const alreadyAdded=[...document.querySelectorAll(".order-product-row .order-product-select")].some(select=>select.value===product.id);
+      if(!alreadyAdded)addProductRow({productId:product.id,name:product.name,quantity:Number(reminder.quantity||1),price:Number(product.price||0),durationDays:Number(product.duration_days||reminder.duration_days||0)});
+      choice.disabled=true;
+      choice.closest("label").style.opacity=".5";
+    }
+    updateTotal();
+  };
   $("orderReminderEnabled").onchange=()=>{
     $("orderReminderFields").classList.toggle("hidden",!$("orderReminderEnabled").checked);
   };
