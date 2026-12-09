@@ -1257,7 +1257,7 @@ async function editOrder(x){
       <div class="edit-new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="edit-new-product-name"></div>
         <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="edit-new-product-sku"></div><div class="field"><label>Eladási ár (Ft)</label><input class="edit-new-product-price" type="number" min="0"></div></div>
-        <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input class="edit-new-product-cost-price" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Elszámolás típusa</label><select class="edit-new-product-settlement"><option value="purchase">Saját beszerzés – beszerzési árral</option><option value="commission">Jutalékos – nettó ár 10%-a</option></select></div><div class="field"><label>Bruttó beszerzési ár (Ft)</label><input class="edit-new-product-cost-price" type="number" min="0" step="0.01"></div>
         <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input class="edit-new-product-duration" type="number" min="1" step="1" value="${line.durationDays||""}" placeholder="Pl. 30"></div>
       </div>
       <button type="button" class="edit-remove-order-product">Eltávolítás</button>`;
@@ -1306,7 +1306,7 @@ async function editOrder(x){
           price=rawPrice===""?0:Number(rawPrice);
           const rawDuration=row.querySelector(".edit-new-product-duration").value;
           const rawCost=row.querySelector(".edit-new-product-cost-price").value;
-          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,cost_price,duration_days").single();
+          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:row.querySelector(".edit-new-product-settlement").value,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,cost_price,settlement_type,duration_days").single();
           if(error)return alert("Az új termék létrehozása nem sikerült: "+error.message);
           productId=data.id;name=data.name;durationDays=Number(data.duration_days||0);d.products.push(data);
         }else if(productId==="__legacy__"){
@@ -1319,7 +1319,7 @@ async function editOrder(x){
         }
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
         const selectedProduct=d.products.find(p=>p.id===productId);
-        const settlementType=productId==="__new__"?"purchase":productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
+        const settlementType=productId==="__new__"?row.querySelector(".edit-new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
         const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
         desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays});
       }
@@ -1715,7 +1715,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       <div class="new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="new-product-name"></div>
         <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="new-product-sku"></div><div class="field"><label>Eladási ár (Ft)</label><input class="new-product-new-price" type="number" min="0"></div></div>
-        <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input class="new-product-cost-price" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Elszámolás típusa</label><select class="new-product-settlement"><option value="purchase">Saját beszerzés – beszerzési árral</option><option value="commission">Jutalékos – nettó ár 10%-a</option></select></div><div class="field new-product-cost-field"><label>Bruttó beszerzési ár (Ft)</label><input class="new-product-cost-price" type="number" min="0" step="0.01"></div>
         <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input class="new-product-duration" type="number" min="1" step="1" placeholder="Pl. 30"></div>
       </div>
       <button type="button" class="remove-order-product">Eltávolítás</button>`;
@@ -1808,7 +1808,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           price=rawPrice===""?0:Number(rawPrice);
           const durationRaw=row.querySelector(".new-product-duration").value;
           const rawCost=row.querySelector(".new-product-cost-price").value;
-          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,duration_days:durationRaw?Number(durationRaw):null}).select("id,name,price,cost_price,duration_days").single();
+          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:row.querySelector(".new-product-settlement").value,duration_days:durationRaw?Number(durationRaw):null}).select("id,name,price,cost_price,settlement_type,duration_days").single();
           if(error){alert(error.message);return}
           productId=data.id;productName=data.name;
           d.products.push(data);
@@ -1821,8 +1821,10 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           productName=product?.name||"";
         }
         const productDuration=productId==="__new__"?Number(row.querySelector(".new-product-duration").value||0):productId==="__legacy__"?Number(row.dataset.legacyDuration||0):Number(d.products.find(x=>x.id===productId)?.duration_days||0);
-        const costPrice=productId==="__new__"?Number(row.querySelector(".new-product-cost-price").value||0):productId==="__legacy__"?null:(d.products.find(x=>x.id===productId)?.cost_price==null?null:Number(d.products.find(x=>x.id===productId).cost_price));
-        lines.push({productId,name:productName,quantity,price,costPrice,lineTotal:price*quantity,durationDays:productDuration});
+        const selectedProduct=d.products.find(x=>x.id===productId);
+        const settlementType=productId==="__new__"?row.querySelector(".new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
+        const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
+        lines.push({productId,name:productName,quantity,price,costPrice,settlementType,lineTotal:price*quantity,durationDays:productDuration});
       }
       if(!lines.length){alert("Adj hozzá legalább egy terméket.");return}
       const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
