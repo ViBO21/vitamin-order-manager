@@ -1500,7 +1500,7 @@ function render(){
   const customerSort=$("customerSort")?.value||"az";
   const filteredCustomers=d.customers.filter(x=>[x.name,x.email,x.phone].some(v=>String(v||"").toLocaleLowerCase("hu").includes(customerQuery))).slice().sort((a,b)=>customerSort==="za"?String(b.name||"").localeCompare(String(a.name||""),"hu"):String(a.name||"").localeCompare(String(b.name||""),"hu"));
   $("customerResultCount").textContent=customerQuery?filteredCustomers.length+" / "+d.customers.length+" ügyfél":d.customers.length+" ügyfél";
-  $("clist").innerHTML=filteredCustomers.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-view" data-customer-history="${x.id}">Előzmények</button><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.customers.length?empty("Nincs találat."):empty("Még nincs ügyfél."));
+  $("clist").innerHTML=filteredCustomers.map(x=>{const customerReorderCount=reorderItems.filter(item=>reminderCustomerId(item)===x.id).length;return `<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.email||"")}${x.phone?" • "+esc(x.phone):""}</p></div><div class="row"><button class="btn-view" data-customer-history="${x.id}">Előzmények</button><button class="btn-edit" data-edit="customers" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="customers" data-id="${x.id}">Törlés</button><button class="btn-view" data-customer-reorders="${x.id}">Hamarosan újrarendelendő (${customerReorderCount})</button></div></div>`}).join("")||(d.customers.length?empty("Nincs találat."):empty("Még nincs ügyfél."));
   $("customerSearch").oninput=()=>render();
   const sortToggle=$("customerSortToggle"),sortMenu=$("customerSortMenu"),sortValue=$("customerSort");
   const closeCustomerSort=()=>{sortMenu.classList.add("hidden");sortToggle.setAttribute("aria-expanded","false")};
@@ -1616,6 +1616,7 @@ function render(){
   });
   document.querySelectorAll("[data-view-order]").forEach(b=>b.onclick=()=>{const order=d.orders.find(x=>x.id===b.dataset.viewOrder);if(order)viewOrder(order)});
   document.querySelectorAll("[data-customer-history]").forEach(b=>b.onclick=()=>viewCustomerHistory(b.dataset.customerHistory));
+  document.querySelectorAll("[data-customer-reorders]").forEach(button=>button.onclick=()=>{const customerId=button.dataset.customerReorders;const customer=d.customers.find(item=>item.id===customerId);if(!customer)return;const customerFilter=$("reorderCustomerFilter");if(!customerFilter)return;$("reorderSearch").value="";$("reorderProductFilter").value="";$("reorderStatusFilter").value="";customerFilter.value=customerId;$("reorderFilters").open=false;render();tab("reorders")});
   document.querySelectorAll("[data-start-order]").forEach(button=>button.onclick=()=>{
     const sourceReminder=d.reminders.find(item=>item.id===button.dataset.startOrder);
     if(!sourceReminder)return;
