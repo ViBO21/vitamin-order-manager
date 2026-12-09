@@ -1166,9 +1166,10 @@ function editCustomer(x){
 function editProduct(x){
   modal("Termék módosítása",`
     <div class="field"><label>Terméknév *</label><input id="n" value="${esc(x.name)}"></div>
-    <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku" value="${esc(x.sku||"")}"></div><div class="field"><label>Ár (Ft)</label><input id="price" type="number" value="${x.price??""}"></div></div>
+    <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku" value="${esc(x.sku||"")}"></div><div class="field"><label>Eladási ár (Ft)</label><input id="price" type="number" min="0" value="${x.price??""}"></div></div>
+    <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" value="${x.cost_price??""}" placeholder="Pl. 5200"></div>
     <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input id="duration" type="number" min="1" step="1" value="${x.duration_days??""}" placeholder="Pl. 30"></div>`,
-    ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,duration_days:days?Number(days):null})}
+    ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;update("products",x.id,{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,cost_price:$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
   );
 }
 const ORDER_STATUSES=["Új","Feldolgozás alatt","Fizetésre vár","Teljesítve","Törölve"];
@@ -1580,9 +1581,10 @@ $("addc").onclick=()=>modal("Új ügyfél",`
 );
 $("addp").onclick=()=>modal("Új termék",`
   <div class="field"><label>Terméknév *</label><input id="n"></div>
-  <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku"></div><div class="field"><label>Ár (Ft)</label><input id="price" type="number"></div></div>
+  <div class="formgrid"><div class="field"><label>Cikkszám</label><input id="sku"></div><div class="field"><label>Eladási ár (Ft)</label><input id="price" type="number" min="0"></div></div>
+  <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input id="costPrice" type="number" min="0" step="0.01" placeholder="Pl. 5200"></div>
   <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input id="duration" type="number" min="1" step="1" placeholder="Pl. 30"></div>`,
-  ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,duration_days:days?Number(days):null})}
+  ()=>{if(!$("n").value.trim())return alert("A terméknév kötelező.");const days=$("duration").value;add("products",{name:$("n").value.trim(),sku:$("sku").value,price:$("price").value?Number($("price").value):null,cost_price:$("costPrice").value!==""?Number($("costPrice").value):null,duration_days:days?Number(days):null})}
 );
 
 function reminder(){
