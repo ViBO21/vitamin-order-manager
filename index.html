@@ -1450,8 +1450,8 @@ function render(){
   validOrders.forEach(order=>{
     let rows=orderItemsByOrder.get(order.id)||[];
     if(!rows.length){
-      const rawNotes=String(order.notes||"").replace(/\\\\n/g,"\\n");
-      rows=rawNotes.split("\\n").map(line=>{const match=line.match(/^(.*?) – (\\d+) db × ([\\d\\s.]+) Ft = ([\\d\\s.]+) Ft$/);return match?{product_name:match[1].trim(),quantity:Number(match[2]),unit_price:Number(String(match[3]).replace(/[^0-9]/g,"")),product_id:null}:null}).filter(Boolean);
+      const rawNotes=String(order.notes||"").replace(/\\n/g,"\n");
+      rows=rawNotes.split("\n").map(line=>{const match=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);return match?{product_name:match[1].trim(),quantity:Number(match[2]),unit_price:Number(String(match[3]).replace(/[^0-9]/g,"")),product_id:null}:null}).filter(Boolean);
     }
     if(rows.length)profitRowsByOrder.set(order.id,rows.map(item=>resolveProfitLine(item,order.id)));
   });
