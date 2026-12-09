@@ -1317,7 +1317,8 @@ async function editOrder(x){
           name=product?.name||"";durationDays=Number(product?.duration_days||0);
         }
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
-        desired.push({productId,name,quantity,price,durationDays});
+        const costPrice=productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(d.products.find(p=>p.id===productId)?.cost_price==null?null:Number(d.products.find(p=>p.id===productId).cost_price));
+        desired.push({productId,name,quantity,price,costPrice,durationDays});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
       const reminderEnabled=$("editReminderEnabled").checked;
@@ -1329,6 +1330,11 @@ async function editOrder(x){
       const nextOrderStatus=$("status").value;
       const {error}=await sb.from("vom_orders").update({customer_id:nextCustomer,order_date:nextDate,total,status:nextOrderStatus,notes}).eq("id",x.id);
       if(error)return alert(error.message);
+      const {error:deleteItemsError}=await sb.from("vom_order_items").delete().eq("order_id",x.id);
+      if(deleteItemsError)return alert("A rendelés mentve, de a terméktételek frissítése nem sikerült: "+deleteItemsError.message);
+      const updatedItemRows=desired.map(line=>({order_id:x.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice}));
+      const {error:insertItemsError}=await sb.from("vom_order_items").insert(updatedItemRows);
+      if(insertItemsError)return alert("A rendelés mentve, de a profitadatok frissítése nem sikerült: "+insertItemsError.message);
       const linkedLifecycle=nextOrderStatus==="Teljesítve"?{reorder_status:"completed",completed:true}:nextOrderStatus==="Törölve"?{reorder_status:"pending",followup_order_id:null,completed:false}:{reorder_status:"recorded",completed:false};
       const {error:lifecycleError}=await sb.from("vom_reminders").update(linkedLifecycle).eq("followup_order_id",x.id).eq("reminder_type","reorder");
       if(lifecycleError)alert("A rendelés állapota mentve, de az újrarendelési folyamat állapotát nem sikerült frissíteni: "+lifecycleError.message);
@@ -1789,7 +1795,8 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           productName=product?.name||"";
         }
         const productDuration=productId==="__new__"?Number(row.querySelector(".new-product-duration").value||0):productId==="__legacy__"?Number(row.dataset.legacyDuration||0):Number(d.products.find(x=>x.id===productId)?.duration_days||0);
-        lines.push({productId,name:productName,quantity,price,lineTotal:price*quantity,durationDays:productDuration});
+        const costPrice=productId==="__new__"?Number(row.querySelector(".new-product-cost-price").value||0):productId==="__legacy__"?null:(d.products.find(x=>x.id===productId)?.cost_price==null?null:Number(d.products.find(x=>x.id===productId).cost_price));
+        lines.push({productId,name:productName,quantity,price,costPrice,lineTotal:price*quantity,durationDays:productDuration});
       }
       if(!lines.length){alert("Adj hozzá legalább egy terméket.");return}
       const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
@@ -1803,6 +1810,9 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       }
       const {data:orderData,error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Új",notes:details}).select("id").single();
       if(error){alert(error.message);return}
+      const orderItemRows=lines.map(line=>({order_id:orderData.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice}));
+      const {error:itemsInsertError}=await sb.from("vom_order_items").insert(orderItemRows);
+      if(itemsInsertError){alert("A rendelés elmentve, de a profitadatok mentése nem sikerült: "+itemsInsertError.message);return}
       const reminderGroups=new Map();
       for(const line of lines){
         if(!(line.durationDays>0))continue;
