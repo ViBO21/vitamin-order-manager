@@ -706,6 +706,8 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 
 <style>
 .reorder-list-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:0 0 16px}.reorder-list-tools>input[type=search]{grid-column:1/-1;min-width:0}.reorder-list-tools>.order-filter-field{display:grid;gap:7px;min-width:0}.reorder-list-tools .order-filter-label{color:#9eafa3;font-size:10px;font-weight:800;letter-spacing:1.1px}.reorder-list-tools select{width:100%;min-width:0;min-height:48px}@media(max-width:600px){.reorder-list-tools{grid-template-columns:minmax(0,1fr)}.reorder-list-tools>input[type=search]{grid-column:1}.reorder-list-tools #reorderFilterReset{width:100%}.reorder-list-tools #reorderResultCount{text-align:center}}
+/* Egységes, minden főoldalon használható visszanavigáció. */
+.global-back-bar{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:0 2px}.global-back-bar.hidden{display:none!important}.global-back-bar button{min-height:42px;padding:9px 16px;font-weight:700;background:#203d30;border-color:#47765a;color:#d9f4e0}.global-back-bar button:active{transform:translateX(-2px)}
 /* Az ügyfélkártyán az újrarendelési művelet külön, teljes szélességű sorban jelenik meg. */
 #clist .item > .row > button.customer-reorders-button{flex:1 1 100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25;text-align:center;padding:9px 12px!important;background:#3b3420!important;border:1px solid #8b7135!important;color:#f5df9e!important}#clist .item > .row > button.customer-reorders-button:hover{background:#514326!important;border-color:#c09b4d!important;color:#fff0c2!important}
 @media(max-width:680px){.item>.row .customer-reorders-button{grid-column:1/-1;min-height:46px}}
@@ -740,6 +742,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
       <button id="logout" class="logout-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Kilépés</span></button>
     </nav>
   </header>
+  <div id="globalBackBar" class="global-back-bar hidden"><button type="button" id="globalBackButton" class="btn-view">← Vissza</button><span id="globalBackHint" class="muted">Vissza az előző oldalra</span></div>
   <div id="notices"></div>
   <section id="dashboard">
     <div class="dashboard-hero">
@@ -783,7 +786,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 <input type="hidden" id="orderSort" value="newest">
 <div class="order-filter-field"><span class="order-filter-label">RENDEZÉS</span><div class="customer-sort"><button type="button" id="orderSortToggle" class="customer-sort-toggle" aria-haspopup="listbox" aria-expanded="false">Legújabb elöl <span aria-hidden="true">⌄</span></button><div id="orderSortMenu" class="customer-sort-menu hidden" role="listbox" aria-label="Rendelések rendezése"><button type="button" role="option" aria-selected="true" data-sort="newest">Legújabb elöl</button><button type="button" role="option" aria-selected="false" data-sort="oldest">Legrégebbi elöl</button><button type="button" role="option" aria-selected="false" data-sort="low">Összeg szerint: növekvő</button><button type="button" role="option" aria-selected="false" data-sort="high">Összeg szerint: csökkenő</button></div></div></div>
 <button type="button" class="btn-edit" id="orderFilterReset">Szűrők törlése</button><small id="orderResultCount" class="muted" aria-live="polite"></small></div><div id="olist" class="list"></div></div></section>
-  <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2><button type="button" id="reorderBackCustomers" class="btn-view hidden">← Vissza az ügyfelekhez</button></div><details id="reorderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reorder-list-tools"><input id="reorderSearch" type="search" placeholder="Keresés ügyfél vagy termék neve alapján..."><div class="order-filter-field"><label class="order-filter-label" for="reorderCustomerFilter">ÜGYFÉL</label><select id="reorderCustomerFilter"><option value="">Minden ügyfél</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderProductFilter">TERMÉK</label><select id="reorderProductFilter"><option value="">Minden termék</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderStatusFilter">ÁLLAPOT</label><select id="reorderStatusFilter"><option value="">Minden állapot</option><option value="upcoming">Közelgő</option><option value="today">Ma esedékes</option><option value="overdue">Lejárt</option><option value="recorded">Rendelés rögzítve</option></select></div><button type="button" class="btn-edit" id="reorderFilterReset">Szűrők törlése</button><small id="reorderResultCount" class="muted" aria-live="polite"></small></div></details><div id="reorderList" class="list"></div></div></section>
+  <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><details id="reorderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reorder-list-tools"><input id="reorderSearch" type="search" placeholder="Keresés ügyfél vagy termék neve alapján..."><div class="order-filter-field"><label class="order-filter-label" for="reorderCustomerFilter">ÜGYFÉL</label><select id="reorderCustomerFilter"><option value="">Minden ügyfél</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderProductFilter">TERMÉK</label><select id="reorderProductFilter"><option value="">Minden termék</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderStatusFilter">ÁLLAPOT</label><select id="reorderStatusFilter"><option value="">Minden állapot</option><option value="upcoming">Közelgő</option><option value="today">Ma esedékes</option><option value="overdue">Lejárt</option><option value="recorded">Rendelés rögzítve</option></select></div><button type="button" class="btn-edit" id="reorderFilterReset">Szűrők törlése</button><small id="reorderResultCount" class="muted" aria-live="polite"></small></div></details><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card">
 <details id="reminderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reminder-list-tools">
 <input id="reminderSearch" type="search" placeholder="Keresés ügyfél vagy termék neve alapján...">
@@ -832,14 +835,22 @@ const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const empty=x=>`<div class="empty">${x}</div>`;
 
 const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
-let customerListScrollY=0;
-function tab(t){
+const navigationHistory=[];
+const tabScrollPositions=new Map();
+let activeTab="dashboard";
+function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const visible=navigationHistory.length>0||!$("modal").classList.contains("hidden");bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
+function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;const current=activeTab;tab(previous.tab,{fromBack:true,restoreScroll:previous.scrollY});}
+function tab(t,options={}){
   if(!validTabs.includes(t))t="dashboard";
+  if(t!==activeTab&&!options.fromBack){navigationHistory.push({tab:activeTab,scrollY:window.scrollY});}
+  if(t!==activeTab&&activeTab)tabScrollPositions.set(activeTab,window.scrollY);
   const mobileNav=$("mainNav"),mobileMenu=$("mobileMenu");
   if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
   ["dashboard","customers","products","orders","reorders","reminders","stats","backup"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   const nextUrl=t==="dashboard"?location.pathname+location.search:"#"+t;if(location.hash!==(t==="dashboard"?"": "#"+t))history.replaceState(null,"",nextUrl);
+  activeTab=t;refreshBackButton();
+  requestAnimationFrame(()=>window.scrollTo({top:options.fromBack?(options.restoreScroll??tabScrollPositions.get(t)??0):0,left:0,behavior:"instant"}));
 }
 tab(validTabs.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -1092,13 +1103,17 @@ function setupCustomTimePicker(inputId){
 }
 
 function modal(title,html,save){
-  $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");
+  $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");refreshBackButton();
   enhanceModalSelects();
   $("save")?.remove();
   let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").parentElement.appendChild(b);
 }
-function close(){$("modal").classList.add("hidden")}
+function close(){$("modal").classList.add("hidden");refreshBackButton()}
 $("close").onclick=close;
+$("globalBackButton").onclick=navigateBack;
+let globalSwipeStart=null;
+document.addEventListener("touchstart",event=>{if(event.touches.length!==1)return;const target=event.target;if(target.closest("input,textarea,select,button,[contenteditable=true],.app-select-menu,.custom-status-menu,.customer-sort-menu,.custom-time-overlay"))return;const touch=event.touches[0];if(touch.clientX>42)return;globalSwipeStart={x:touch.clientX,y:touch.clientY,modalOpen:!$("modal").classList.contains("hidden")};},{passive:true});
+document.addEventListener("touchend",event=>{if(!globalSwipeStart||event.changedTouches.length!==1)return;const touch=event.changedTouches[0],dx=touch.clientX-globalSwipeStart.x,dy=touch.clientY-globalSwipeStart.y,wasModalOpen=globalSwipeStart.modalOpen;globalSwipeStart=null;if(dx>85&&dx>Math.abs(dy)*1.35){if(wasModalOpen)close();else navigateBack()}},{passive:true});
 
 async function add(table,obj){
   const {error}=await sb.from("vom_"+table).insert(obj);
@@ -1585,7 +1600,7 @@ function render(){
   $("reminderFilterReset").onclick=()=>{$("reminderSearch").value="";reminderStatusToggle.dataset.value="";reminderStatusToggle.firstChild.textContent="Minden állapot ";reminderStatusMenu.querySelectorAll("[data-reminder-status]").forEach(item=>item.setAttribute("aria-selected",String(!item.dataset.reminderStatus)));closeReminderStatus();reminderDateFrom.value="";reminderDateTo.value="";syncReminderDateTriggers();closeReminderCalendar();reminderSortToggle.dataset.value="soon";reminderSortToggle.firstChild.textContent="Leghamarabb esedékes ";reminderSortMenu.querySelectorAll("[data-reminder-sort]").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.reminderSort==="soon")));closeReminderSort();render()};
   const reorderSearch=$("reorderSearch"),reorderCustomerFilter=$("reorderCustomerFilter"),reorderProductFilter=$("reorderProductFilter"),reorderStatusFilter=$("reorderStatusFilter");
   const selectedCustomer=reorderCustomerFilter.value,selectedProduct=reorderProductFilter.value;
-  $("reorderBackCustomers").classList.toggle("hidden",!selectedCustomer);
+
   reorderCustomerFilter.innerHTML='<option value="">Minden ügyfél</option>'+[...new Map(reorderItems.map(x=>[reminderCustomerId(x),cn(reminderCustomerId(x))])).entries()].sort((a,b)=>a[1].localeCompare(b[1],"hu")).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join("");
   reorderProductFilter.innerHTML='<option value="">Minden termék</option>'+[...new Set(reorderItems.flatMap(reminderProductNames))].sort((a,b)=>a.localeCompare(b,"hu")).map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("");
   if([...reorderCustomerFilter.options].some(o=>o.value===selectedCustomer))reorderCustomerFilter.value=selectedCustomer;
@@ -1621,12 +1636,7 @@ function render(){
   });
   document.querySelectorAll("[data-view-order]").forEach(b=>b.onclick=()=>{const order=d.orders.find(x=>x.id===b.dataset.viewOrder);if(order)viewOrder(order)});
   document.querySelectorAll("[data-customer-history]").forEach(b=>b.onclick=()=>viewCustomerHistory(b.dataset.customerHistory));
-  document.querySelectorAll("[data-customer-reorders]").forEach(button=>button.onclick=()=>{const customerId=button.dataset.customerReorders;const customer=d.customers.find(item=>item.id===customerId);if(!customer)return;const customerFilter=$("reorderCustomerFilter");if(!customerFilter)return;customerListScrollY=window.scrollY;$("reorderSearch").value="";$("reorderProductFilter").value="";$("reorderStatusFilter").value="";customerFilter.value=customerId;$("reorderFilters").open=false;render();tab("reorders");window.scrollTo({top:0,left:0,behavior:"instant"})});
-  const backToCustomers=()=>{const customerFilter=$("reorderCustomerFilter");if(!customerFilter?.value)return;customerFilter.value="";tab("customers");render();requestAnimationFrame(()=>window.scrollTo({top:customerListScrollY,left:0,behavior:"instant"}))};
-  $("reorderBackCustomers").onclick=backToCustomers;
-  let reorderTouchStart=null;
-  $("reorders").addEventListener("touchstart",event=>{if(event.touches.length!==1)return;const touch=event.touches[0];reorderTouchStart={x:touch.clientX,y:touch.clientY}},{passive:true});
-  $("reorders").addEventListener("touchend",event=>{if(!reorderTouchStart||event.changedTouches.length!==1)return;const touch=event.changedTouches[0],dx=touch.clientX-reorderTouchStart.x,dy=touch.clientY-reorderTouchStart.y;reorderTouchStart=null;if(dx>90&&dx>Math.abs(dy)*1.4)backToCustomers()},{passive:true});
+  document.querySelectorAll("[data-customer-reorders]").forEach(button=>button.onclick=()=>{const customerId=button.dataset.customerReorders;const customer=d.customers.find(item=>item.id===customerId);if(!customer)return;const customerFilter=$("reorderCustomerFilter");if(!customerFilter)return;$("reorderSearch").value="";$("reorderProductFilter").value="";$("reorderStatusFilter").value="";customerFilter.value=customerId;$("reorderFilters").open=false;render();tab("reorders")});
   document.querySelectorAll("[data-start-order]").forEach(button=>button.onclick=()=>{
     const sourceReminder=d.reminders.find(item=>item.id===button.dataset.startOrder);
     if(!sourceReminder)return;
