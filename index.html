@@ -25,6 +25,19 @@ button{background:var(--p2);color:var(--t);border:1px solid var(--line);border-r
 button.primary{background:#1f8d50;border-color:#1f8d50;font-weight:650}
 button.notify-active{background:#1d5634;border-color:#4eaa70;color:#d9f4e0;cursor:default}
 input,select,textarea{width:100%;background:#0f1711;color:var(--t);border:1px solid var(--line);border-radius:10px;padding:12px}
+.custom-time-trigger{width:100%;min-height:48px;text-align:center;background:#0f1711;border:1px solid var(--line);border-radius:10px;color:var(--t);font:inherit}
+.custom-time-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:20px}
+.custom-time-panel{width:min(360px,100%);background:#17251b;border:1px solid #365442;border-radius:20px;padding:18px;box-shadow:0 20px 60px #0009}
+.custom-time-title{font-size:18px;font-weight:700;text-align:center;margin-bottom:14px}
+.custom-time-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.custom-time-column{height:220px;overflow-y:auto;overscroll-behavior:contain;background:#101a13;border:1px solid #304537;border-radius:13px;padding:6px;scrollbar-width:thin}
+.custom-time-option{display:block;width:100%;border:0;border-radius:9px;background:transparent;color:#dce9df;padding:9px 4px;font-size:19px}
+.custom-time-option.selected{background:#1d6b3d;color:#fff;font-weight:750;box-shadow:inset 0 0 0 1px #54b878}
+.custom-time-actions{display:flex;gap:10px;margin-top:16px}
+.custom-time-actions button{flex:1;min-height:46px;border-radius:11px;font-weight:700}
+.custom-time-cancel{background:#26352b;border:1px solid #405346;color:#dce9df}
+.custom-time-confirm{background:#21864d;border:1px solid #35a866;color:white}
+
 input[type="date"],input[type="time"]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23a8b7aa%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
 select:focus{outline:2px solid rgba(103,201,137,.35);outline-offset:1px;border-color:#4f9b68}select option{background:#142219;color:#e8f0eb}select option:checked{background:#294b34;color:#fff}
@@ -1053,6 +1066,27 @@ function enhanceModalSelects(){
     });
   }
 }
+ 
+function setupCustomTimePicker(inputId){
+  const input=$(inputId);if(!input||input.dataset.customPicker)return;
+  input.dataset.customPicker="1";input.type="hidden";
+  const trigger=document.createElement("button");trigger.type="button";trigger.className="custom-time-trigger";trigger.textContent=input.value||"09:00";
+  input.insertAdjacentElement("afterend",trigger);
+  trigger.onclick=()=>{
+    let [hour,minute]=(input.value||"09:00").split(":").map(Number);
+    let overlay=document.createElement("div");overlay.className="custom-time-overlay";
+    const makeOptions=(kind,max)=>Array.from({length:max},(_,n)=>{const value=String(n).padStart(2,"0");return '<button type="button" class="custom-time-option '+(n===(kind==="hour"?hour:minute)?"selected":"")+'" data-kind="'+kind+'" data-value="'+n+'">'+value+'</button>'}).join("");
+    overlay.innerHTML='<div class="custom-time-panel" role="dialog" aria-modal="true"><div class="custom-time-title">Emlékeztető időpontja</div><div class="custom-time-columns"><div class="custom-time-column" data-column="hour">'+makeOptions("hour",24)+'</div><div class="custom-time-column" data-column="minute">'+makeOptions("minute",60)+'</div></div><div class="custom-time-actions"><button type="button" class="custom-time-cancel">Mégse</button><button type="button" class="custom-time-confirm">Mentés</button></div></div>';
+    document.body.appendChild(overlay);
+    const refresh=kind=>{const col=overlay.querySelector('[data-column="'+kind+'"]');col.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.value)===(kind==="hour"?hour:minute)));};
+    overlay.addEventListener("click",e=>{const b=e.target.closest(".custom-time-option");if(!b)return;if(b.dataset.kind==="hour")hour=Number(b.dataset.value);else minute=Number(b.dataset.value);refresh(b.dataset.kind)});
+    overlay.querySelector(".custom-time-cancel").onclick=()=>overlay.remove();
+    overlay.querySelector(".custom-time-confirm").onclick=()=>{input.value=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");trigger.textContent=input.value;overlay.remove();input.dispatchEvent(new Event("change",{bubbles:true}))};
+    overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};
+    ["hour","minute"].forEach(kind=>{const col=overlay.querySelector('[data-column="'+kind+'"]');const selected=col.querySelector(".selected");if(selected)col.scrollTop=Math.max(0,selected.offsetTop-col.offsetTop-col.clientHeight/2+selected.clientHeight/2)});
+  };
+}
+
 function modal(title,html,save){
   $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");
   enhanceModalSelects();
@@ -1618,6 +1652,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         <div class="field"><label>Teendő</label><input id="orderReminderNote" value="Rendeld meg neki a terméket"></div>
       </div>
     </div></section>`);
+  setupCustomTimePicker("orderReminderTime");
   let productRowCount=0;
   const updateTotal=()=>{
     let sum=0;
