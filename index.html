@@ -1255,7 +1255,8 @@ async function editOrder(x){
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="edit-order-product-qty" type="number" min="1" step="1" value="${line.quantity||1}"></div><div class="field"><label>Egységár (Ft)</label><input class="edit-order-product-price" type="number" min="0" value="${line.price??""}"></div></div>
       <div class="edit-new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="edit-new-product-name"></div>
-        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="edit-new-product-sku"></div><div class="field"><label>Ár (Ft)</label><input class="edit-new-product-price" type="number" min="0"></div></div>
+        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="edit-new-product-sku"></div><div class="field"><label>Eladási ár (Ft)</label><input class="edit-new-product-price" type="number" min="0"></div></div>
+        <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input class="edit-new-product-cost-price" type="number" min="0" step="0.01"></div>
         <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input class="edit-new-product-duration" type="number" min="1" step="1" value="${line.durationDays||""}" placeholder="Pl. 30"></div>
       </div>
       <button type="button" class="edit-remove-order-product">Eltávolítás</button>`;
@@ -1303,7 +1304,8 @@ async function editOrder(x){
           const rawPrice=row.querySelector(".edit-new-product-price").value;
           price=rawPrice===""?0:Number(rawPrice);
           const rawDuration=row.querySelector(".edit-new-product-duration").value;
-          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,duration_days").single();
+          const rawCost=row.querySelector(".edit-new-product-cost-price").value;
+          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,cost_price,duration_days").single();
           if(error)return alert("Az új termék létrehozása nem sikerült: "+error.message);
           productId=data.id;name=data.name;durationDays=Number(data.duration_days||0);d.products.push(data);
         }else if(productId==="__legacy__"){
@@ -1677,7 +1679,8 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="order-product-qty" type="number" min="1" step="1" value="1"></div><div class="field"><label>Egységár (Ft)</label><input class="order-product-price" type="number" min="0"></div></div>
       <div class="new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="new-product-name"></div>
-        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="new-product-sku"></div><div class="field"><label>Ár (Ft)</label><input class="new-product-new-price" type="number" min="0"></div></div>
+        <div class="formgrid"><div class="field"><label>Cikkszám</label><input class="new-product-sku"></div><div class="field"><label>Eladási ár (Ft)</label><input class="new-product-new-price" type="number" min="0"></div></div>
+        <div class="field"><label>Bruttó beszerzési ár (Ft)</label><input class="new-product-cost-price" type="number" min="0" step="0.01"></div>
         <div class="field"><label>Várhatóan hány napig elegendő 1 db?</label><input class="new-product-duration" type="number" min="1" step="1" placeholder="Pl. 30"></div>
       </div>
       <button type="button" class="remove-order-product">Eltávolítás</button>`;
@@ -1769,7 +1772,8 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           const rawPrice=row.querySelector(".new-product-new-price").value;
           price=rawPrice===""?0:Number(rawPrice);
           const durationRaw=row.querySelector(".new-product-duration").value;
-          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,duration_days:durationRaw?Number(durationRaw):null}).select("id,name,price,duration_days").single();
+          const rawCost=row.querySelector(".new-product-cost-price").value;
+          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,duration_days:durationRaw?Number(durationRaw):null}).select("id,name,price,cost_price,duration_days").single();
           if(error){alert(error.message);return}
           productId=data.id;productName=data.name;
           d.products.push(data);
