@@ -821,7 +821,7 @@ const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const VAPID_PUBLIC_KEY="BAz14xbKRszYW9VXgLg4CkufOrJmi1IbYmraJWUc8_FORedQpAKf6bnxT_fmj2LXWe_8uoJf0_MHCB6HQt-tfuU";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=x=>document.getElementById(x);
-let d={customers:[],products:[],orders:[],reminders:[]};
+let d={customers:[],products:[],orders:[],reminders:[],orderItems:[]};
 
 const today=()=>new Date().toLocaleDateString("en-CA");
 const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
@@ -1399,6 +1399,9 @@ async function load(){
     if(error)throw Error(error.message);
     d[n]=data||[];
   }
+  const {data:orderItems,error:itemsError}=await sb.from("vom_order_items").select("*");
+  if(itemsError)throw Error(itemsError.message);
+  d.orderItems=orderItems||[];
   render();
 }
 function render(){
@@ -1459,7 +1462,7 @@ function render(){
   const productQuery=$("productSearch").value.trim().toLocaleLowerCase("hu-HU"),productSort=$("productSort").value;
   const filteredProducts=d.products.filter(x=>(x.name||"").toLocaleLowerCase("hu-HU").includes(productQuery)||(x.sku||"").toLocaleLowerCase("hu-HU").includes(productQuery)).sort((a,b)=>{const nameA=(a.name||"").toLocaleLowerCase("hu-HU"),nameB=(b.name||"").toLocaleLowerCase("hu-HU"),skuA=(a.sku||"").toLocaleLowerCase("hu-HU"),skuB=(b.sku||"").toLocaleLowerCase("hu-HU");if(productSort==="high")return Number(b.price||0)-Number(a.price||0);if(productSort==="nameAz")return nameA.localeCompare(nameB,"hu");if(productSort==="nameZa")return nameB.localeCompare(nameA,"hu");if(productSort==="newest")return (b.created_at||"").localeCompare(a.created_at||"");if(productSort==="oldest")return (a.created_at||"").localeCompare(b.created_at||"");if(productSort==="skuAz")return skuA.localeCompare(skuB,"hu");if(productSort==="skuZa")return skuB.localeCompare(skuA,"hu");return Number(a.price||0)-Number(b.price||0)});
   $("productResultCount").textContent=filteredProducts.length+" / "+d.products.length+" termék";
-  $("plist").innerHTML=filteredProducts.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button class="btn-edit" data-edit="products" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.products.length?empty("Nincs találat."):empty("Még nincs termék."));
+  $("plist").innerHTML=filteredProducts.map(x=>`<div class="item"><div><h3>${esc(x.name)}</h3><p>${esc(x.sku||"")}${x.price!=null?" • Eladási ár: "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}${x.cost_price!=null?" • Beszerzés: "+Number(x.cost_price).toLocaleString("hu-HU")+" Ft":""}${x.price!=null&&x.cost_price!=null?" • Árrés/db: "+(Number(x.price)-Number(x.cost_price)).toLocaleString("hu-HU")+" Ft":""}</p></div><div class="row"><button class="btn-edit" data-edit="products" data-id="${x.id}">Módosítás</button><button class="btn-delete" data-del="products" data-id="${x.id}">Törlés</button></div></div>`).join("")||(d.products.length?empty("Nincs találat."):empty("Még nincs termék."));
   $("productSearch").oninput=()=>render();
   const productSortToggle=$("productSortToggle"),productSortMenu=$("productSortMenu"),productSortValue=$("productSort");
   const closeProductSort=()=>{productSortMenu.classList.add("hidden");productSortToggle.setAttribute("aria-expanded","false")};
