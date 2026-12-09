@@ -1865,7 +1865,22 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         if(existing)existing.quantity+=line.quantity;
         else reminderGroups.set(key,{...line});
       }
-      const reminderRows=[...reminderGroups.values()].map(line=>{
+      const reminderRows=[];
+      const linkedReminderIds=new Set();
+      const normalizeProductName=value=>(value||"").trim().toLocaleLowerCase("hu-HU");
+      for(const line of reminderGroups.values()){
+        const productKey=normalizeProductName(line.name);
+        const match=sourceReminder&&!linkedReminderIds.has(sourceReminder.id)&&normalizeProductName(sourceReminder.product_name)===productKey
+          ?sourceReminder
+          :d.reminders.find(r=>r.id!==sourceReminder?.id&&!linkedReminderIds.has(r.id)&&r.customer_id===customerId&&r.reminder_type==="reorder"&&!r.completed&&!r.followup_order_id&&(r.reorder_status||"pending")==="pending"&&normalizeProductName(r.product_name)===productKey);
+        if(match){
+          const {data:updatedReminder,error:linkError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",match.id).select("id,reorder_status,followup_order_id").maybeSingle();
+          if(linkError||!updatedReminder){
+            alert("A rendelés elmentve, de a(z) "+line.name+" korábbi emlékeztetőjének összekapcsolása nem sikerült: "+(linkError?.message||"0 módosított rekord"));
+          }else linkedReminderIds.add(match.id);
+          continue;
+        }
+        if(!(line.durationDays>0))continue;
         const expiry=new Date($("date").value+"T12:00:00");
         expiry.setDate(expiry.getDate()+line.durationDays*line.quantity);
         const reminderDate=new Date(expiry);
@@ -1873,16 +1888,18 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         const orderDate=new Date($("date").value+"T12:00:00");
         if(reminderDate<orderDate)reminderDate.setTime(orderDate.getTime());
         const dueDate=reminderDate.getFullYear()+"-"+String(reminderDate.getMonth()+1).padStart(2,"0")+"-"+String(reminderDate.getDate()).padStart(2,"0");
-        return {order_id:orderData.id,customer_id:customerId,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note:"Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false};
-      });
+        reminderRows.push({order_id:orderData.id,customer_id:customerId,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note:"Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".",completed:false});
+      }
       if(reminderRows.length){
         const {error:reminderError}=await sb.from("vom_reminders").insert(reminderRows);
         if(reminderError)alert("A rendelés elmentve, de az automatikus emlékeztető létrehozása nem sikerült: "+reminderError.message);
       }
-      if(sourceReminder){
-        const {data:updatedSourceReminder,error:sourceReminderError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",sourceReminder.id).select("id,reorder_status,followup_order_id").maybeSingle();
-        if(sourceReminderError)alert("A rendelés elmentve, de a korábbi újrarendelési emlékeztető összekapcsolása nem sikerült: "+sourceReminderError.message);
-        else if(!updatedSourceReminder)alert("A rendelés elmentve, de a korábbi emlékeztető nem frissült (0 módosított rekord). Kérlek, jelezd ezt a hibát.");
+      if(sourceReminder&&!linkedReminderIds.has(sourceReminder.id)){
+        const sourceNames=String(sourceReminder.product_name||"").split(/,\\s*/).map(normalizeProductName);
+        if(sourceNames.some(name=>[...reminderGroups.values()].some(line=>normalizeProductName(line.name)===name))){
+          const {data:updatedSourceReminder,error:sourceReminderError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",sourceReminder.id).select("id,reorder_status,followup_order_id").maybeSingle();
+          if(sourceReminderError||!updatedSourceReminder)alert("A korábbi újrarendelési emlékeztető összekapcsolása nem sikerült: "+(sourceReminderError?.message||"0 módosított rekord"));
+        }
       }
       if($("orderReminderEnabled").checked){
         const baseDate=new Date($("date").value+"T12:00:00");
