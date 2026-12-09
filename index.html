@@ -1423,7 +1423,7 @@ function render(){
 
   // A törölt rendelések nem számítanak bele a forgalmi statisztikákba.
   const validOrders=d.orders.filter(x=>x.status!=="Törölve");
-  const money=n=>Number(n||0).toLocaleString("hu-HU")+" Ft";
+  const money=n=>Math.round(Number(n)||0).toLocaleString("hu-HU")+" Ft";
   const monthKeys=[];const now=new Date();
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
