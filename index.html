@@ -1443,12 +1443,20 @@ function render(){
   const productStatsHtml=topProducts.length?topProducts.map(([name,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A korábbi rendelések terméksorai alapján még nincs megjeleníthető adat.</div>';
   $("productStats").innerHTML=productStatsHtml;
   $("dashboardProductStats").innerHTML=topProducts.length?topProducts.map(([name,v],index)=>`<div class="dashboard-product-row"><div class="dashboard-product-heading"><span class="dashboard-product-rank">${index+1}</span><span class="dashboard-product-name">${esc(name)}</span></div><div class="dashboard-product-meta"><span>${v.quantity} db eladva</span><strong>${money(v.total)}</strong></div><div class="dashboard-product-track"><div class="dashboard-product-fill" style="width:${Math.round(v.quantity/maxProduct*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">A terméksorok alapján még nincs megjeleníthető adat.</div>';
-  const validOrderIds=new Set(validOrders.map(o=>o.id));
-  const orderCostRows=(d.orderItems||[]).filter(item=>validOrderIds.has(item.order_id));
-  const costRowsByOrder=new Map();
-  orderCostRows.forEach(item=>{const rows=costRowsByOrder.get(item.order_id)||[];rows.push(item);costRowsByOrder.set(item.order_id,rows)});
-  const completeProfitOrderIds=new Set([...costRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
-  const profitRows=orderCostRows.filter(item=>completeProfitOrderIds.has(item.order_id));
+  const orderItemsByOrder=new Map();
+  (d.orderItems||[]).forEach(item=>{const rows=orderItemsByOrder.get(item.order_id)||[];rows.push(item);orderItemsByOrder.set(item.order_id,rows)});
+  const resolveProfitLine=(item,orderId)=>{const product=(item.product_id?d.products.find(p=>p.id===item.product_id):null)||d.products.find(p=>String(p.name||"").trim().toLocaleLowerCase("hu-HU")===String(item.product_name||"").trim().toLocaleLowerCase("hu-HU"));const settlementType=item.settlement_type||product?.settlement_type||"purchase";return {...item,order_id:orderId,settlement_type:settlementType,cost_unit_price:settlementType==="commission"?null:(item.cost_unit_price!==null&&item.cost_unit_price!==undefined?item.cost_unit_price:product?.cost_price)}};
+  const profitRowsByOrder=new Map();
+  validOrders.forEach(order=>{
+    let rows=orderItemsByOrder.get(order.id)||[];
+    if(!rows.length){
+      const rawNotes=String(order.notes||"").replace(/\\\\n/g,"\\n");
+      rows=rawNotes.split("\\n").map(line=>{const match=line.match(/^(.*?) – (\\d+) db × ([\\d\\s.]+) Ft = ([\\d\\s.]+) Ft$/);return match?{product_name:match[1].trim(),quantity:Number(match[2]),unit_price:Number(String(match[3]).replace(/[^0-9]/g,"")),product_id:null}:null}).filter(Boolean);
+    }
+    if(rows.length)profitRowsByOrder.set(order.id,rows.map(item=>resolveProfitLine(item,order.id)));
+  });
+  const completeProfitOrderIds=new Set([...profitRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
+  const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
   const totalCost=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?0:Number(item.cost_unit_price||0))*Number(item.quantity||0),0);
   const totalCommission=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
   const knownRevenue=profitRows.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
