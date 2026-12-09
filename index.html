@@ -1216,7 +1216,7 @@ async function editOrder(x){
     const row=document.createElement("div");
     row.className="card edit-order-product-row";
     row.innerHTML=`
-      <div class="field"><label>Termék ${++rowCount}</label><select class="edit-order-product-select"><option value="">Válassz terméket</option>${d.products.map(p=>`<option value="${p.id}">${esc(p.name)}${p.price!=null?" – "+Number(p.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+      <div class="field"><label>Termék ${++rowCount}</label><select class="edit-order-product-select"><option value="">Válassz terméket</option><option value="__new__">＋ Új termék létrehozása</option>${d.products.map(p=>`<option value="${p.id}">${esc(p.name)}${p.price!=null?" – "+Number(p.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}</select></div>
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="edit-order-product-qty" type="number" min="1" step="1" value="${line.quantity||1}"></div><div class="field"><label>Egységár (Ft)</label><input class="edit-order-product-price" type="number" min="0" value="${line.price??""}"></div></div>
       <div class="edit-new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="edit-new-product-name"></div>
@@ -1593,7 +1593,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
 
   modal("Új rendelés",`
     <section class="order-form-section order-form-customer"><div class="order-form-section-head"><span class="order-form-step">01</span><div><h3>Ügyfél</h3><p>Válaszd ki, kinek rögzíted a rendelést</p></div></div>
-    <div class="field"><label>Ügyfél *</label><select id="orderCustomer" data-searchable="1"><option value="">Válassz ügyfelet</option>${customerOpts()}<option value="__new__">＋ Új ügyfél létrehozása</option></select></div>
+    <div class="field"><label>Ügyfél *</label><select id="orderCustomer" data-searchable="1"><option value="">Válassz ügyfelet</option><option value="__new__">＋ Új ügyfél létrehozása</option>${customerOpts()}</select></div>
     <div id="newCustomerBox" class="card hidden" style="margin:8px 0;padding:12px">
       <h3>Új ügyfél adatai</h3>
       <div class="field"><label>Név *</label><input id="newCustomerName"></div>
@@ -1636,7 +1636,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
     row.className="card order-product-row";
     row.style.cssText="margin:8px 0;padding:12px";
     row.innerHTML=`
-      <div class="field"><label>Termék ${rowId}</label><select class="order-product-select" data-searchable="1"><option value="">Válassz terméket</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}<option value="__new__">＋ Új termék létrehozása</option></select></div>
+      <div class="field"><label>Termék ${rowId}</label><select class="order-product-select" data-searchable="1"><option value="">Válassz terméket</option><option value="__new__">＋ Új termék létrehozása</option>${d.products.map(x=>`<option value="${x.id}">${esc(x.name)}${x.price!=null?" – "+Number(x.price).toLocaleString("hu-HU")+" Ft":""}</option>`).join("")}</select></div>
       <div class="formgrid"><div class="field"><label>Darabszám</label><input class="order-product-qty" type="number" min="1" step="1" value="1"></div><div class="field"><label>Egységár (Ft)</label><input class="order-product-price" type="number" min="0"></div></div>
       <div class="new-product-fields hidden">
         <div class="field"><label>Új termék neve *</label><input class="new-product-name"></div>
