@@ -1374,7 +1374,7 @@ async function editOrder(x){
         const note="Automatikus újrarendelési emlékeztető. Rendelés dátuma: "+orderDate.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".";
         const matchIndex=pending.findIndex(r=>r.product_name===line.name);
         const existing=matchIndex>=0?pending.splice(matchIndex,1)[0]:null;
-        const reminderData={order_id:x.id,customer_id:nextCustomer,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note,completed:existing?.completed??false};
+        const reminderData={order_id:x.id,customer_id:nextCustomer,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note,completed:existing?.completed??false,push_sent_at:null};
         const result=existing
           ?await sb.from("vom_reminders").update(reminderData).eq("id",existing.id)
           :await sb.from("vom_reminders").insert(reminderData);
@@ -1385,7 +1385,7 @@ async function editOrder(x){
         if(deleteError){alert("A rendelés mentve, de egy eltávolított termék emlékeztetőjét nem sikerült törölni: "+deleteError.message);break}
       }
       if(reminderEnabled){
-        const customData={order_id:x.id,customer_id:nextCustomer,product_name:desired.map(line=>line.name).join(", "),due_date:reminderDueDate,due_time:$("editReminderTime").value||null,note:$("editReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő",completed:false,reminder_type:"custom"};
+        const customData={order_id:x.id,customer_id:nextCustomer,product_name:desired.map(line=>line.name).join(", "),due_date:reminderDueDate,due_time:$("editReminderTime").value||null,note:$("editReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő",completed:false,reminder_type:"custom",push_sent_at:null};
         const customResult=customReminder?await sb.from("vom_reminders").update(customData).eq("id",customReminder.id):await sb.from("vom_reminders").insert(customData);
         if(customResult.error){alert("A rendelés mentve, de az egyéni emlékeztető mentése nem sikerült: "+customResult.error.message);close();await load();return}
       }else if(customReminder&&!customReminder.completed){
