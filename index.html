@@ -758,7 +758,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   <div class="grid">
     <div class="stat dashboard-stat dashboard-stat-customers" role="button" tabindex="0" data-go="customers" aria-label="Ügyfelek megnyitása"><span class="muted">Ügyfelek</span><strong id="sc">0</strong></div>
     <div class="stat dashboard-stat dashboard-stat-orders" role="button" tabindex="0" data-go="orders" aria-label="Rendelések megnyitása"><span class="muted">Rendelések</span><strong id="so">0</strong></div>
-    <div class="stat dashboard-stat dashboard-stat-reminders" role="button" tabindex="0" data-go="reminders" aria-label="Esedékes emlékeztetők megnyitása"><span class="muted">Esedékes</span><strong id="sr">0</strong></div>
+    <div class="stat dashboard-stat dashboard-stat-reminders" role="button" tabindex="0" data-go="reorders" aria-label="Esedékes újrarendelések megnyitása"><span class="muted">Esedékes újrarendelések</span><strong id="sr">0</strong></div>
     <div class="stat dashboard-stat dashboard-stat-products" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
     <div class="dashboard-grid">
@@ -1436,11 +1436,11 @@ async function load(){
   render();
 }
 function render(){
-  const due=d.reminders.filter(x=>!x.completed&&x.due_date<=today());
+  const dueReorders=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder"&&x.reorder_status==="pending"&&x.due_date<=today());
   const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");
   const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
-  $("so").textContent=d.orders.length;$("sr").textContent=due.length;
+  $("so").textContent=d.orders.length;$("sr").textContent=dueReorders.length;
   const cn=id=>d.customers.find(x=>x.id===id)?.name||"Ismeretlen ügyfél";
 
   // A törölt rendelések nem számítanak bele a forgalmi statisztikákba.
