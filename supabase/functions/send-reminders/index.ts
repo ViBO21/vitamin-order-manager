@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-function budapestDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function budapestParts(){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const get=(type:string)=>parts.find(part=>part.type===type)?.value||"00";
+  return {date:`${get("year")}-${get("month")}-${get("day")}`,time:`${get("hour")}:${get("minute")}`};
+}
 Deno.serve(async(req)=>{
   if(req.method!=="POST") return new Response("Method not allowed",{status:405});
   const expected=Deno.env.get("PUSH_CRON_SECRET");
@@ -8,12 +12,14 @@ Deno.serve(async(req)=>{
   try{
     const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"https://vibo21.github.io/vitamin-order-manager/",Deno.env.get("VAPID_PUBLIC_KEY")!,Deno.env.get("VAPID_PRIVATE_KEY")!);
-    const admin=createClient(url,service), today=budapestDate();
-    const {data:reminders,error:re}=await admin.from("vom_reminders").select("id,product_name,due_date").eq("completed",false).lte("due_date",today).is("push_sent_at",null);
+    const admin=createClient(url,service), {date:today,time:nowTime}=budapestParts();
+    const {data:dueReminders,error:re}=await admin.from("vom_reminders").select("id,product_name,due_date,due_time").eq("completed",false).lte("due_date",today).is("push_sent_at",null);
     if(re) throw re;
+    // Older reminders are sent as overdue immediately. Today's reminders wait for their selected Budapest time (09:00 fallback).
+    const reminders=(dueReminders||[]).filter(reminder=>reminder.due_date<today||String(reminder.due_time||"09:00").slice(0,5)<=nowTime);
     const {data:subs,error:se}=await admin.from("vom_push_subscriptions").select("endpoint,subscription");
     if(se) throw se;
-    if(!subs?.length||!reminders?.length) return Response.json({ok:true,date:today,reminders:reminders?.length||0,subscriptions:subs?.length||0,sent:0});
+    if(!subs?.length||!reminders.length) return Response.json({ok:true,date:today,time:nowTime,reminders:reminders.length,subscriptions:subs?.length||0,sent:0});
     let sent=0,removed=0;
     for(const reminder of reminders){
       const payload=JSON.stringify({title:"Vitamin rendelés esedékes",body:`${reminder.product_name||"Újrarendelés"} – esedékesség: ${reminder.due_date}`,url:"./",tag:`vom-reminder-${reminder.id}`});
@@ -24,6 +30,6 @@ Deno.serve(async(req)=>{
       }
       if(delivered>0){const {error}=await admin.from("vom_reminders").update({push_sent_at:new Date().toISOString()}).eq("id",reminder.id);if(error)throw error;sent++;}
     }
-    return Response.json({ok:true,date:today,reminders:reminders.length,sent,removed});
+    return Response.json({ok:true,date:today,time:nowTime,reminders:reminders.length,sent,removed});
   }catch(e){console.error("send-reminders:",e);return Response.json({error:e instanceof Error?e.message:"Unexpected error"},{status:500});}
 });
