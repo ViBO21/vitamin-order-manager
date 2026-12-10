@@ -1697,11 +1697,16 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
     });
   }
   if(sourceReminder){
-    const sourceNames=String(sourceReminder.product_name||"").split(/,\s*/).filter(Boolean);
-    sourceNames.forEach(name=>{
-      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===name.trim().toLocaleLowerCase("hu-HU"));
-      prefillLines.push({productId:product?.id||"",name:name.trim(),quantity:Number(sourceReminder.quantity||1),price:Number(product?.price??0),durationDays:Number(product?.duration_days||sourceReminder.duration_days||0)});
-    });
+    // Egy újrarendelési emlékeztető egy termékhez tartozik; a terméknévben szereplő vessző nem elválasztó.
+    const name=String(sourceReminder.product_name||"").trim();
+    if(name){
+      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===name.toLocaleLowerCase("hu-HU"));
+      const sourceOrder=sourceReminder.order_id?d.orders.find(order=>order.id===sourceReminder.order_id):null;
+      const historicalLine=String(sourceOrder?.notes||"").replace(/\\n/g,"\n").split("\n").map(line=>line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/)).find(match=>match&&match[1].trim().toLocaleLowerCase("hu-HU")===name.toLocaleLowerCase("hu-HU"));
+      const historicalPrice=historicalLine?parseAmount(historicalLine[3]):0;
+      const catalogPrice=Number(product?.price||0);
+      prefillLines.push({productId:product?.id||"",name,quantity:Number(sourceReminder.quantity||historicalLine?.[2]||1),price:catalogPrice>0?catalogPrice:historicalPrice,durationDays:Number(product?.duration_days||sourceReminder.duration_days||0)});
+    }
   }
 
   const otherCustomerReorders=sourceReminder?d.reminders.filter(r=>r.id!==sourceReminder.id&&r.customer_id===sourceReminder.customer_id&&r.reminder_type==="reorder"&&!r.completed&&!r.followup_order_id&&(r.reorder_status||"pending")==="pending"):[];
