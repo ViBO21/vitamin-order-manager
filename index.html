@@ -1926,7 +1926,6 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           if(linkError||!updatedReminder){
             alert("A rendelés elmentve, de a(z) "+line.name+" korábbi emlékeztetőjének összekapcsolása nem sikerült: "+(linkError?.message||"0 módosított rekord"));
           }else linkedReminderIds.add(match.id);
-          continue;
         }
         if(!(line.durationDays>0))continue;
         const expiry=new Date($("date").value+"T12:00:00");
