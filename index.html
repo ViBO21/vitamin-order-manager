@@ -1512,7 +1512,7 @@ function render(){
   $("dashRevenue").textContent=money(totalRevenue);$("dashRevenueMeta").textContent=validOrders.length+" érvényes rendelés";
   $("dashReminderCount").textContent=customItems.length;
   const statusGroups=[["Fizetésre vár","#d9a441"],["Megrendelve","#55b7dc"],["Teljesítve","#63d38b"],["Új","#e5bd68"],["Törölve","#bd6b70"]];
-  const statusCounts=statusGroups.map(([label,color])=>({label,color,count:d.orders.filter(o=>normalizeOrderStatus(o.status)===label).length}));
+  const statusCounts=statusGroups.map(([label,color])=>({label,color,count:validOrders.filter(o=>normalizeOrderStatus(o.status)===label).length}));
   const statusTotal=statusCounts.reduce((sum,x)=>sum+x.count,0);
   const activeStatusCounts=statusCounts.filter(x=>x.count);
   $("dashboardOrderStatus").innerHTML=statusTotal?`<div class="status-summary"><div class="status-total"><strong>${statusTotal}</strong><span>összes rendelés</span></div><div class="status-breakdown"><div class="status-stacked-bar">${activeStatusCounts.map(x=>`<span style="width:${x.count/statusTotal*100}%;background:${x.color}" title="${x.label}: ${x.count} db"></span>`).join("")}</div><div class="status-rows">${activeStatusCounts.map(x=>`<div class="status-row"><div class="status-row-heading"><span><i class="status-swatch" style="background:${x.color}"></i>${x.label}</span><b>${x.count} <small>db</small></b></div><div class="status-row-track"><span style="width:${x.count/statusTotal*100}%;background:${x.color}"></span></div></div>`).join("")}</div></div></div>`:'<div class="empty">Még nincs rendelési adat.</div>';
