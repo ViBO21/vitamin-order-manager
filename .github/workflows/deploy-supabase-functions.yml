@@ -1,4 +1,5 @@
 name: Deploy Supabase Edge Functions
+# Re-deploy on secret rotation so Edge Function secrets stay in sync.
 on:
   workflow_dispatch:
   push:
