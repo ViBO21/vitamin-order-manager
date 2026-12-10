@@ -13,10 +13,11 @@ Deno.serve(async(req)=>{
     const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"https://vibo21.github.io/vitamin-order-manager/",Deno.env.get("VAPID_PUBLIC_KEY")!,Deno.env.get("VAPID_PRIVATE_KEY")!);
     const admin=createClient(url,service), {date:today,time:nowTime}=budapestParts();
-    const {data:dueReminders,error:re}=await admin.from("vom_reminders").select("id,product_name,due_date,due_time").eq("completed",false).lte("due_date",today).is("push_sent_at",null);
+    const {data:dueReminders,error:re}=await admin.from("vom_reminders").select("id,product_name,due_date,due_time,reminder_type,reorder_status,followup_order_id").eq("completed",false).lte("due_date",today).is("push_sent_at",null);
     if(re) throw re;
+    // Reorder reminders are sent only while their cycle is pending and not linked to a follow-up order. Custom reminders keep their existing behavior.
     // Older reminders are sent as overdue immediately. Today's reminders wait for their selected Budapest time (09:00 fallback).
-    const reminders=(dueReminders||[]).filter(reminder=>reminder.due_date<today||String(reminder.due_time||"09:00").slice(0,5)<=nowTime);
+    const reminders=(dueReminders||[]).filter(reminder=>(reminder.reminder_type!=="reorder"||(reminder.reorder_status==="pending"&&!reminder.followup_order_id))&&(reminder.due_date<today||String(reminder.due_time||"09:00").slice(0,5)<=nowTime));
     const {data:subs,error:se}=await admin.from("vom_push_subscriptions").select("endpoint,subscription");
     if(se) throw se;
     if(!subs?.length||!reminders.length) return Response.json({ok:true,date:today,time:nowTime,reminders:reminders.length,subscriptions:subs?.length||0,sent:0});
