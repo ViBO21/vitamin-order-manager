@@ -1436,7 +1436,7 @@ async function load(){
   render();
 }
 function render(){
-  const dueReorders=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder"&&x.reorder_status==="pending"&&x.due_date<=today());
+  const dueReorders=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder"&&x.reorder_status==="pending"&&!x.followup_order_id);
   const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");
   const customItems=d.reminders.filter(x=>!x.completed&&x.reminder_type!=="reorder");
   $("sc").textContent=d.customers.length;$("sp").textContent=d.products.length;
