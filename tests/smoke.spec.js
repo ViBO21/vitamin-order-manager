@@ -36,6 +36,11 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
 
   const unexpectedAlerts = [];
+  const networkDiagnostics = [];
+  page.on('requestfailed', request => networkDiagnostics.push({type:'requestfailed',url:request.url(),error:request.failure()?.errorText}));
+  page.on('response', response => { if(response.url().includes('supabase.co')) networkDiagnostics.push({type:'response',url:response.url(),status:response.status()}); });
+  page.on('pageerror', error => networkDiagnostics.push({type:'pageerror',message:error.message}));
+  page.on('console', message => { if(message.type()==='error') networkDiagnostics.push({type:'console',message:message.text()}); });
   page.on('dialog', async dialog => {
     if (dialog.type() === 'confirm') {
       await dialog.accept();
@@ -50,9 +55,9 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('#password').fill(testPassword);
   await page.locator('#login').click();
 
-  await expect(page.locator('#authmsg')).not.toBeEmpty({ timeout: 20000 });
+  await page.waitForTimeout(6000);
   const loginMessage = await page.locator('#authmsg').innerText();
-  expect(loginMessage, 'Login feedback: ' + loginMessage).toContain('Sikeres bejelentkezés.');
+  expect(loginMessage, 'Login feedback: ' + loginMessage + ' | Network: ' + JSON.stringify(networkDiagnostics)).toContain('Sikeres bejelentkezés.');
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#auth')).toBeHidden();
 
