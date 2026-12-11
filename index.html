@@ -1235,6 +1235,8 @@ function viewOrder(x){
   modal("Rendelés részletei",html);$("save")?.remove();
 }
 async function editOrder(x){
+  const {data:orderItems,error:orderItemsError}=await sb.from("vom_order_items").select("product_id,product_name,quantity,unit_price,cost_unit_price,settlement_type,created_at").eq("order_id",x.id).order("created_at",{ascending:true});
+  if(orderItemsError){alert("A rendelés tételeinek betöltése nem sikerült: "+orderItemsError.message);return}
   const {data:linked,error:linkedError}=await sb.from("vom_reminders").select("id,product_name,quantity,duration_days,completed").eq("order_id",x.id).eq("reminder_type","reorder");
   if(linkedError){alert("A rendelés termékeinek betöltése nem sikerült: "+linkedError.message);return}
   const {data:customRows,error:customError}=await sb.from("vom_reminders").select("id,customer_id,product_name,due_date,due_time,note,completed").eq("order_id",x.id).eq("reminder_type","custom").order("due_date",{ascending:false}).limit(1);
