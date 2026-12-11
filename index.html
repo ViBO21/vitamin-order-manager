@@ -1265,7 +1265,7 @@ async function editOrder(x){
   statusTrigger.onclick=()=>statusMenu.classList.toggle("hidden");
   statusMenu.querySelectorAll("button").forEach(button=>button.onclick=()=>{statusSelect.value=button.dataset.statusValue;refreshStatus();refreshCompletedAt();statusMenu.classList.add("hidden")});
   refreshStatus();
-  const refreshCompletedAt=()=>{$("completedAtField").style.display=statusSelect.value==="Teljesítve"?"block":"none"};
+  const refreshCompletedAt=()=>{const active=statusSelect.value==="Teljesítve";$("completedAtField").style.display=active?"block":"none";if(active&&!$("completedAt").value)$("completedAt").value=today()};
   statusSelect.addEventListener("change",refreshCompletedAt);
   refreshCompletedAt();
   let rowCount=0;
