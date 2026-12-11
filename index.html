@@ -1576,7 +1576,7 @@ function render(){
   const currentMonthProfitOrders=monthlyTotalProfit.find(item=>item.key===currentMonthKey)?.orders||0;
   const currentMonthMissingProfitOrders=profitOrders.filter(order=>profitMonthKey(order)===currentMonthKey&&!completeProfitOrderIds.has(order.id)).length;
   const currentMonthProfitDataComplete=currentMonthMissingProfitOrders===0;
-  const MONTHLY_PROFIT_TARGET=300000;
+  const MONTHLY_PROFIT_TARGET=400000;
   const currentDate=new Date();
   const currentDay=currentDate.getDate();
   const daysInMonth=new Date(currentDate.getFullYear(),currentDate.getMonth()+1,0).getDate();
@@ -1600,7 +1600,7 @@ function render(){
     <div class="goal-progress-track" role="img" aria-label="Ismert várható profit ${Math.round(targetProgress)} százalék, realizált profit ${Math.round(realizedProgress)} százalék a havi célból"><div class="goal-progress-expected" style="width:${targetProgress}%"><div class="goal-progress-realized" style="width:${targetProgress>0?Math.min(100,realizedProgress/targetProgress*100):0}%"></div></div></div>
     <div class="goal-legend"><span><i class="goal-dot realized"></i>Realizált profit</span><span><i class="goal-dot expected"></i>Nem teljesített rendelések várható profitja</span></div>
     <div class="goal-metrics"><div><span>Várható havi profit</span><strong>${money(currentMonthProfit)}</strong><small>${targetProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Ebből realizált</span><strong>${money(currentMonthRealizedProfit)}</strong><small>${realizedProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Még szükséges</span><strong>${money(targetGap)}</strong><small>${daysRemaining>0?money(dailyNeed)+"/nap a hónap végéig":"A hónap véget ért"}</small></div></div>
-    <p class="goal-guidance">${!currentMonthProfitDataComplete?"A profitösszeg csak a teljes adatokkal rendelkező rendelésekből áll. A havi célértékelés a hiányzó "+currentMonthMissingProfitOrders+" rendelés ellenőrzéséig nem tekinthető teljesnek.":paceState==="on-track"?"A jelenlegi rendelésállomány meghaladja az időarányos profitcélt. Ettől még a teljes 300 000 Ft-os célhoz további profitot kell termelni.":paceState==="watch"?"A jelenlegi rendelésállomány kissé elmarad az időarányos céltól. Érdemes aktívan új rendeléseket és lezárásokat ösztönözni.":"A jelenlegi rendelésállomány jelentősen elmarad az időarányos céltól. Erőteljes értékesítési beavatkozás indokolt."}</p>`;
+    <p class="goal-guidance">${!currentMonthProfitDataComplete?"A profitösszeg csak a teljes adatokkal rendelkező rendelésekből áll. A havi célértékelés a hiányzó "+currentMonthMissingProfitOrders+" rendelés ellenőrzéséig nem tekinthető teljesnek.":paceState==="on-track"?"A jelenlegi rendelésállomány meghaladja az időarányos profitcélt. Ettől még a teljes 400 000 Ft-os célhoz további profitot kell termelni.":paceState==="watch"?"A jelenlegi rendelésállomány kissé elmarad az időarányos céltól. Érdemes aktívan új rendeléseket és lezárásokat ösztönözni.":"A jelenlegi rendelésállomány jelentősen elmarad az időarányos céltól. Erőteljes értékesítési beavatkozás indokolt."}</p>`;
   $("dashboardProfitGoal").innerHTML=goalHtml;
   $("statsProfitGoal").innerHTML=goalHtml;
   $("dashRevenue").textContent=money(currentMonthRevenue);$("dashRevenueMeta").textContent=currentMonthRevenueOrders+" rendelés ebben a hónapban";
