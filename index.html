@@ -1243,18 +1243,31 @@ async function editOrder(x){
   const parseAmount=value=>Number(String(value||"").replace(/[^0-9]/g,""))||0;
   const oldLines=[];
   const remainingNotes=[];
-  String(x.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
-    const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
-    if(m){
-      const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
-      const reminder=(linked||[]).find(r=>(r.product_name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
-      oldLines.push({productId:product?.id||"",name:m[1].trim(),quantity:Number(m[2]),price:parseAmount(m[3]),durationDays:Number(product?.duration_days||reminder?.duration_days||0)});
-    }else if(line.trim())remainingNotes.push(line);
-  });
+  if(orderItems?.length){
+    orderItems.forEach(item=>{
+      const product=d.products.find(p=>p.id===item.product_id)||(d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===String(item.product_name||"").trim().toLocaleLowerCase("hu-HU")));
+      const reminder=(linked||[]).find(r=>(r.product_name||"").trim().toLocaleLowerCase("hu-HU")===String(item.product_name||"").trim().toLocaleLowerCase("hu-HU"));
+      oldLines.push({productId:product?.id||"",name:item.product_name||product?.name||"",quantity:Number(item.quantity||1),price:Number(item.unit_price||0),costPrice:item.cost_unit_price==null?null:Number(item.cost_unit_price),settlementType:item.settlement_type||product?.settlement_type||"purchase",hasSnapshot:true,durationDays:Number(product?.duration_days||reminder?.duration_days||0)});
+    });
+    const parsedNames=new Set(oldLines.map(line=>line.name.trim().toLocaleLowerCase("hu-HU")));
+    String(x.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
+      const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+      if(!m||!parsedNames.has(m[1].trim().toLocaleLowerCase("hu-HU")))if(line.trim())remainingNotes.push(line);
+    });
+  }else{
+    String(x.notes||"").replace(/\\n/g,"\n").split("\n").forEach(line=>{
+      const m=line.match(/^(.*?) – (\d+) db × ([\d\s.]+) Ft = ([\d\s.]+) Ft$/);
+      if(m){
+        const product=d.products.find(p=>(p.name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
+        const reminder=(linked||[]).find(r=>(r.product_name||"").trim().toLocaleLowerCase("hu-HU")===m[1].trim().toLocaleLowerCase("hu-HU"));
+        oldLines.push({productId:product?.id||"",name:m[1].trim(),quantity:Number(m[2]),price:parseAmount(m[3]),durationDays:Number(product?.duration_days||reminder?.duration_days||0),hasSnapshot:false});
+      }else if(line.trim())remainingNotes.push(line);
+    });
+  }
   if(!oldLines.length&&(linked||[]).length){
     (linked||[]).forEach(r=>{
       const product=d.products.find(p=>p.name===r.product_name);
-      oldLines.push({productId:product?.id||"",name:r.product_name,quantity:Number(r.quantity||1),price:Number(product?.price||0),durationDays:Number(r.duration_days||product?.duration_days||0)});
+      oldLines.push({productId:product?.id||"",name:r.product_name,quantity:Number(r.quantity||1),price:Number(product?.price||0),durationDays:Number(r.duration_days||product?.duration_days||0),hasSnapshot:false});
     });
   }
   const lines=oldLines.length?oldLines:[{productId:"",name:"",quantity:1,price:0,durationDays:0}];
@@ -1309,6 +1322,10 @@ async function editOrder(x){
     $("editOrderProductRows").appendChild(row);
     const select=row.querySelector(".edit-order-product-select");
     if(line.name&&!line.productId){const legacy=document.createElement("option");legacy.value="__legacy__";legacy.textContent=line.name+" (korábbi rendelési tétel)";select.appendChild(legacy);select.value="__legacy__";row.dataset.legacyName=line.name;row.dataset.legacyDuration=String(line.durationDays||0)}
+    row.dataset.originalProductId=line.productId||(line.name?"__legacy__":"");
+    row.dataset.originalSettlementType=line.settlementType||"";
+    row.dataset.originalCostPrice=line.costPrice==null?"":String(line.costPrice);
+    row.dataset.hasOriginalSnapshot=line.hasSnapshot?"true":"false";
     const price=row.querySelector(".edit-order-product-price");
     const newFields=row.querySelector(".edit-new-product-fields");
     if(line.productId)select.value=line.productId;
@@ -1365,8 +1382,9 @@ async function editOrder(x){
         }
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
         const selectedProduct=d.products.find(p=>p.id===productId);
-        const settlementType=productId==="__new__"?row.querySelector(".edit-new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
-        const costPrice=settlementType==="commission"?null:productId==="__new__"?(row.querySelector(".edit-new-product-cost-price").value===""?null:Number(row.querySelector(".edit-new-product-cost-price").value)):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
+        const unchangedProduct=productId===(row.dataset.originalProductId||"");
+        const settlementType=productId==="__new__"?row.querySelector(".edit-new-product-settlement").value:unchangedProduct&&row.dataset.originalSettlementType?row.dataset.originalSettlementType:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
+        const costPrice=settlementType==="commission"?null:productId==="__new__"?(row.querySelector(".edit-new-product-cost-price").value===""?null:Number(row.querySelector(".edit-new-product-cost-price").value)):unchangedProduct&&row.dataset.hasOriginalSnapshot==="true"?(row.dataset.originalCostPrice===""?null:Number(row.dataset.originalCostPrice)):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
         desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays,newProductPayload});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
