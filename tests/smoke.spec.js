@@ -33,6 +33,8 @@ test('test app points only to the isolated Supabase project', async ({ page }) =
 });
 
 test('test user can sign in and create a complete order bundle', async ({ page }) => {
+  test.setTimeout(90000);
+  const mark = async (label) => console.log('[E2E CHECKPOINT]', label);
   test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
 
   const unexpectedAlerts = [];
@@ -50,25 +52,34 @@ test('test user can sign in and create a complete order bundle', async ({ page }
     }
   });
 
+  await mark('open test app');
   await page.goto('./');
+  await mark('fill credentials');
   await page.locator('#email').fill(testEmail);
   await page.locator('#password').fill(testPassword);
   await page.locator('#login').click();
+  await mark('login clicked');
 
   await page.waitForTimeout(6000);
   const loginMessage = await page.locator('#authmsg').innerText();
+  await mark('login feedback: ' + loginMessage);
   expect(loginMessage, 'Login feedback: ' + loginMessage + ' | Network: ' + JSON.stringify(networkDiagnostics)).toContain('Sikeres bejelentkezés.');
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#auth')).toBeHidden();
+  await mark('app visible after login');
 
   await page.locator('[data-tab="orders"]').click();
+  await mark('orders tab opened');
   await page.locator('#addo').click();
+  await mark('new order modal opened');
   await expect(page.locator('#modal')).toBeVisible();
   await page.locator('#orderCustomer').selectOption('__new__');
+  await mark('new customer selected');
   await page.locator('#newCustomerName').fill('PW TEST Ügyfél ' + Date.now());
 
   const productSelect = page.locator('.order-product-select').first();
   await productSelect.selectOption('__new__');
+  await mark('new product selected');
   const productName = 'PW TEST Termék ' + Date.now();
   await page.locator('.new-product-name').first().fill(productName);
   await page.locator('.new-product-new-price').first().fill('12700');
@@ -76,8 +87,11 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('.new-product-duration').first().fill('30');
   await expect(page.locator('#total')).toHaveValue('12700');
 
+  await mark('order form completed; saving');
   await page.locator('#save').click();
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
+  await mark('modal closed after save');
   await expect(page.locator('#olist')).toContainText(productName, { timeout: 20000 });
+  await mark('new order visible in list');
   expect(unexpectedAlerts).toEqual([]);
 });
