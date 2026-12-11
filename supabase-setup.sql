@@ -176,6 +176,10 @@ declare
   t text;
   policy_name text;
 begin
+  if owner_placeholder = '00000000-0000-0000-0000-000000000000'::uuid then
+    raise exception 'Setup stopped: replace owner_placeholder with the intended auth.users.id before running supabase-setup.sql.';
+  end if;
+
   foreach t in array array['vom_customers','vom_products','vom_orders','vom_order_items','vom_reminders'] loop
     policy_name := case t
       when 'vom_customers' then 'Owner only customers'
