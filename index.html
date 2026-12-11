@@ -286,7 +286,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .dashboard-eyebrow,.panel-kicker{display:block;color:#81dba0;font-size:10px;font-weight:800;letter-spacing:1.5px}
 .dashboard-hero h2{font-size:25px;margin:7px 0}
 .dashboard-hero p{margin:0;color:var(--m);font-size:13px}
-.hero-revenue{min-width:210px;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}
+.hero-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}.hero-revenue{min-width:0;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}.hero-profit{border-color:rgba(167,139,250,.35)}.hero-profit strong{color:#d9ccff}.total-profit-bar{fill:#A78BFA;opacity:.94}@media(max-width:700px){.dashboard-hero{align-items:stretch;flex-direction:column}.hero-metrics{width:100%}.hero-revenue strong{font-size:clamp(17px,4.6vw,26px);overflow-wrap:anywhere;padding-top:3px}}
 .hero-revenue span,.hero-revenue small{display:block;color:#a8c0ae;font-size:12px}
 .hero-revenue strong{display:block;font-size:26px;margin:5px 0;color:#e5ffeb;font-variant-numeric:tabular-nums}
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
@@ -747,7 +747,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   <section id="dashboard">
     <div class="dashboard-hero">
       <div><span class="dashboard-eyebrow">VITAMIN ORDER MANAGER</span><h2>Üzleti áttekintés</h2><p>Rendelések, ügyfelek és újrarendelések – minden fontos adat egy helyen.</p></div>
-      <div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div>
+      <div class="hero-metrics"><div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div><div class="hero-revenue hero-profit"><span>Összesített profit</span><strong id="dashProfit">0 Ft</strong><small>Árrés + jutalék</small></div></div>
     </div>
     <div class="quick-actions">
       <button class="quick-tile quick-tile-order" id="dashAddOrder"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg></span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
@@ -814,7 +814,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     </div>
   </section>
   <section id="stats" class="hidden">
-    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel stats-panel-chart"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart"><h3>Havi jutalék</h3><div id="monthlyCommissionStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart"><h3>Havi árrés alakulása</h3><div id="monthlyProfitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
+    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel stats-panel-chart"><h3>Havi profit – utolsó 6 hónap</h3><div id="monthlyTotalProfitStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart"><h3>Havi jutalék</h3><div id="monthlyCommissionStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart"><h3>Havi árrés alakulása</h3><div id="monthlyProfitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
   </section>
   <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
 </div>
@@ -1500,6 +1500,13 @@ function render(){
       .reduce((sum,item)=>sum+commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0),0);
     return {...month,commission,orders:monthOrders.length};
   });
+  const monthlyTotalProfit=monthlyProfit.map((item,index)=>({...item,totalProfit:item.profit+(monthlyCommission[index]?.commission||0)}));
+  const maxMonthlyTotalProfit=Math.max(1,...monthlyTotalProfit.map(item=>Math.max(0,item.totalProfit)));
+  const totalProfitChartW=720,totalProfitChartH=250,totalProfitLeft=112,totalProfitRight=24,totalProfitTop=24,totalProfitPlotW=totalProfitChartW-totalProfitLeft-totalProfitRight,totalProfitPlotH=160,totalProfitBaseY=totalProfitTop+totalProfitPlotH,totalProfitBarW=Math.min(54,totalProfitPlotW/monthlyTotalProfit.length*.48);
+  const totalProfitAxis=[0,.5,1].map(r=>{const y=totalProfitBaseY-r*totalProfitPlotH;return `<line x1="${totalProfitLeft}" y1="${y}" x2="${totalProfitChartW-totalProfitRight}" y2="${y}" class="revenue-grid"/><text x="${totalProfitLeft-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonthlyTotalProfit*r/1000).toLocaleString("hu-HU")} ezer Ft</text>`;}).join("");
+  const totalProfitBars=monthlyTotalProfit.map((item,index)=>{const x=totalProfitLeft+(totalProfitPlotW/monthlyTotalProfit.length)*(index+.5)-totalProfitBarW/2;const h=Math.max(0,item.totalProfit)/maxMonthlyTotalProfit*totalProfitPlotH;const y=totalProfitBaseY-h;return `<rect x="${x}" y="${y}" width="${totalProfitBarW}" height="${h}" rx="6" class="total-profit-bar"><title>${item.label}: ${money(item.totalProfit)} · ${item.orders} rendelés</title></rect><text x="${x+totalProfitBarW/2}" y="${totalProfitChartH-18}" text-anchor="middle" class="revenue-month">${item.label.replace(/\\.$/,"")}</text>`;}).join("");
+  const monthlyTotalProfitChartHtml=`<div class="revenue-chart"><svg viewBox="0 0 ${totalProfitChartW} ${totalProfitChartH}" role="img" aria-label="Havi profit az utolsó hat hónapban">${totalProfitAxis}${totalProfitBars}</svg><div class="revenue-values">${monthlyTotalProfit.map(item=>`<div><span>${item.label}</span><strong>${money(item.totalProfit)}</strong></div>`).join("")}</div></div>`;
+  $("monthlyTotalProfitStats").innerHTML=monthlyTotalProfitChartHtml;
   const maxMonthlyCommission=Math.max(1,...monthlyCommission.map(item=>item.commission));
   const commissionChartW=720,commissionChartH=250,commissionLeft=112,commissionRight=24,commissionTop=24,commissionPlotW=commissionChartW-commissionLeft-commissionRight,commissionPlotH=160,commissionBaseY=commissionTop+commissionPlotH,commissionBarW=Math.min(54,commissionPlotW/monthlyCommission.length*.48);
   const commissionAxis=[0,.5,1].map(r=>{const y=commissionBaseY-r*commissionPlotH;return `<line x1="${commissionLeft}" y1="${y}" x2="${commissionChartW-commissionRight}" y2="${y}" class="revenue-grid"/><text x="${commissionLeft-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonthlyCommission*r/1000).toLocaleString("hu-HU")} ezer Ft</text>`}).join("");
@@ -1511,6 +1518,7 @@ function render(){
   const totalCommission=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
   const knownRevenue=profitRows.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
   const grossMargin=knownRevenue-totalCost-totalCommission;
+  const totalProfit=grossMargin+totalCommission;
   const knownOrderCount=completeProfitOrderIds.size;
   $("profitStats").innerHTML=[
     ["Bruttó árrés",money(grossMargin)],
@@ -1530,6 +1538,7 @@ function render(){
   const totalRevenue=validOrders.reduce((sum,o)=>sum+Number(o.total||0),0);const completedOrders=validOrders.filter(o=>o.status==="Teljesítve").length;
   $("summaryStats").innerHTML=[["Összes forgalom",money(totalRevenue)],["Érvényes rendelések",validOrders.length+" db"],["Teljesített rendelések",completedOrders+" db"],["Átlagos rendelési érték",money(validOrders.length?totalRevenue/validOrders.length:0)]].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
   $("dashRevenue").textContent=money(totalRevenue);$("dashRevenueMeta").textContent=validOrders.length+" érvényes rendelés";
+  $("dashProfit").textContent=money(totalProfit);
   $("dashReminderCount").textContent=customItems.length;
   const statusGroups=[["Fizetésre vár","#d9a441"],["Megrendelve","#55b7dc"],["Teljesítve","#63d38b"],["Új","#e5bd68"],["Törölve","#bd6b70"]];
   const statusCounts=statusGroups.map(([label,color])=>({label,color,count:validOrders.filter(o=>normalizeOrderStatus(o.status)===label).length}));
