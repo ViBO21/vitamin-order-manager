@@ -50,6 +50,9 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('#password').fill(testPassword);
   await page.locator('#login').click();
 
+  await expect(page.locator('#authmsg')).not.toBeEmpty({ timeout: 20000 });
+  const loginMessage = await page.locator('#authmsg').innerText();
+  expect(loginMessage, 'Login feedback: ' + loginMessage).toContain('Sikeres bejelentkezés.');
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#auth')).toBeHidden();
 
