@@ -68,7 +68,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#auth')).toBeHidden();
   await mark('app visible after login');
 
-  await page.locator('[data-tab="orders"]').click();
+  await page.locator('[data-go="orders"]').click();
   await mark('orders tab opened');
   await page.locator('#addo').click();
   await mark('new order modal opened');
