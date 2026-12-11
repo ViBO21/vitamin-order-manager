@@ -286,7 +286,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .dashboard-eyebrow,.panel-kicker{display:block;color:#81dba0;font-size:10px;font-weight:800;letter-spacing:1.5px}
 .dashboard-hero h2{font-size:25px;margin:7px 0}
 .dashboard-hero p{margin:0;color:var(--m);font-size:13px}
-.hero-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}.hero-revenue{min-width:0;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}.hero-profit{border-color:rgba(167,139,250,.35)}.hero-profit strong{color:#d9ccff}.total-profit-bar{fill:#A78BFA;opacity:.94}@media(max-width:700px){.dashboard-hero{align-items:stretch;flex-direction:column}.hero-metrics{width:100%}.hero-revenue strong{font-size:clamp(17px,4.6vw,26px);overflow-wrap:anywhere;padding-top:3px}}
+.hero-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}.hero-revenue{min-width:0;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}.hero-revenue-monthly{border-color:rgba(85,201,138,.5);background:linear-gradient(145deg,rgba(39,112,75,.22),rgba(7,18,11,.34))}.hero-revenue-monthly strong{color:#8BE0AD}.hero-profit{border-color:rgba(167,139,250,.55);background:linear-gradient(145deg,rgba(105,75,160,.2),rgba(7,18,11,.34))}.hero-profit strong{color:#D9CCFF}.hero-profit span{color:#c1b2e8}.total-profit-bar{fill:#A78BFA;opacity:.94}@media(max-width:700px){.dashboard-hero{align-items:stretch;flex-direction:column}.hero-metrics{width:100%}.hero-revenue strong{font-size:clamp(17px,4.6vw,26px);overflow-wrap:anywhere;padding-top:3px}}
 .hero-revenue span,.hero-revenue small{display:block;color:#a8c0ae;font-size:12px}
 .hero-revenue strong{display:block;font-size:26px;margin:5px 0;color:#e5ffeb;font-variant-numeric:tabular-nums}
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
@@ -747,7 +747,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   <section id="dashboard">
     <div class="dashboard-hero">
       <div><span class="dashboard-eyebrow">VITAMIN ORDER MANAGER</span><h2>Üzleti áttekintés</h2><p>Rendelések, ügyfelek és újrarendelések – minden fontos adat egy helyen.</p></div>
-      <div class="hero-metrics"><div class="hero-revenue"><span>Összesített forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Érvényes rendelések alapján</small></div><div class="hero-revenue hero-profit"><span>Összesített profit</span><strong id="dashProfit">0 Ft</strong><small>Árrés + jutalék</small></div></div>
+      <div class="hero-metrics"><div class="hero-revenue hero-revenue-monthly"><span>Havi forgalom</span><strong id="dashRevenue">0 Ft</strong><small id="dashRevenueMeta">Aktuális hónap</small></div><div class="hero-revenue hero-profit"><span>Havi profit</span><strong id="dashProfit">0 Ft</strong><small id="dashProfitMeta">Árrés + jutalék</small></div></div>
     </div>
     <div class="quick-actions">
       <button class="quick-tile quick-tile-order" id="dashAddOrder"><span class="quick-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg></span><span><b>Új rendelés</b><small>Rendelés rögzítése</small></span></button>
@@ -1537,8 +1537,13 @@ function render(){
   $("customerStats").innerHTML=topCustomers.length?topCustomers.map(([id,v])=>`<div class="stats-row"><div class="stats-row-top"><span>${esc(cn(id))} · ${v.count} rendelés</span><strong>${money(v.total)}</strong></div><div class="stats-track"><div class="stats-fill" style="width:${Math.round(v.total/maxCustomer*100)}%"></div></div></div>`).join(""):'<div class="stats-empty">Még nincs rendelési adat.</div>';
   const totalRevenue=validOrders.reduce((sum,o)=>sum+Number(o.total||0),0);const completedOrders=validOrders.filter(o=>o.status==="Teljesítve").length;
   $("summaryStats").innerHTML=[["Összes forgalom",money(totalRevenue)],["Érvényes rendelések",validOrders.length+" db"],["Teljesített rendelések",completedOrders+" db"],["Átlagos rendelési érték",money(validOrders.length?totalRevenue/validOrders.length:0)]].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
-  $("dashRevenue").textContent=money(totalRevenue);$("dashRevenueMeta").textContent=validOrders.length+" érvényes rendelés";
-  $("dashProfit").textContent=money(totalProfit);
+  const currentMonthKey=monthKeys[monthKeys.length-1].key;
+  const currentMonthRevenue=monthly.find(item=>item.key===currentMonthKey)?.total||0;
+  const currentMonthRevenueOrders=validOrders.filter(order=>(order.order_date||"").slice(0,7)===currentMonthKey).length;
+  const currentMonthProfit=monthlyTotalProfit.find(item=>item.key===currentMonthKey)?.totalProfit||0;
+  const currentMonthProfitOrders=monthlyTotalProfit.find(item=>item.key===currentMonthKey)?.orders||0;
+  $("dashRevenue").textContent=money(currentMonthRevenue);$("dashRevenueMeta").textContent=currentMonthRevenueOrders+" rendelés ebben a hónapban";
+  $("dashProfit").textContent=money(currentMonthProfit);$("dashProfitMeta").textContent="Árrés + jutalék · "+currentMonthProfitOrders+" elszámolt rendelés";
   $("dashReminderCount").textContent=customItems.length;
   const statusGroups=[["Fizetésre vár","#d9a441"],["Megrendelve","#55b7dc"],["Teljesítve","#63d38b"],["Új","#e5bd68"],["Törölve","#bd6b70"]];
   const statusCounts=statusGroups.map(([label,color])=>({label,color,count:validOrders.filter(o=>normalizeOrderStatus(o.status)===label).length}));
