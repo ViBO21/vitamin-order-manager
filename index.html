@@ -385,7 +385,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel-chart{grid-column:1/-1}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
 .revenue-chart{width:100%;min-width:0}
 .revenue-chart svg{display:block;width:100%;height:auto;overflow:hidden}.revenue-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding-top:12px;margin-top:4px;border-top:1px solid rgba(160,190,170,.12)}.revenue-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;min-width:0}.revenue-values span{color:var(--m);white-space:nowrap}.revenue-values strong{white-space:nowrap;font-variant-numeric:tabular-nums}@media(max-width:600px){.revenue-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.profit-bar{fill:#65d995;opacity:.88}.commission-bar{fill:#d6ad55;opacity:.9}.dashboard-profit-chart{margin-top:22px;padding-top:18px;border-top:1px solid rgba(160,190,170,.14)}\n.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
+.revenue-bar{fill:#65d995;opacity:.9}.profit-bar{fill:#65d995;opacity:.88}.commission-bar{fill:#d6ad55;opacity:.9}.dashboard-profit-chart{margin-top:22px;padding-top:18px;border-top:1px solid rgba(160,190,170,.14)}\n.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
 .revenue-axis{fill:#8fa497;font-size:11px}
 .revenue-month{fill:#a8b8ad;font-size:11px}
 .revenue-area{fill:url(#revenueArea)}
@@ -1459,13 +1459,10 @@ function render(){
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
   const chartW=720,chartH=250,left=112,right=76,top=24,plotW=chartW-left-right,plotH=165,baseY=top+plotH;
-  const points=monthly.map((x,i)=>({ ...x,x:left+(plotW/(monthly.length-1))*i,y:baseY-(x.total/maxMonth)*plotH }));
-  const linePath=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
-  const areaPath=linePath+` L ${points[points.length-1].x} ${baseY} L ${points[0].x} ${baseY} Z`;
+  const revenueBarW=Math.min(54,plotW/monthly.length*.48);
   const axisLabels=[0,.5,1].map(r=>{const y=baseY-r*plotH;const label=Math.round(maxMonth*r);return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${label===0?"0":Math.round(label/1000).toLocaleString("hu-HU")+" ezer Ft"}</text>`;}).join("");
-  const monthLabels=points.map(p=>`<text x="${p.x}" y="${chartH-18}" text-anchor="middle" class="revenue-month">${p.label.replace(/\\.$/,"")}</text>`).join("");
-  const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5.5" class="revenue-dot"><title>${p.label}: ${money(p.total)}</title></circle>`).join("");
-  const revenueChartHtml=`<div class="revenue-chart"><svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom az elmúlt hat hónapban"><defs><linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#65d995" stop-opacity=".28"/><stop offset="100%" stop-color="#65d995" stop-opacity=".015"/></linearGradient></defs>${axisLabels}<path d="${areaPath}" class="revenue-area"/><path d="${linePath}" class="revenue-line"/>${dots}${monthLabels}</svg><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div></div>`;
+  const revenueBars=monthly.map((item,index)=>{const x=left+(plotW/monthly.length)*(index+.5)-revenueBarW/2;const h=item.total/maxMonth*plotH;const y=baseY-h;return `<rect x="${x}" y="${y}" width="${revenueBarW}" height="${h}" rx="6" class="revenue-bar"><title>${item.label}: ${money(item.total)}</title></rect><text x="${x+revenueBarW/2}" y="${chartH-18}" text-anchor="middle" class="revenue-month">${item.label.replace(/\\.$/,"")}</text>`;}).join("");
+  const revenueChartHtml=`<div class="revenue-chart"><svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Havi forgalom oszlopdiagramja az elmúlt hat hónapban">${axisLabels}${revenueBars}</svg><div class="revenue-values">${monthly.map(x=>`<div><span>${x.label}</span><strong>${money(x.total)}</strong></div>`).join("")}</div></div>`;
   $("monthlyStats").innerHTML=revenueChartHtml;$("dashboardMonthlyStats").innerHTML=revenueChartHtml;
   const productTotals=new Map();const orderIdsWithItems=new Set();
   (d.orderItems||[]).forEach(item=>{if(!validOrders.some(order=>order.id===item.order_id))return;orderIdsWithItems.add(item.order_id);const name=String(item.product_name||"Ismeretlen termék").trim();const quantity=Number(item.quantity)||0;const total=(Number(item.unit_price)||0)*quantity;const old=productTotals.get(name)||{quantity:0,total:0};old.quantity+=quantity;old.total+=total;productTotals.set(name,old);});
