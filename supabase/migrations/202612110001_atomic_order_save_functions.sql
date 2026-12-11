@@ -132,8 +132,7 @@ begin
 
   return jsonb_build_object('order_id',v_order_id,'customer_id',v_customer_id);
 end;
-$function$
-
+$function$;
 REVOKE ALL ON FUNCTION public.create_vom_order_bundle_v2(jsonb,jsonb,jsonb,uuid[],jsonb,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_vom_order_bundle_v2(jsonb,jsonb,jsonb,uuid[],jsonb,jsonb) TO authenticated, service_role;
 
@@ -260,7 +259,6 @@ begin
 
   return p_order_id;
 end;
-$function$
-
+$function$;
 REVOKE ALL ON FUNCTION public.update_vom_order_bundle(uuid,jsonb,jsonb,jsonb,uuid[],jsonb,jsonb,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_vom_order_bundle(uuid,jsonb,jsonb,jsonb,uuid[],jsonb,jsonb,uuid) TO authenticated, service_role;
