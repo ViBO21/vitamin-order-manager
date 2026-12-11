@@ -1995,11 +1995,6 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         const selectedReminderDate=$("orderReminderCustomDate").value;
         if(!selectedReminderDate||selectedReminderDate<$("date").value){alert("Válassz a rendelés dátumával azonos vagy későbbi emlékeztető dátumot.");return}
       }
-      const {data:orderData,error}=await sb.from("vom_orders").insert({customer_id:customerId,order_date:$("date").value,total,status:"Új",notes:details,completed_at:null}).select("id").single();
-      if(error){alert(error.message);return}
-      const orderItemRows=lines.map(line=>({order_id:orderData.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice,settlement_type:line.settlementType}));
-      const {error:itemsInsertError}=await sb.from("vom_order_items").insert(orderItemRows);
-      if(itemsInsertError){alert("A rendelés elmentve, de a profitadatok mentése nem sikerült: "+itemsInsertError.message);return}
       const reminderGroups=new Map();
       for(const line of lines){
         if(!(line.durationDays>0))continue;
@@ -2009,35 +2004,30 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         else reminderGroups.set(key,{...line});
       }
       const reminderRows=[];
-      const linkedReminderIds=new Set();
+      const linkedReminderIds=[];
       const normalizeProductName=value=>(value||"").trim().toLocaleLowerCase("hu-HU");
       for(const line of reminderGroups.values()){
         const productKey=normalizeProductName(line.name);
-        const match=sourceReminder&&!linkedReminderIds.has(sourceReminder.id)&&normalizeProductName(sourceReminder.product_name)===productKey
+        const match=sourceReminder&&!linkedReminderIds.includes(sourceReminder.id)&&normalizeProductName(sourceReminder.product_name)===productKey
           ?sourceReminder
-          :d.reminders.find(r=>r.id!==sourceReminder?.id&&!linkedReminderIds.has(r.id)&&r.customer_id===customerId&&r.reminder_type==="reorder"&&!r.completed&&!r.followup_order_id&&(r.reorder_status||"pending")==="pending"&&normalizeProductName(r.product_name)===productKey);
-        if(match){
-          const {data:updatedReminder,error:linkError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",match.id).select("id,reorder_status,followup_order_id").maybeSingle();
-          if(linkError||!updatedReminder){
-            alert("A rendelés elmentve, de a(z) "+line.name+" korábbi emlékeztetőjének összekapcsolása nem sikerült: "+(linkError?.message||"0 módosított rekord"));
-          }else linkedReminderIds.add(match.id);
-        }
-        if(!(line.durationDays>0))continue;
+          :d.reminders.find(r=>r.id!==sourceReminder?.id&&!linkedReminderIds.includes(r.id)&&r.customer_id===customerId&&r.reminder_type==="reorder"&&!r.completed&&!r.followup_order_id&&(r.reorder_status||"pending")==="pending"&&normalizeProductName(r.product_name)===productKey);
+        if(match)linkedReminderIds.push(match.id);
         const inactiveDate=new Date($("date").value+"T12:00:00");
         const dueDate=inactiveDate.getFullYear()+"-"+String(inactiveDate.getMonth()+1).padStart(2,"0")+"-"+String(inactiveDate.getDate()).padStart(2,"0");
-        reminderRows.push({order_id:orderData.id,customer_id:customerId,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note:"Inaktív újrarendelési ciklus. A rendelés teljesítésekor indul.",completed:true,reorder_status:"pending",followup_order_id:null});
+        reminderRows.push({
+          customer_id:customerId,product_name:line.name,quantity:line.quantity,
+          duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",
+          note:"Inaktív újrarendelési ciklus. A rendelés teljesítésekor indul.",
+          completed:true,reorder_status:"pending"
+        });
       }
-      if(reminderRows.length){
-        const {error:reminderError}=await sb.from("vom_reminders").insert(reminderRows);
-        if(reminderError)alert("A rendelés elmentve, de az automatikus emlékeztető létrehozása nem sikerült: "+reminderError.message);
-      }
-      if(sourceReminder&&!linkedReminderIds.has(sourceReminder.id)){
-        const sourceNames=String(sourceReminder.product_name||"").split(/,\s*/).map(normalizeProductName);
+      if(sourceReminder&&!linkedReminderIds.includes(sourceReminder.id)){
+        const sourceNames=String(sourceReminder.product_name||"").split(/,\\s*/).map(normalizeProductName);
         if(sourceNames.some(name=>[...reminderGroups.values()].some(line=>normalizeProductName(line.name)===name))){
-          const {data:updatedSourceReminder,error:sourceReminderError}=await sb.from("vom_reminders").update({reorder_status:"recorded",followup_order_id:orderData.id}).eq("id",sourceReminder.id).select("id,reorder_status,followup_order_id").maybeSingle();
-          if(sourceReminderError||!updatedSourceReminder)alert("A korábbi újrarendelési emlékeztető összekapcsolása nem sikerült: "+(sourceReminderError?.message||"0 módosított rekord"));
+          linkedReminderIds.push(sourceReminder.id);
         }
       }
+      let customReminderPayload=null;
       if($("orderReminderEnabled").checked){
         const baseDate=new Date($("date").value+"T12:00:00");
         let dueDate;
@@ -2047,18 +2037,29 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           baseDate.setDate(baseDate.getDate()+Number($("orderReminderDays").value));
           dueDate=baseDate.getFullYear()+"-"+String(baseDate.getMonth()+1).padStart(2,"0")+"-"+String(baseDate.getDate()).padStart(2,"0");
         }
-        const {error:customReminderError}=await sb.from("vom_reminders").insert({
-          order_id:orderData.id,
+        customReminderPayload={
           customer_id:customerId,
           product_name:lines.map(line=>line.name).join(", "),
           due_date:dueDate,
           due_time:$("orderReminderTime").value||null,
-          note:$("orderReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő",
-          completed:false,
-          reminder_type:"custom"
-        });
-        if(customReminderError)alert("A rendelés elmentve, de a külön emlékeztető létrehozása nem sikerült: "+customReminderError.message);
+          note:$("orderReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő"
+        };
       }
+      const orderPayload={
+        customer_id:customerId,order_date:$("date").value,total,status:"Új",
+        notes:details,completed_at:null
+      };
+      const itemPayload=lines.map(line=>({
+        product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,
+        product_name:line.name,quantity:line.quantity,unit_price:line.price,
+        cost_unit_price:line.costPrice,settlement_type:line.settlementType
+      }));
+      const {data:savedOrderId,error:bundleError}=await sb.rpc("create_vom_order_bundle",{
+        p_order:orderPayload,p_items:itemPayload,p_reminders:reminderRows,
+        p_linked_reminder_ids:linkedReminderIds,p_custom_reminder:customReminderPayload
+      });
+      if(bundleError){alert("A rendelés és a hozzá tartozó tételek/emlékeztetők mentése nem sikerült. Semmi nem lett részlegesen elmentve. Részletek: "+bundleError.message);return}
+      if(!savedOrderId){alert("A mentés nem adott vissza rendelésazonosítót. Frissítsd az oldalt, és ellenőrizd a rendeléseket.");return}
       close();await load();
     }finally{
       if($("save"))$("save").disabled=false;
