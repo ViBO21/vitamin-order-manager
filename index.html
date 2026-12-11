@@ -1106,12 +1106,14 @@ function setupCustomTimePicker(inputId){
 }
 
 function fitTextarea(textarea){if(!textarea)return;textarea.style.height="auto";textarea.style.height=Math.max(textarea.scrollHeight,90)+"px"}
-function fitTextareas(root=document){root.querySelectorAll("textarea").forEach(fitTextarea)}
+function fitTextareas(root=document){if(root.matches?.("textarea"))fitTextarea(root);root.querySelectorAll?.("textarea").forEach(fitTextarea)}
 document.addEventListener("input",event=>{if(event.target.matches("textarea"))fitTextarea(event.target)});
 window.addEventListener("resize",()=>fitTextareas());
+new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)fitTextareas(node)}))).observe(document.documentElement,{childList:true,subtree:true});
+fitTextareas(document);
 
 function modal(title,html,save){
-  $("mt").textContent=title;$("mb").innerHTML=html;fitTextareas($("mb"));$("mb").scrollTop=0;$("modal").classList.remove("hidden");refreshBackButton();
+  $("mt").textContent=title;$("mb").innerHTML=html;fitTextareas($("mb"));requestAnimationFrame(()=>fitTextareas($("mb")));$("mb").scrollTop=0;$("modal").classList.remove("hidden");refreshBackButton();
   enhanceModalSelects();
   $("save")?.remove();
   let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").parentElement.appendChild(b);
