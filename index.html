@@ -1486,7 +1486,8 @@ function render(){
   (d.orderItems||[]).forEach(item=>{const rows=orderItemsByOrder.get(item.order_id)||[];rows.push(item);orderItemsByOrder.set(item.order_id,rows)});
   const resolveProfitLine=(item,orderId)=>{const product=(item.product_id?d.products.find(p=>p.id===item.product_id):null)||d.products.find(p=>String(p.name||"").trim().toLocaleLowerCase("hu-HU")===String(item.product_name||"").trim().toLocaleLowerCase("hu-HU"));const settlementType=item.settlement_type||product?.settlement_type||"purchase";const costPrice=item.cost_unit_price!==null&&item.cost_unit_price!==undefined?item.cost_unit_price:product?.cost_price;return {...item,order_id:orderId,settlement_type:settlementType,cost_unit_price:settlementType==="commission"?null:costPrice}};
   const profitRowsByOrder=new Map();
-  validOrders.forEach(order=>{
+  const profitOrders=validOrders.filter(order=>order.status==="Teljesítve");
+  profitOrders.forEach(order=>{
     let rows=orderItemsByOrder.get(order.id)||[];
     if(!rows.length){
       const rawNotes=String(order.notes||"").replace(/\\n/g,"\n");
@@ -1536,7 +1537,7 @@ function render(){
     ["Beszerzési költség",money(totalCost)],
     ["Jutalék",money(totalCommission)],
     ["Profitban figyelembe vett rendelések",knownOrderCount+" db"],
-    ["Hiányzó beszerzési árú / régi rendelések",Math.max(0,validOrders.length-knownOrderCount)+" db"],
+    ["Hiányzó beszerzési árú / régi rendelések",Math.max(0,profitOrders.length-knownOrderCount)+" db"],
     ["Árrésszint",knownRevenue>0?(grossMargin/knownRevenue*100).toLocaleString("hu-HU",{maximumFractionDigits:1})+"%":"—"]
   ].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const profitByProduct=new Map();
