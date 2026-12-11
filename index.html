@@ -2043,7 +2043,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         };
       }
       const orderPayload={
-        customer_id:customerId!=="__new__"?customerId:null,order_date:$("date").value,total,status:"Megrendelve",
+        customer_id:customerId!=="__new__"?customerId:null,order_date:$("date").value,total,status:"Új",
         notes:details,completed_at:null
       };
       const itemPayload=lines.map(line=>({
