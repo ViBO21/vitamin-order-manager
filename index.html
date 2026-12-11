@@ -714,6 +714,16 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 #clist .item > .row > button.customer-reorders-button{order:0;flex:0 1 auto;width:auto;max-width:100%;min-width:0;justify-self:start;white-space:nowrap!important;line-height:1.2;text-align:center;padding:9px 10px!important;font-size:12px!important;border-radius:8px!important;background:#3b3420!important;border:1px solid #8b7135!important;color:#f5df9e!important}
 #clist .item > .row > button.customer-reorders-button:hover{background:#514326!important;border-color:#c09b4d!important;color:#fff0c2!important}
 @media(max-width:900px){#clist .item>.row:has(.customer-reorders-button){flex-wrap:wrap}#clist .item>.row .customer-reorders-button{white-space:normal!important;min-height:0}}
+
+/* Havi profitcél – realizált és rendelésállományból várható eredmény. */
+.dashboard-goal-panel{margin:4px 0 20px;padding:20px 22px;border:1px solid var(--b);border-radius:16px;background:linear-gradient(135deg,rgba(49,91,66,.22),rgba(22,35,28,.2))}
+.goal-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}.goal-panel-head h3{margin:5px 0 2px;font-size:26px}.goal-panel-head p{margin:0;color:var(--muted);font-size:12px}
+.goal-status{display:inline-flex;align-items:center;padding:8px 11px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.3;text-align:center}.goal-status.on-track{background:rgba(58,157,99,.16);color:#85d9a1;border:1px solid rgba(93,190,126,.3)}.goal-status.watch{background:rgba(218,164,65,.14);color:#edc36f;border:1px solid rgba(218,164,65,.3)}.goal-status.danger{background:rgba(190,76,76,.16);color:#f08c8c;border:1px solid rgba(190,76,76,.3)}
+.goal-progress-track{height:17px;border-radius:99px;background:rgba(150,165,154,.15);overflow:hidden}.goal-progress-expected{height:100%;min-width:0;border-radius:99px;background:linear-gradient(90deg,#c59b4b,#e2bd70);overflow:hidden}.goal-progress-realized{height:100%;border-radius:99px;background:#4fbd7a;box-shadow:0 0 12px rgba(79,189,122,.24)}
+.goal-legend{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0 18px;color:var(--muted);font-size:11px}.goal-legend span{display:inline-flex;align-items:center;gap:7px}.goal-dot{width:9px;height:9px;border-radius:50%;display:inline-block}.goal-dot.realized{background:#4fbd7a}.goal-dot.expected{background:#d6ad61}
+.goal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.goal-metrics>div{min-width:0;padding:13px 14px;border:1px solid rgba(145,164,149,.14);border-radius:12px;background:rgba(8,16,11,.2)}.goal-metrics span,.goal-metrics small{display:block;color:var(--muted);font-size:11px}.goal-metrics strong{display:block;margin:6px 0 3px;font-size:clamp(16px,2vw,21px);overflow-wrap:anywhere}.goal-guidance{margin:15px 0 0;color:var(--muted);font-size:12px;line-height:1.55}
+.stats-panel-goal{grid-column:1/-1}.stats-panel-goal #statsProfitGoal{padding-top:2px}.stats-panel-goal .goal-panel-head h3{font-size:25px}
+@media(max-width:650px){.dashboard-goal-panel{padding:16px}.goal-panel-head{display:block}.goal-status{margin-top:12px}.goal-metrics{grid-template-columns:1fr}.goal-metrics>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}.goal-metrics strong{grid-column:2;grid-row:1/3;text-align:right}.goal-metrics small{grid-column:1}.goal-legend{gap:9px;flex-direction:column}.stats-panel-goal .goal-panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -765,7 +775,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     <div class="stat dashboard-stat dashboard-stat-products" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
     <div class="dashboard-grid">
-      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head dashboard-performance-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Üzleti statisztikák</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div class="dashboard-profit-chart dashboard-totalprofit-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">FŐ MUTATÓ</span><h3>Havi profit</h3></div></div><div id="dashboardMonthlyTotalProfit"></div></div><div class="dashboard-profit-chart dashboard-revenue-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">FORGALOM</span><h3>Havi forgalom</h3></div></div><div id="dashboardMonthlyStats"></div></div><div class="dashboard-profit-chart dashboard-commission-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">JUTALÉK</span><h3>Havi jutalék</h3></div></div><div id="dashboardMonthlyCommission"></div></div><div class="dashboard-profit-chart dashboard-margin-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">EREDMÉNY</span><h3>Havi árrés</h3></div></div><div id="dashboardMonthlyProfit"></div></div></div>
+      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head dashboard-performance-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Üzleti statisztikák</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardProfitGoal" class="dashboard-goal-panel"></div><div class="dashboard-profit-chart dashboard-totalprofit-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">FŐ MUTATÓ</span><h3>Havi profit</h3></div></div><div id="dashboardMonthlyTotalProfit"></div></div><div class="dashboard-profit-chart dashboard-revenue-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">FORGALOM</span><h3>Havi forgalom</h3></div></div><div id="dashboardMonthlyStats"></div></div><div class="dashboard-profit-chart dashboard-commission-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">JUTALÉK</span><h3>Havi jutalék</h3></div></div><div id="dashboardMonthlyCommission"></div></div><div class="dashboard-profit-chart dashboard-margin-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">EREDMÉNY</span><h3>Havi árrés</h3></div></div><div id="dashboardMonthlyProfit"></div></div></div>
       <div class="dashboard-columns">
         <div class="dashboard-stack">
           <div class="dashboard-panel dashboard-order-status-panel dashboard-panel-orders"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
@@ -817,7 +827,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     </div>
   </section>
   <section id="stats" class="hidden">
-    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-grid"><div class="stats-panel stats-panel-chart stats-chart-profit"><h3>Havi profit – utolsó 6 hónap</h3><div id="monthlyTotalProfitStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-revenue"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-commission"><h3>Havi jutalék</h3><div id="monthlyCommissionStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-margin"><h3>Havi árrés alakulása</h3><div id="monthlyProfitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
+    <div class="card"><div class="head"><h2>Statisztikák</h2><span class="muted" style="font-size:12px">Rendelési adatok alapján</span></div><div class="stats-panel stats-panel-goal"><h3>Havi profitcél</h3><div id="statsProfitGoal"></div></div><div class="stats-grid"><div class="stats-panel stats-panel-chart stats-chart-profit"><h3>Havi profit – utolsó 6 hónap</h3><div id="monthlyTotalProfitStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-revenue"><h3>Havi forgalom – utolsó 6 hónap</h3><div id="monthlyStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-commission"><h3>Havi jutalék</h3><div id="monthlyCommissionStats" class="stats-list"></div></div><div class="stats-panel stats-panel-chart stats-chart-margin"><h3>Havi árrés alakulása</h3><div id="monthlyProfitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legnépszerűbb termékek</h3><div id="productStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legtöbbet vásárló ügyfelek</h3><div id="customerStats" class="stats-list"></div></div><div class="stats-panel"><h3>Összesített forgalom</h3><div id="summaryStats" class="stats-list"></div></div><div class="stats-panel"><h3>Profit és beszerzési költség</h3><div id="profitStats" class="stats-list"></div></div><div class="stats-panel"><h3>Legjövedelmezőbb termékek</h3><div id="profitProductStats" class="stats-list"></div></div></div></div>
   </section>
   <div class="foot">Az adatok a saját Supabase projektedben tárolódnak.</div>
 </div>
@@ -1500,7 +1510,8 @@ function render(){
   const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
   const completedProfitOrderIds=new Set(profitOrders.filter(order=>normalizeOrderStatus(order.status)==="Teljesítve"&&completeProfitOrderIds.has(order.id)).map(order=>order.id));
   const realizedProfitRows=profitRows.filter(item=>completedProfitOrderIds.has(item.order_id));
-  const monthlyProfit=monthKeys.map(month=>{const monthOrders=profitOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type!=="commission").reduce((sum,item)=>sum+(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0),0);return {...month,profit,orders:monthOrders.length}});
+  const profitMonthKey=order=>(normalizeOrderStatus(order.status)==="Teljesítve"?(order.completed_at||order.order_date||""):(order.order_date||"")).slice(0,7);
+  const monthlyProfit=monthKeys.map(month=>{const monthOrders=profitOrders.filter(order=>profitMonthKey(order)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type!=="commission").reduce((sum,item)=>sum+(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0),0);return {...month,profit,orders:monthOrders.length}});
   const maxMonthlyProfit=Math.max(1,...monthlyProfit.map(item=>Math.max(0,item.profit)));
   const profitChartW=720,profitChartH=250,profitLeft=112,profitRight=24,profitTop=24,profitPlotW=profitChartW-profitLeft-profitRight,profitPlotH=160,profitBaseY=profitTop+profitPlotH,profitBarW=Math.min(54,profitPlotW/monthlyProfit.length*.48);
   const profitAxis=[0,.25,.5,.75,1].map(r=>{const y=profitBaseY-r*profitPlotH;return `<path d="M${profitLeft} ${y} H${profitChartW-profitRight}" fill="none" stroke="#b8c8bb" stroke-width="1" opacity=".18" vector-effect="non-scaling-stroke"/><text x="${profitLeft-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonthlyProfit*r/1000).toLocaleString("hu-HU")} ezer Ft</text>`}).join("");
@@ -1509,7 +1520,7 @@ function render(){
   $("monthlyProfitStats").innerHTML=monthlyProfitChartHtml;
   $("dashboardMonthlyProfit").innerHTML=monthlyProfitChartHtml;
   const monthlyCommission=monthKeys.map(month=>{
-    const monthOrders=profitOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));
+    const monthOrders=profitOrders.filter(order=>profitMonthKey(order)===month.key&&completeProfitOrderIds.has(order.id));
     const commission=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type==="commission")
       .reduce((sum,item)=>sum+commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0),0);
     return {...month,commission,orders:monthOrders.length};
@@ -1563,6 +1574,32 @@ function render(){
   const currentMonthRevenueOrders=validOrders.filter(order=>(order.order_date||"").slice(0,7)===currentMonthKey).length;
   const currentMonthProfit=monthlyTotalProfit.find(item=>item.key===currentMonthKey)?.totalProfit||0;
   const currentMonthProfitOrders=monthlyTotalProfit.find(item=>item.key===currentMonthKey)?.orders||0;
+  const MONTHLY_PROFIT_TARGET=300000;
+  const currentDate=new Date();
+  const currentDay=currentDate.getDate();
+  const daysInMonth=new Date(currentDate.getFullYear(),currentDate.getMonth()+1,0).getDate();
+  const daysRemaining=Math.max(0,daysInMonth-currentDay);
+  const currentMonthRealizedProfit=realizedProfitRows.filter(item=>{
+    const order=profitOrders.find(entry=>entry.id===item.order_id);
+    return order&&(order.completed_at||order.order_date||"").slice(0,7)===currentMonthKey;
+  }).reduce((sum,item)=>sum+(item.settlement_type==="commission"
+    ?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0)
+    :(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0)),0);
+  const targetGap=Math.max(0,MONTHLY_PROFIT_TARGET-currentMonthProfit);
+  const targetProgress=Math.min(100,currentMonthProfit/MONTHLY_PROFIT_TARGET*100);
+  const realizedProgress=Math.min(100,currentMonthRealizedProfit/MONTHLY_PROFIT_TARGET*100);
+  const paceTarget=MONTHLY_PROFIT_TARGET*currentDay/daysInMonth;
+  const paceRatio=paceTarget>0?currentMonthProfit/paceTarget:1;
+  const paceState=paceRatio>=1?"on-track":paceRatio>=.75?"watch":"danger";
+  const paceLabel=paceState==="on-track"?"Időarányos ütemben vagyunk":paceState==="watch"?"Kisebb lemaradás – figyelni kell":"Jelentős lemaradás – beavatkozás szükséges";
+  const dailyNeed=daysRemaining>0?targetGap/daysRemaining:targetGap;
+  const goalHtml=`<div class="goal-panel-head"><div><span class="panel-kicker">HAVI CÉL</span><h3>${money(MONTHLY_PROFIT_TARGET)}</h3><p>${currentDay}. nap / ${daysInMonth} nap</p></div><span class="goal-status ${paceState}">${paceLabel}</span></div>
+    <div class="goal-progress-track" role="img" aria-label="Várható profit ${Math.round(targetProgress)} százalék, realizált profit ${Math.round(realizedProgress)} százalék a havi célból"><div class="goal-progress-expected" style="width:${targetProgress}%"><div class="goal-progress-realized" style="width:${targetProgress>0?Math.min(100,realizedProgress/targetProgress*100):0}%"></div></div></div>
+    <div class="goal-legend"><span><i class="goal-dot realized"></i>Realizált profit</span><span><i class="goal-dot expected"></i>Nem teljesített rendelések várható profitja</span></div>
+    <div class="goal-metrics"><div><span>Várható havi profit</span><strong>${money(currentMonthProfit)}</strong><small>${targetProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Ebből realizált</span><strong>${money(currentMonthRealizedProfit)}</strong><small>${realizedProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Még szükséges</span><strong>${money(targetGap)}</strong><small>${daysRemaining>0?money(dailyNeed)+"/nap a hónap végéig":"A hónap véget ért"}</small></div></div>
+    <p class="goal-guidance">${paceState==="on-track"?"A jelenlegi rendelésállomány meghaladja az időarányos profitcélt. Ettől még a teljes 300 000 Ft-os célhoz további profitot kell termelni.":paceState==="watch"?"A jelenlegi rendelésállomány kissé elmarad az időarányos céltól. Érdemes aktívan új rendeléseket és lezárásokat ösztönözni.":"A jelenlegi rendelésállomány jelentősen elmarad az időarányos céltól. Erőteljes értékesítési beavatkozás indokolt."}</p>`;
+  $("dashboardProfitGoal").innerHTML=goalHtml;
+  $("statsProfitGoal").innerHTML=goalHtml;
   $("dashRevenue").textContent=money(currentMonthRevenue);$("dashRevenueMeta").textContent=currentMonthRevenueOrders+" rendelés ebben a hónapban";
   $("dashProfit").textContent=money(currentMonthProfit);$("dashProfitMeta").textContent="Árrés + jutalék · "+currentMonthProfitOrders+" elszámolt rendelés";
   $("dashReminderCount").textContent=customItems.length;
