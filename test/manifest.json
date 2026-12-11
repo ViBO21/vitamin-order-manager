@@ -1,0 +1,17 @@
+{
+  "name": "Vitamin Order Manager – TESZT",
+  "short_name": "VOM Teszt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1410",
+  "theme_color": "#101812",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
