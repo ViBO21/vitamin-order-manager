@@ -1366,7 +1366,7 @@ async function editOrder(x){
         if(!(durationDays>0))durationDays=Number(d.products.find(p=>p.id===productId)?.duration_days||0);
         const selectedProduct=d.products.find(p=>p.id===productId);
         const settlementType=productId==="__new__"?row.querySelector(".edit-new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
-        const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
+        const costPrice=settlementType==="commission"?null:productId==="__new__"?(row.querySelector(".edit-new-product-cost-price").value===""?null:Number(row.querySelector(".edit-new-product-cost-price").value)):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
         desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays,newProductPayload});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
@@ -1979,7 +1979,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         const productDuration=productId==="__new__"?Number(row.querySelector(".new-product-duration").value||0):productId==="__legacy__"?Number(row.dataset.legacyDuration||0):Number(d.products.find(x=>x.id===productId)?.duration_days||0);
         const selectedProduct=d.products.find(x=>x.id===productId);
         const settlementType=productId==="__new__"?row.querySelector(".new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
-        const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
+        const costPrice=settlementType==="commission"?null:productId==="__new__"?(row.querySelector(".new-product-cost-price").value===""?null:Number(row.querySelector(".new-product-cost-price").value)):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
         lines.push({productId,name:productName,quantity,price,costPrice,settlementType,lineTotal:price*quantity,durationDays:productDuration,newProductPayload});
       }
       if(!lines.length){alert("Adj hozzá legalább egy terméket.");return}
