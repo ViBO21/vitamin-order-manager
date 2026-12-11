@@ -55,6 +55,9 @@ create table if not exists public.vom_orders (
 
 alter table public.vom_orders add column if not exists completed_at date;
 
+create index if not exists vom_orders_completed_at_idx
+  on public.vom_orders(completed_at);
+
 -- Order items (store price/cost/settlement snapshots per order line)
 create table if not exists public.vom_order_items (
   id uuid primary key default gen_random_uuid(),
