@@ -31,3 +31,5 @@ A projekt Web Push támogatást tartalmaz:
 - `supabase/push-notifications-setup.sql` – push-előfizetési tábla, RLS és ütemezés
 
 A push értesítések működéséhez telepíteni kell a két Edge Functiont, be kell állítani a szükséges VAPID- és cron titkokat a Supabase Edge Function Secrets felületén, A `supabase/push-notifications-setup.sql` futtatása előtt cseréld le benne a Supabase Project URL és a PUSH_CRON_SECRET helykitöltőit a saját projekted adataira. A script percenkénti cron feladatot hoz létre, ezért csak az adott projekt első push-beállításakor futtasd, ne rutinfrissítésként. A telepítéshez a GitHub Actions `Deploy Supabase Edge Functions` kézi workflow-ja használható a `SUPABASE_ACCESS_TOKEN` és `SUPABASE_PROJECT_ID` repository secret beállítása után.
+
+<!-- Playwright authenticated test trigger: 2026-12-12 -->
