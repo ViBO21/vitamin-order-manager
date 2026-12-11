@@ -288,7 +288,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .dashboard-hero p{margin:0;color:var(--m);font-size:13px}
 .hero-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}.hero-revenue{min-width:0;padding:15px 18px;border:1px solid rgba(126,215,155,.22);border-radius:15px;background:rgba(7,18,11,.3)}.hero-revenue-monthly{border-color:rgba(85,201,138,.5);background:linear-gradient(145deg,rgba(39,112,75,.22),rgba(7,18,11,.34))}.hero-revenue-monthly strong{color:#8BE0AD}.hero-profit{border-color:rgba(167,139,250,.55);background:linear-gradient(145deg,rgba(105,75,160,.2),rgba(7,18,11,.34))}.hero-profit strong{color:#D9CCFF}.hero-profit span{color:#c1b2e8}.total-profit-bar{fill:#A78BFA;opacity:.94}@media(max-width:700px){.dashboard-hero{align-items:stretch;flex-direction:column}.hero-metrics{width:100%}.hero-revenue strong{font-size:clamp(17px,4.6vw,26px);overflow-wrap:anywhere;padding-top:3px}}
 .hero-revenue span,.hero-revenue small{display:block;color:#a8c0ae;font-size:12px}
-.hero-revenue strong{display:block;font-size:26px;margin:5px 0;color:#e5ffeb;font-variant-numeric:tabular-nums}
+.hero-revenue strong{display:block;font-size:26px;margin:5px 0;color:#e5ffeb;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.7px}@media(max-width:700px){.hero-revenue strong{font-size:clamp(15px,3.8vw,22px);letter-spacing:-.8px}}
 .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .quick-tile{display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;min-width:0;min-height:76px;padding:13px;background:linear-gradient(145deg,#1b2b20,#142019);border:1px solid #344b39;border-radius:15px;transition:transform .16s,border-color .16s,background .16s}
 .quick-tile:hover{transform:translateY(-2px);border-color:#5b9d6d;background:#203829}
@@ -385,7 +385,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-panel{background:#111a14;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.stats-panel-chart{grid-column:1/-1}.stats-panel h3{margin:0 0 12px;font-size:15px}.stats-list{display:grid;gap:11px}
 .revenue-chart{width:100%;min-width:0}
 .revenue-chart svg{display:block;width:100%;height:auto;overflow:hidden}.revenue-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding-top:12px;margin-top:4px;border-top:1px solid rgba(160,190,170,.12)}.revenue-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;min-width:0}.revenue-values span{color:var(--m);white-space:nowrap}.revenue-values strong{white-space:nowrap;font-variant-numeric:tabular-nums}@media(max-width:600px){.revenue-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.revenue-bar{fill:#55C98A;opacity:.92}.profit-bar{fill:#5799D8;opacity:.92}.commission-bar{fill:#D6AD55;opacity:.92}.dashboard-profit-chart{margin-top:22px;padding-top:18px;border-top:1px solid rgba(160,190,170,.14)}\n.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
+.revenue-bar{fill:#55C98A;opacity:.92}.profit-bar{fill:#5799D8;opacity:.92}.commission-bar{fill:#D6AD55;opacity:.92}.dashboard-profit-chart{margin-top:18px;padding:16px 13px 12px;border:1px solid rgba(160,190,170,.2);border-radius:14px;background:linear-gradient(145deg,rgba(18,31,23,.82),rgba(13,24,17,.7))}.dashboard-commission-chart{border-color:rgba(214,173,85,.42);background:linear-gradient(145deg,rgba(111,82,30,.19),rgba(13,24,17,.82))}.dashboard-margin-chart{border-color:rgba(87,153,216,.42);background:linear-gradient(145deg,rgba(42,83,125,.2),rgba(13,24,17,.82))}\n.revenue-grid{stroke:rgba(160,190,170,.15);stroke-width:1;stroke-dasharray:4 5}
 .revenue-axis{fill:#8fa497;font-size:11px}
 .revenue-month{fill:#a8b8ad;font-size:11px}
 .revenue-area{fill:url(#revenueArea)}
@@ -438,7 +438,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
   background:linear-gradient(155deg,#19271e,#131d17);
   box-shadow:0 6px 20px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
 }
-.dashboard-panel-performance{--dashboard-accent:#4ca9c8}
+.dashboard-panel-performance{--dashboard-accent:#55C98A;background:linear-gradient(155deg,rgba(35,91,58,.58),rgba(20,43,29,.96) 58%,rgba(17,29,21,.98));box-shadow:0 8px 24px rgba(34,150,87,.13),inset 0 1px 0 rgba(150,255,190,.08)}
 .dashboard-panel-orders{--dashboard-accent:#42b983}
 .dashboard-panel-reorders{--dashboard-accent:#438bd6}
 .dashboard-panel-recent{--dashboard-accent:#82958a}
@@ -762,7 +762,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     <div class="stat dashboard-stat dashboard-stat-products" role="button" tabindex="0" data-go="products" aria-label="Termékek megnyitása"><span class="muted">Termékek</span><strong id="sp">0</strong></div>
   </div>
     <div class="dashboard-grid">
-      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div><div class="dashboard-profit-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">JUTALÉK</span><h3>Havi jutalék</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyCommission"></div></div><div class="dashboard-profit-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">EREDMÉNY</span><h3>Havi árrés</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyProfit"></div></div></div>
+      <div class="dashboard-panel dashboard-wide dashboard-panel-performance"><div class="dashboard-panel-head"><div><span class="panel-kicker">TELJESÍTMÉNY</span><h3>Havi forgalom</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyStats"></div><div class="dashboard-profit-chart dashboard-commission-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">JUTALÉK</span><h3>Havi jutalék</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyCommission"></div></div><div class="dashboard-profit-chart dashboard-margin-chart"><div class="dashboard-panel-head"><div><span class="panel-kicker">EREDMÉNY</span><h3>Havi árrés</h3></div><button data-go="stats">Részletes statisztika ↗</button></div><div id="dashboardMonthlyProfit"></div></div></div>
       <div class="dashboard-columns">
         <div class="dashboard-stack">
           <div class="dashboard-panel dashboard-order-status-panel dashboard-panel-orders"><div class="dashboard-panel-head"><div><span class="panel-kicker">RENDELÉSEK</span><h3>Rendelések állapota</h3></div><button data-go="orders">Összes rendelés ↗</button></div><div id="dashboardOrderStatus"></div></div>
@@ -839,7 +839,7 @@ const navigationHistory=[];
 const forwardHistory=[];
 const tabScrollPositions=new Map();
 let activeTab=null;
-function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const visible=navigationHistory.length>0||!$("modal").classList.contains("hidden");bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
+function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const modalOpen=!$("modal").classList.contains("hidden");const visible=modalOpen||(activeTab!=="dashboard"&&navigationHistory.length>0);bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
 function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;forwardHistory.push({tab:activeTab,scrollY:window.scrollY});tab(previous.tab,{fromHistory:true,restoreScroll:previous.scrollY});}
 function navigateForward(){if(!$("modal").classList.contains("hidden"))return;const next=forwardHistory.pop();if(!next)return;navigationHistory.push({tab:activeTab,scrollY:window.scrollY});tab(next.tab,{fromHistory:true,restoreScroll:next.scrollY});}
 function tab(t,options={}){
