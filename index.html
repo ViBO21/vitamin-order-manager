@@ -1458,7 +1458,7 @@ function render(){
   for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);monthKeys.push({key:date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0"),label:date.toLocaleDateString("hu-HU",{year:"numeric",month:"short"})});}
   const monthly=monthKeys.map(m=>({...m,total:validOrders.filter(o=>(o.order_date||"").slice(0,7)===m.key).reduce((sum,o)=>sum+Number(o.total||0),0)}));
   const maxMonth=Math.max(1,...monthly.map(x=>x.total));
-  const chartW=720,chartH=250,left=112,right=76,top=24,plotW=chartW-left-right,plotH=165,baseY=top+plotH;
+  const chartW=720,chartH=250,left=112,right=24,top=24,plotW=chartW-left-right,plotH=160,baseY=top+plotH;
   const revenueBarW=Math.min(54,plotW/monthly.length*.48);
   const axisLabels=[0,.5,1].map(r=>{const y=baseY-r*plotH;const label=Math.round(maxMonth*r);return `<line x1="${left}" y1="${y}" x2="${chartW-right}" y2="${y}" class="revenue-grid"/><text x="${left-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${label===0?"0":Math.round(label/1000).toLocaleString("hu-HU")+" ezer Ft"}</text>`;}).join("");
   const revenueBars=monthly.map((item,index)=>{const x=left+(plotW/monthly.length)*(index+.5)-revenueBarW/2;const h=item.total/maxMonth*plotH;const y=baseY-h;return `<rect x="${x}" y="${y}" width="${revenueBarW}" height="${h}" rx="6" class="revenue-bar"><title>${item.label}: ${money(item.total)}</title></rect><text x="${x+revenueBarW/2}" y="${chartH-18}" text-anchor="middle" class="revenue-month">${item.label.replace(/\\.$/,"")}</text>`;}).join("");
