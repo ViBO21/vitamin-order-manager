@@ -1344,6 +1344,7 @@ async function editOrder(x){
         let name="",durationDays=0;
         let price=Number(row.querySelector(".edit-order-product-price").value||0);
         const quantity=Math.max(1,Number(row.querySelector(".edit-order-product-qty").value||1));
+        let newProductPayload=null;
         if(productId==="__new__"){
           name=row.querySelector(".edit-new-product-name").value.trim();
           if(!name)return alert("Az új termék neve kötelező.");
@@ -1351,9 +1352,9 @@ async function editOrder(x){
           price=rawPrice===""?0:Number(rawPrice);
           const rawDuration=row.querySelector(".edit-new-product-duration").value;
           const rawCost=row.querySelector(".edit-new-product-cost-price").value;
-          const {data,error}=await sb.from("vom_products").insert({name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:row.querySelector(".edit-new-product-settlement").value,duration_days:rawDuration?Number(rawDuration):null}).select("id,name,price,cost_price,settlement_type,duration_days").single();
-          if(error)return alert("Az új termék létrehozása nem sikerült: "+error.message);
-          productId=data.id;name=data.name;durationDays=Number(data.duration_days||0);d.products.push(data);
+          const settlement=row.querySelector(".edit-new-product-settlement").value;
+          durationDays=rawDuration?Number(rawDuration):0;
+          newProductPayload={name,sku:row.querySelector(".edit-new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:settlement,duration_days:rawDuration?Number(rawDuration):null};
         }else if(productId==="__legacy__"){
           name=row.dataset.legacyName||"";durationDays=Number(row.dataset.legacyDuration||0);
           if(!name)return alert("A korábbi termék neve nem olvasható.");
@@ -1366,7 +1367,7 @@ async function editOrder(x){
         const selectedProduct=d.products.find(p=>p.id===productId);
         const settlementType=productId==="__new__"?row.querySelector(".edit-new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
         const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".edit-new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
-        desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays});
+        desired.push({productId,name,quantity,price,costPrice,settlementType,durationDays,newProductPayload});
       }
       if(!desired.length)return alert("Adj hozzá legalább egy terméket.");
       const reminderEnabled=$("editReminderEnabled").checked;
@@ -1411,7 +1412,8 @@ async function editOrder(x){
         notes,completed_at:completedAt
       };
       const itemPayload=desired.map(line=>({
-        product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,
+        product_id:line.productId&&line.productId!=="__legacy__"&&line.productId!=="__new__"?line.productId:null,
+        new_product:line.newProductPayload||null,
         product_name:line.name,quantity:line.quantity,unit_price:line.price,
         cost_unit_price:line.costPrice,settlement_type:line.settlementType
       }));
