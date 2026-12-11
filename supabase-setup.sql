@@ -86,7 +86,7 @@ create table if not exists public.vom_reminders (
   push_sent_at timestamptz,
   reminder_type text not null default 'custom'
     check (reminder_type in ('reorder','custom')),
-  order_id uuid references public.vom_orders(id) on delete set null,
+  order_id uuid references public.vom_orders(id) on delete cascade,
   quantity integer,
   duration_days integer,
   reorder_status text not null default 'pending'
@@ -100,7 +100,7 @@ create table if not exists public.vom_reminders (
 alter table public.vom_reminders add column if not exists due_time time;
 alter table public.vom_reminders add column if not exists push_sent_at timestamptz;
 alter table public.vom_reminders add column if not exists reminder_type text not null default 'custom';
-alter table public.vom_reminders add column if not exists order_id uuid references public.vom_orders(id) on delete set null;
+alter table public.vom_reminders add column if not exists order_id uuid references public.vom_orders(id) on delete cascade;
 alter table public.vom_reminders add column if not exists quantity integer;
 alter table public.vom_reminders add column if not exists duration_days integer;
 alter table public.vom_reminders add column if not exists reorder_status text not null default 'pending';
@@ -145,6 +145,10 @@ begin
       check (duration_days is null or duration_days > 0);
   end if;
 end $$;
+
+create index if not exists vom_reminders_order_id_idx
+  on public.vom_reminders(order_id)
+  where order_id is not null;
 
 create index if not exists vom_reminders_followup_order_id_idx
   on public.vom_reminders(followup_order_id);
