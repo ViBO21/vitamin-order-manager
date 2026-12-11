@@ -1,5 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
+const testEmail = process.env.TEST_EMAIL;
+const testPassword = process.env.TEST_PASSWORD;
+
 test('test environment is clearly marked and login screen loads', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle(/Vitamin Order Manager.*TESZT/);
@@ -25,6 +28,48 @@ test('manifest and service worker assets are available', async ({ page, request 
 test('test app points only to the isolated Supabase project', async ({ page }) => {
   await page.goto('./');
   const config = await page.locator('script').allTextContents();
-  expect(config.join('\n')).toContain('ocfktmzyriqbgckhnnji.supabase.co');
-  expect(config.join('\n')).not.toContain('sygxbenfjjpwubilncat.supabase.co');
+  expect(config.join('\\n')).toContain('ocfktmzyriqbgckhnnji.supabase.co');
+  expect(config.join('\\n')).not.toContain('sygxbenfjjpwubilncat.supabase.co');
+});
+
+test('test user can sign in and create a complete order bundle', async ({ page }) => {
+  test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
+
+  const unexpectedAlerts = [];
+  page.on('dialog', async dialog => {
+    if (dialog.type() === 'confirm') {
+      await dialog.accept();
+    } else {
+      unexpectedAlerts.push(dialog.message());
+      await dialog.accept();
+    }
+  });
+
+  await page.goto('./');
+  await page.locator('#email').fill(testEmail);
+  await page.locator('#password').fill(testPassword);
+  await page.locator('#login').click();
+
+  await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#auth')).toBeHidden();
+
+  await page.locator('[data-tab="orders"]').click();
+  await page.locator('#addo').click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.locator('#orderCustomer').selectOption('__new__');
+  await page.locator('#newCustomerName').fill('PW TEST Ügyfél ' + Date.now());
+
+  const productSelect = page.locator('.order-product-select').first();
+  await productSelect.selectOption('__new__');
+  const productName = 'PW TEST Termék ' + Date.now();
+  await page.locator('.new-product-name').first().fill(productName);
+  await page.locator('.new-product-new-price').first().fill('12700');
+  await page.locator('.new-product-settlement').first().selectOption('commission');
+  await page.locator('.new-product-duration').first().fill('30');
+  await expect(page.locator('#total')).toHaveValue('12700');
+
+  await page.locator('#save').click();
+  await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('#olist')).toContainText(productName, { timeout: 20000 });
+  expect(unexpectedAlerts).toEqual([]);
 });
