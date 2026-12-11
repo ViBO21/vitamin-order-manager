@@ -1105,7 +1105,7 @@ function setupCustomTimePicker(inputId){
 }
 
 function modal(title,html,save){
-  $("mt").textContent=title;$("mb").innerHTML=html;$("modal").classList.remove("hidden");refreshBackButton();
+  $("mt").textContent=title;$("mb").innerHTML=html;$("mb").scrollTop=0;$("modal").classList.remove("hidden");refreshBackButton();
   enhanceModalSelects();
   $("save")?.remove();
   let b=document.createElement("button");b.id="save";b.className="primary";b.textContent="Mentés";b.style.marginTop="12px";b.onclick=save;$("mb").parentElement.appendChild(b);
