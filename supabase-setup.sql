@@ -1,4 +1,4 @@
--- Vitamin Order Manager - safe, repeatable database setup
+-- Vitamin Order Manager - initial database setup for a NEW Supabase project
 -- IMPORTANT:
 -- 1) This script creates/extends only vom_* tables. It does not modify the legacy tables.
 -- 2) RLS is enabled on every app table. No anon/public access is granted.
@@ -6,7 +6,7 @@
 --    intended owner's auth.users.id BEFORE running this script.
 -- 4) On an EXISTING project, existing "Owner only ..." policies are preserved.
 --    The old unsafe "Team manage ..." policies are removed if present.
--- 5) Do not run this file as a routine migration on production; use versioned migrations.
+-- 5) This is an initial setup script, not a production migration. Use versioned migrations for later changes.
 
 create extension if not exists pgcrypto;
 
