@@ -1,6 +1,7 @@
 -- Run in Supabase SQL Editor AFTER deploying both Edge Functions; rerun to update the schedule.
 -- The sender checks every minute and delivers each reminder at its Budapest due_time.
--- Replace the placeholder with the same PUSH_CRON_SECRET saved in Edge Function Secrets.
+-- BEFORE RUNNING: replace both placeholders below with this project's Supabase URL and the exact PUSH_CRON_SECRET saved in Edge Function Secrets.
+-- Never run this setup script against production just to refresh code; it recreates the cron schedule.
 create table if not exists public.vom_push_subscriptions(
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -21,7 +22,7 @@ create extension if not exists pg_net;
 create extension if not exists supabase_vault with schema vault;
 do $vault$ begin
   if not exists (select 1 from vault.secrets where name='vom_project_url') then
-    perform vault.create_secret('https://sygxbenfjjpwubilncat.supabase.co','vom_project_url');
+    perform vault.create_secret('REPLACE_WITH_YOUR_SUPABASE_PROJECT_URL','vom_project_url');
   end if;
   if not exists (select 1 from vault.secrets where name='vom_push_cron_secret') then
     perform vault.create_secret('REPLACE_WITH_THE_SAME_PUSH_CRON_SECRET','vom_push_cron_secret');
