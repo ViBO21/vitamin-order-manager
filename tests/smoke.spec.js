@@ -75,7 +75,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeVisible();
   await page.locator('#orderCustomer').selectOption('__new__');
   await mark('new customer selected');
-  await page.locator('#newCustomerName').fill('PW TEST Ügyfél ' + Date.now());
+  const customerName = 'PW TEST Ügyfél ' + Date.now();
+  await page.locator('#newCustomerName').fill(customerName);
 
   const productSelect = page.locator('.order-product-select').first();
   await productSelect.selectOption('__new__');
@@ -91,7 +92,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('#save').click();
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('modal closed after save');
-  await expect(page.locator('#olist')).toContainText(productName, { timeout: 20000 });
+  await expect(page.locator('#olist')).toContainText(customerName, { timeout: 20000 });
+  await expect(page.locator('#olist')).toContainText('12 700 Ft', { timeout: 20000 });
   await mark('new order visible in list');
   expect(unexpectedAlerts).toEqual([]);
 });
