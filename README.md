@@ -12,7 +12,7 @@ A mobilon (iPhone/iPad) és asztali böngészőben használható, Supabase-alap�
 
 1. Hozd létre a Supabase-projektet, és regisztráld az első felhasználót az Authentication felületen.
 2. Másold ki ennek a felhasználónak az Auth User ID értékét.
-3. A `supabase-setup.sql` fájlban az `owner_placeholder` értékét cseréld le erre az Auth User ID-ra.
+3. A `supabase-setup.sql` fájlban keresd meg az `owner_placeholder constant uuid := '00000000-0000-0000-0000-000000000000';` sort, és az UUID-t cseréld le erre az Auth User ID-ra. Ha ez kimarad, a telepítő most már hibaüzenettel leáll.
 4. Futtasd le a `supabase-setup.sql` teljes tartalmát a Supabase SQL Editorban.
 5. Futtasd le a `supabase/migrations/202612110001_atomic_order_save_functions.sql` fájlt. Ez telepíti a rendelés, az új ügyfél és az új termék tranzakciós mentéséhez szükséges RPC-függvényeket.
 6. Az `index.html` fájlban állítsd be a saját `SUPABASE_URL` és `SUPABASE_ANON_KEY` értékeidet.
