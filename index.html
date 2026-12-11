@@ -1942,20 +1942,11 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
     saveButton.disabled=true;
     try{
       let customerId=$("orderCustomer").value;
+      let newCustomerPayload=null;
       if(customerId==="__new__"){
         const name=$("newCustomerName").value.trim();
         if(!name){alert("Az új ügyfél neve kötelező.");return}
-        const {data,error}=await sb.from("vom_customers").insert({name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value}).select("id").single();
-        if(error){alert(error.message);return}
-        customerId=data.id;
-        const customerOption=document.createElement("option");
-        customerOption.value=customerId;customerOption.textContent=name;
-        $("orderCustomer").appendChild(customerOption);
-        $("orderCustomer").value=customerId;
-        $("newCustomerBox").classList.add("hidden");
-        $("productSection").classList.remove("hidden");
-        $("orderDetailsSection").classList.remove("hidden");
-        $("newCustomerName").value="";$("newCustomerEmail").value="";$("newCustomerPhone").value="";$("newCustomerNote").value="";
+        newCustomerPayload={name,email:$("newCustomerEmail").value,phone:$("newCustomerPhone").value,note:$("newCustomerNote").value};
       }
       if(!customerId){alert("Válassz vagy hozz létre ügyfelet.");return}
       const lines=[];
@@ -1965,6 +1956,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         let productName="";
         let price=Number(row.querySelector(".order-product-price").value||0);
         const quantity=Math.max(1,Number(row.querySelector(".order-product-qty").value||1));
+        let newProductPayload=null;
         if(productId==="__new__"){
           productName=row.querySelector(".new-product-name").value.trim();
           if(!productName){alert("Az új termék neve kötelező.");return}
@@ -1972,10 +1964,8 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
           price=rawPrice===""?0:Number(rawPrice);
           const durationRaw=row.querySelector(".new-product-duration").value;
           const rawCost=row.querySelector(".new-product-cost-price").value;
-          const {data,error}=await sb.from("vom_products").insert({name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:row.querySelector(".new-product-settlement").value,duration_days:durationRaw?Number(durationRaw):null}).select("id,name,price,cost_price,settlement_type,duration_days").single();
-          if(error){alert(error.message);return}
-          productId=data.id;productName=data.name;
-          d.products.push(data);
+          const settlement=row.querySelector(".new-product-settlement").value;
+          newProductPayload={name:productName,sku:row.querySelector(".new-product-sku").value,price:rawPrice===""?null:price,cost_price:rawCost!==""?Number(rawCost):null,settlement_type:settlement,duration_days:durationRaw?Number(durationRaw):null};
         }else if(productId==="__legacy__"){
           productName=row.dataset.legacyName||"";
           if(!productName){alert("A korábbi termék neve nem olvasható.");return}
@@ -1988,7 +1978,7 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         const selectedProduct=d.products.find(x=>x.id===productId);
         const settlementType=productId==="__new__"?row.querySelector(".new-product-settlement").value:productId==="__legacy__"?"purchase":(selectedProduct?.settlement_type||"purchase");
         const costPrice=settlementType==="commission"?null:productId==="__new__"?Number(row.querySelector(".new-product-cost-price").value||0):productId==="__legacy__"?null:(selectedProduct?.cost_price==null?null:Number(selectedProduct.cost_price));
-        lines.push({productId,name:productName,quantity,price,costPrice,settlementType,lineTotal:price*quantity,durationDays:productDuration});
+        lines.push({productId,name:productName,quantity,price,costPrice,settlementType,lineTotal:price*quantity,durationDays:productDuration,newProductPayload});
       }
       if(!lines.length){alert("Adj hozzá legalább egy terméket.");return}
       const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
@@ -2051,20 +2041,22 @@ function openOrderForm(prefillOrder=null,sourceReminder=null){
         };
       }
       const orderPayload={
-        customer_id:customerId,order_date:$("date").value,total,status:"Új",
+        customer_id:customerId!=="__new__"?customerId:null,order_date:$("date").value,total,status:"Új",
         notes:details,completed_at:null
       };
       const itemPayload=lines.map(line=>({
-        product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,
+        product_id:line.productId&&line.productId!=="__legacy__"&&line.productId!=="__new__"?line.productId:null,
+        new_product:line.newProductPayload||null,
         product_name:line.name,quantity:line.quantity,unit_price:line.price,
         cost_unit_price:line.costPrice,settlement_type:line.settlementType
       }));
-      const {data:savedOrderId,error:bundleError}=await sb.rpc("create_vom_order_bundle",{
+      const {data:savedBundle,error:bundleError}=await sb.rpc("create_vom_order_bundle_v2",{
         p_order:orderPayload,p_items:itemPayload,p_reminders:reminderRows,
-        p_linked_reminder_ids:linkedReminderIds,p_custom_reminder:customReminderPayload
+        p_linked_reminder_ids:linkedReminderIds,p_custom_reminder:customReminderPayload,
+        p_new_customer:newCustomerPayload
       });
-      if(bundleError){alert("A rendelés és a hozzá tartozó tételek/emlékeztetők mentése nem sikerült. Semmi nem lett részlegesen elmentve. Részletek: "+bundleError.message);return}
-      if(!savedOrderId){alert("A mentés nem adott vissza rendelésazonosítót. Frissítsd az oldalt, és ellenőrizd a rendeléseket.");return}
+      if(bundleError){alert("A rendelés, az új ügyfél/termékek és a kapcsolódó emlékeztetők mentése nem sikerült. Semmi nem lett részlegesen elmentve. Részletek: "+bundleError.message);return}
+      if(!savedBundle?.order_id){alert("A mentés nem adott vissza rendelésazonosítót. Frissítsd az oldalt, és ellenőrizd a rendeléseket.");return}
       close();await load();
     }finally{
       if($("save"))$("save").disabled=false;
