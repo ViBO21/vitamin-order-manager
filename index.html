@@ -1497,7 +1497,7 @@ function render(){
   });
   const completeProfitOrderIds=new Set([...profitRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
   const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
-  const monthlyProfit=monthKeys.map(month=>{const monthOrders=validOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)).reduce((sum,item)=>{const revenue=Number(item.unit_price||0)*Number(item.quantity||0);const cost=item.settlement_type==="commission"?0:Number(item.cost_unit_price||0)*Number(item.quantity||0);const commission=item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0;return sum+revenue-cost-commission},0);return {...month,profit,orders:monthOrders.length}});
+  const monthlyProfit=monthKeys.map(month=>{const monthOrders=profitOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type!=="commission").reduce((sum,item)=>sum+(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0),0);return {...month,profit,orders:monthOrders.length}});
   const maxMonthlyProfit=Math.max(1,...monthlyProfit.map(item=>Math.max(0,item.profit)));
   const profitChartW=720,profitChartH=250,profitLeft=112,profitRight=24,profitTop=24,profitPlotW=profitChartW-profitLeft-profitRight,profitPlotH=160,profitBaseY=profitTop+profitPlotH,profitBarW=Math.min(54,profitPlotW/monthlyProfit.length*.48);
   const profitAxis=[0,.25,.5,.75,1].map(r=>{const y=profitBaseY-r*profitPlotH;return `<path d="M${profitLeft} ${y} H${profitChartW-profitRight}" fill="none" stroke="#b8c8bb" stroke-width="1" opacity=".18" vector-effect="non-scaling-stroke"/><text x="${profitLeft-12}" y="${y+4}" text-anchor="end" class="revenue-axis">${Math.round(maxMonthlyProfit*r/1000).toLocaleString("hu-HU")} ezer Ft</text>`}).join("");
@@ -1506,7 +1506,7 @@ function render(){
   $("monthlyProfitStats").innerHTML=monthlyProfitChartHtml;
   $("dashboardMonthlyProfit").innerHTML=monthlyProfitChartHtml;
   const monthlyCommission=monthKeys.map(month=>{
-    const monthOrders=validOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));
+    const monthOrders=profitOrders.filter(order=>(order.order_date||"").slice(0,7)===month.key&&completeProfitOrderIds.has(order.id));
     const commission=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type==="commission")
       .reduce((sum,item)=>sum+commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0),0);
     return {...month,commission,orders:monthOrders.length};
@@ -1528,8 +1528,8 @@ function render(){
   $("dashboardMonthlyCommission").innerHTML=monthlyCommissionChartHtml;
   const totalCost=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?0:Number(item.cost_unit_price||0))*Number(item.quantity||0),0);
   const totalCommission=profitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
-  const knownRevenue=profitRows.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
-  const grossMargin=knownRevenue-totalCost-totalCommission;
+  const knownRevenue=profitRows.filter(item=>item.settlement_type!=="commission").reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+  const grossMargin=knownRevenue-totalCost;
   const totalProfit=grossMargin+totalCommission;
   const knownOrderCount=completeProfitOrderIds.size;
   $("profitStats").innerHTML=[
@@ -1541,7 +1541,7 @@ function render(){
     ["Árrésszint",knownRevenue>0?(grossMargin/knownRevenue*100).toLocaleString("hu-HU",{maximumFractionDigits:1})+"%":"—"]
   ].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const profitByProduct=new Map();
-  profitRows.forEach(item=>{const key=item.product_name||"Ismeretlen termék";const current=profitByProduct.get(key)||{quantity:0,revenue:0,cost:0,commission:0,profit:0};const quantity=Number(item.quantity||0);const revenue=Number(item.unit_price||0)*quantity;const cost=item.settlement_type==="commission"?0:Number(item.cost_unit_price||0)*quantity;const commission=item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*quantity:0;current.quantity+=quantity;current.revenue+=revenue;current.cost+=cost;current.commission+=commission;current.profit+=revenue-cost-commission;profitByProduct.set(key,current)});
+  profitRows.forEach(item=>{const key=item.product_name||"Ismeretlen termék";const current=profitByProduct.get(key)||{quantity:0,revenue:0,cost:0,commission:0,profit:0};const quantity=Number(item.quantity||0);const revenue=Number(item.unit_price||0)*quantity;const cost=item.settlement_type==="commission"?0:Number(item.cost_unit_price||0)*quantity;const commission=item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*quantity:0;current.quantity+=quantity;current.revenue+=revenue;current.cost+=cost;current.commission+=commission;current.profit+=item.settlement_type==="commission"?commission:revenue-cost;profitByProduct.set(key,current)});
   const bestProfitProducts=[...profitByProduct.entries()].sort((a,b)=>b[1].profit-a[1].profit).slice(0,5);
   $("profitProductStats").innerHTML=bestProfitProducts.length?bestProfitProducts.map(([name,v])=>{const expenseLabel=v.commission>0&&v.cost===0?"Jutalék":v.commission>0?"Beszerzés + jutalék":"Beszerzés";const expenseValue=v.commission>0&&v.cost===0?money(v.commission):v.commission>0?money(v.cost)+" + "+money(v.commission):money(v.cost);return `<div class="stats-row"><div class="stats-row-top"><span>${esc(name)} · ${v.quantity} db</span><strong>${money(v.profit)}</strong></div><div class="stats-row-top"><span>Bevétel: ${money(v.revenue)}</span><span>${expenseLabel}: ${expenseValue}</span></div></div>`}).join(""):'<div class="stats-empty">Még nincs olyan rendelési tétel, amelyhez beszerzési ár tartozik.</div>';
   const customerTotals=new Map();validOrders.forEach(o=>{const old=customerTotals.get(o.customer_id)||{total:0,count:0};old.total+=Number(o.total||0);old.count++;customerTotals.set(o.customer_id,old);});
