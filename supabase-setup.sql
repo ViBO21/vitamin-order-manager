@@ -46,7 +46,7 @@ create table if not exists public.vom_orders (
   customer_id uuid not null references public.vom_customers(id) on delete restrict,
   order_date date not null default current_date,
   order_number text,
-  status text not null default 'Megrendelve',
+  status text not null default 'Új',
   total numeric(12,2) not null default 0,
   notes text,
   completed_at date,
