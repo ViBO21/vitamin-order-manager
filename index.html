@@ -1380,18 +1380,10 @@ async function editOrder(x){
       if(nextOrderStatus==="Teljesítve"){
         completedAt=$("completedAt").value||(x.status==="Teljesítve"?x.completed_at:"")||today();
       }
-      const {error}=await sb.from("vom_orders").update({customer_id:nextCustomer,order_date:nextDate,total,status:nextOrderStatus,notes,completed_at:completedAt}).eq("id",x.id);
-      if(error)return alert(error.message);
-      const {error:deleteItemsError}=await sb.from("vom_order_items").delete().eq("order_id",x.id);
-      if(deleteItemsError)return alert("A rendelés mentve, de a terméktételek frissítése nem sikerült: "+deleteItemsError.message);
-      const updatedItemRows=desired.map(line=>({order_id:x.id,product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,product_name:line.name,quantity:line.quantity,unit_price:line.price,cost_unit_price:line.costPrice,settlement_type:line.settlementType}));
-      const {error:insertItemsError}=await sb.from("vom_order_items").insert(updatedItemRows);
-      if(insertItemsError)return alert("A rendelés mentve, de a profitadatok frissítése nem sikerült: "+insertItemsError.message);
       const linkedLifecycle=nextOrderStatus==="Teljesítve"?{reorder_status:"completed",completed:true}:nextOrderStatus==="Törölve"?{reorder_status:"pending",followup_order_id:null,completed:false}:{reorder_status:"recorded",completed:false};
-      const {error:lifecycleError}=await sb.from("vom_reminders").update(linkedLifecycle).eq("followup_order_id",x.id).eq("reminder_type","reorder");
-      if(lifecycleError)alert("A rendelés állapota mentve, de az újrarendelési folyamat állapotát nem sikerült frissíteni: "+lifecycleError.message);
       const cycleStart=nextOrderStatus==="Teljesítve"?new Date(completedAt+"T12:00:00"):null;
       const pending=[...(linked||[])];
+      const reorderReminderRows=[];
       for(const line of desired){
         if(!(line.durationDays>0))continue;
         const expiry=cycleStart?new Date(cycleStart):null;
@@ -1402,24 +1394,37 @@ async function editOrder(x){
         const note=cycleStart?"Automatikus újrarendelési emlékeztető. Teljesítés dátuma: "+cycleStart.toLocaleDateString("hu-HU")+". Rendelt mennyiség: "+line.quantity+" db. Várható elfogyás: "+expiry.toLocaleDateString("hu-HU")+".":"Inaktív újrarendelési ciklus. A rendelés teljesítésekor indul.";
         const matchIndex=pending.findIndex(r=>r.product_name===line.name);
         const existing=matchIndex>=0?pending.splice(matchIndex,1)[0]:null;
-        const reminderData={order_id:x.id,customer_id:nextCustomer,product_name:line.name,quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,reminder_type:"reorder",note,completed:!cycleStart,push_sent_at:null,reorder_status:"pending",followup_order_id:null};
-        const result=existing
-          ?await sb.from("vom_reminders").update(reminderData).eq("id",existing.id)
-          :await sb.from("vom_reminders").insert(reminderData);
-        if(result.error){alert("A rendelés mentve, de egy automatikus emlékeztető frissítése nem sikerült: "+result.error.message);close();await load();return}
+        reorderReminderRows.push({
+          id:existing?.id||null,customer_id:nextCustomer,product_name:line.name,
+          quantity:line.quantity,duration_days:line.durationDays,due_date:dueDate,
+          note,completed:!cycleStart,reorder_status:"pending"
+        });
       }
-      for(const obsolete of pending){
-        const {error:deleteError}=await sb.from("vom_reminders").delete().eq("id",obsolete.id);
-        if(deleteError){alert("A rendelés mentve, de egy eltávolított termék emlékeztetőjét nem sikerült törölni: "+deleteError.message);break}
-      }
-      if(reminderEnabled){
-        const customData={order_id:x.id,customer_id:nextCustomer,product_name:desired.map(line=>line.name).join(", "),due_date:reminderDueDate,due_time:$("editReminderTime").value||null,note:$("editReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő",completed:false,reminder_type:"custom",push_sent_at:null};
-        const customResult=customReminder?await sb.from("vom_reminders").update(customData).eq("id",customReminder.id):await sb.from("vom_reminders").insert(customData);
-        if(customResult.error){alert("A rendelés mentve, de az egyéni emlékeztető mentése nem sikerült: "+customResult.error.message);close();await load();return}
-      }else if(customReminder&&!customReminder.completed){
-        const {error:deactivateError}=await sb.from("vom_reminders").update({completed:true}).eq("id",customReminder.id);
-        if(deactivateError){alert("A rendelés mentve, de az emlékeztető kikapcsolása nem sikerült: "+deactivateError.message);close();await load();return}
-      }
+      const customReminderPayload=reminderEnabled?{
+        id:customReminder?.id||null,customer_id:nextCustomer,
+        product_name:desired.map(line=>line.name).join(", "),
+        due_date:reminderDueDate,due_time:$("editReminderTime").value||null,
+        note:$("editReminderNote").value.trim()||"Rendeléssel kapcsolatos teendő"
+      }:null;
+      const orderPayload={
+        customer_id:nextCustomer,order_date:nextDate,total,status:nextOrderStatus,
+        notes,completed_at:completedAt
+      };
+      const itemPayload=desired.map(line=>({
+        product_id:line.productId&&line.productId!=="__legacy__"?line.productId:null,
+        product_name:line.name,quantity:line.quantity,unit_price:line.price,
+        cost_unit_price:line.costPrice,settlement_type:line.settlementType
+      }));
+      const {data:updatedOrderId,error:bundleError}=await sb.rpc("update_vom_order_bundle",{
+        p_order_id:x.id,p_order:orderPayload,p_items:itemPayload,
+        p_reorder_reminders:reorderReminderRows,
+        p_delete_reminder_ids:pending.map(r=>r.id),
+        p_linked_lifecycle:linkedLifecycle,
+        p_custom_reminder:customReminderPayload,
+        p_deactivate_custom_id:!reminderEnabled&&customReminder&&!customReminder.completed?customReminder.id:null
+      });
+      if(bundleError){alert("A rendelés és a hozzá tartozó tételek/emlékeztetők módosítása nem sikerült. A korábbi adatok változatlanok maradtak. Részletek: "+bundleError.message);return}
+      if(updatedOrderId!==x.id){alert("A módosítás ellenőrzése nem sikerült. Frissítsd az oldalt, és ellenőrizd a rendelést.");return}
       close();await load();
     }finally{if($("save"))$("save").disabled=false}
   };
