@@ -4,23 +4,30 @@ A mobilon (iPhone/iPad) és asztali böngészőben használható, Supabase-alap�
 
 ## Fájlok
 - `index.html` – alkalmazásfelület és működés
-- `supabase-setup.sql` – az alkalmazás adatbázistáblái és hozzáférési szabályai
+- `supabase-setup.sql` – az alkalmazás alap táblái és tulajdonosi RLS-szabályai
+- `supabase/migrations/` – verziózott adatbázis-módosítások
+- `supabase/functions/` – háttérben futó Supabase Edge Functionök
 
-## Telepítés
-1. Futtasd le a `supabase-setup.sql` teljes tartalmát a Supabase SQL Editorban.
-2. Az `index.html` fájlban cseréld ki a `SUPABASE_URL` és `SUPABASE_ANON_KEY` értékét a saját Project URL-re és Publishable key-re.
-3. Töltsd fel a fájlokat GitHubra, majd telepítsd statikus webalkalmazásként (például Vercelre).
+## Új Supabase-projekt telepítése
 
-A csomag külön `vom_` előtagú táblákat használ, ezért nem módosítja a korábban létrehozott táblákat. Minden bejelentkezett Supabase-felhasználó közös csapatadatokat lát; a csapattagok fiókjait a Supabase Authentication felületén lehet kezelni.
+1. Hozd létre a Supabase-projektet, és regisztráld az első felhasználót az Authentication felületen.
+2. Másold ki ennek a felhasználónak az Auth User ID értékét.
+3. A `supabase-setup.sql` fájlban az `owner_placeholder` értékét cseréld le erre az Auth User ID-ra.
+4. Futtasd le a `supabase-setup.sql` teljes tartalmát a Supabase SQL Editorban.
+5. Futtasd le a `supabase/migrations/202612110001_atomic_order_save_functions.sql` fájlt. Ez telepíti a rendelés, az új ügyfél és az új termék tranzakciós mentéséhez szükséges RPC-függvényeket.
+6. Az `index.html` fájlban állítsd be a saját `SUPABASE_URL` és `SUPABASE_ANON_KEY` értékeidet.
+7. Töltsd fel az alkalmazás fájljait a tárhelyedre, majd nyisd meg a webalkalmazást.
 
-Az esedékes emlékeztetőket az alkalmazás megnyitásakor ellenőrzi, és engedélyezés esetén böngészős értesítést is kér. Háttérben, bezárt böngésző mellett küldött push- és e-mail-értesítés külön szerveroldali beállítást igényel, ez még nincs bekapcsolva.
+A `supabase-setup.sql` tulajdonosi hozzáférést állít be: az adatokat csak a megadott Auth User ID-val bejelentkezett felhasználó érheti el. A push-előfizetések minden felhasználónál saját fiókhoz kötöttek. Új csapattagok hozzáadása jelenleg nem ad automatikusan hozzáférést a tulajdonosi adatokhoz.
+
+**Fontos:** a `supabase-setup.sql` új projekt kezdeti telepítésére szolgál, nem napi migrációs fájl. Meglévő éles adatbázison ne futtasd le rutinszerűen; a módosításokat a verziózott migrációkon keresztül végezd.
 
 ## Háttérben érkező push értesítések
 
-A projekt tartalmazza a Web Push kliensoldali és Supabase Edge Function alapjait:
+A projekt Web Push támogatást tartalmaz:
 - `manifest.json`, `sw.js`, `icon.svg` – telepíthető webalkalmazás és értesítések megjelenítése
 - `supabase/functions/register-push-subscription` – bejelentkezett eszköz feliratkoztatása
 - `supabase/functions/send-reminders` – esedékes emlékeztetők kiküldése
-- `supabase/push-notifications-setup.sql` – adatbázis, RLS és napi ütemezés
+- `supabase/push-notifications-setup.sql` – push-előfizetési tábla, RLS és ütemezés
 
-A teljes bekapcsoláshoz telepíteni kell a két Edge Functiont, be kell állítani a VAPID és cron titkokat a Supabase Edge Function Secrets felületén, majd egyszer le kell futtatni a `supabase/push-notifications-setup.sql` fájlt a Supabase SQL Editorban. A telepítéshez a GitHub Actions `Deploy Supabase Edge Functions` kézi workflow-ja használható a `SUPABASE_ACCESS_TOKEN` és `SUPABASE_PROJECT_ID` repository secret beállítása után.
+A push értesítések működéséhez telepíteni kell a két Edge Functiont, be kell állítani a szükséges VAPID- és cron titkokat a Supabase Edge Function Secrets felületén, majd le kell futtatni a `supabase/push-notifications-setup.sql` fájlt. A telepítéshez a GitHub Actions `Deploy Supabase Edge Functions` kézi workflow-ja használható a `SUPABASE_ACCESS_TOKEN` és `SUPABASE_PROJECT_ID` repository secret beállítása után.
