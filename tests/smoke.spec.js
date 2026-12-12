@@ -129,7 +129,43 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   });
   await expect(page.locator('[name="restore-mode"][value="replace"]')).toBeEnabled();
   await expect(page.locator('[name="restore-mode"][value="merge"]')).toBeChecked();
-  await mark('backup restore JSON validation and preview verified; no database restore executed');
+  await mark('backup restore JSON validation and preview verified');
+
+  // Exercise the real authenticated restore RPC in merge mode using one isolated fixture.
+  const restoreTestId = require('crypto').randomUUID();
+  const restoreTestName = 'PW RESTORE TEST ' + Date.now();
+  const restoreFixture = {
+    format: 'Vitamin Order Manager backup',
+    version: 1,
+    created_at: new Date().toISOString(),
+    tables: {
+      vom_customers: [{
+        id: restoreTestId,
+        name: restoreTestName,
+        email: null,
+        phone: null,
+        note: 'Automated restore RPC test fixture',
+        created_at: new Date().toISOString()
+      }]
+    }
+  };
+  await restoreFile.setInputFiles({
+    name: 'pw-restore-merge-test.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(restoreFixture))
+  });
+  await page.locator('[data-restore-confirm]').check();
+  await page.locator('[data-restore-run]').click();
+  await expect(page.locator('[data-restore-result]')).toContainText('Sikeres visszaállítás', { timeout: 30000 });
+  await expect(page.locator('#app')).toBeVisible({ timeout: 30000 });
+  await openTab('customers');
+  await page.locator('#customerSearch').fill(restoreTestName);
+  const restoredFixture = page.locator('#clist .item').filter({ hasText: restoreTestName });
+  await expect(restoredFixture).toHaveCount(1, { timeout: 20000 });
+  await restoredFixture.locator('[data-del="customers"]').click();
+  await expect(page.locator('#clist .item').filter({ hasText: restoreTestName })).toHaveCount(0, { timeout: 20000 });
+  await mark('authenticated restore RPC merge verified and isolated fixture cleaned');
+
   await openTab('dashboard');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
   const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
