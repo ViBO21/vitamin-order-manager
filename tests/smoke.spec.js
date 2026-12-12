@@ -96,7 +96,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('12 700 Ft', { timeout: 20000 });
   await mark('new order visible in list');
 
-  await page.locator('.btn-edit[data-edit="orders"]').first().click();
+  await page.locator('.btn-edit[data-edit="orders"]:visible').first().click();
   await expect(page.locator('#modal')).toBeVisible();
   await expect(page.locator('#editOrderProductRows')).toBeVisible();
   await page.locator('.edit-order-product-qty').first().fill('2');
