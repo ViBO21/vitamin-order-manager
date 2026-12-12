@@ -1524,8 +1524,8 @@ function render(){
   (d.orderItems||[]).forEach(item=>{const rows=orderItemsByOrder.get(item.order_id)||[];rows.push(item);orderItemsByOrder.set(item.order_id,rows)});
   const resolveProfitLine=(item,orderId)=>{const product=(item.product_id?d.products.find(p=>p.id===item.product_id):null)||d.products.find(p=>String(p.name||"").trim().toLocaleLowerCase("hu-HU")===String(item.product_name||"").trim().toLocaleLowerCase("hu-HU"));const hasSettlementSnapshot=Object.prototype.hasOwnProperty.call(item,"settlement_type");const hasCostSnapshot=Object.prototype.hasOwnProperty.call(item,"cost_unit_price");const settlementType=hasSettlementSnapshot?item.settlement_type:(product?.settlement_type||"purchase");const costPrice=hasCostSnapshot?item.cost_unit_price:product?.cost_price;return {...item,order_id:orderId,settlement_type:settlementType,cost_unit_price:settlementType==="commission"?null:costPrice}};
   const profitRowsByOrder=new Map();
-  // A profitkimutatás kizárólag teljesített rendelésekből készül.
-  const profitOrders=validOrders.filter(order=>normalizeOrderStatus(order.status)==="Teljesítve");
+  // Minden nem törölt rendelés számít: az új és megrendelt tételek várható profitként jelennek meg.
+  const profitOrders=validOrders;
   profitOrders.forEach(order=>{
     let rows=orderItemsByOrder.get(order.id)||[];
     if(!rows.length){
@@ -1536,7 +1536,9 @@ function render(){
   });
   const completeProfitOrderIds=new Set([...profitRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
   const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
-  const profitMonthKey=order=>(order.completed_at||order.order_date||"").slice(0,7);
+  const completedProfitOrderIds=new Set(profitOrders.filter(order=>normalizeOrderStatus(order.status)==="Teljesítve"&&completeProfitOrderIds.has(order.id)).map(order=>order.id));
+  const realizedProfitRows=profitRows.filter(item=>completedProfitOrderIds.has(item.order_id));
+  const profitMonthKey=order=>(normalizeOrderStatus(order.status)==="Teljesítve"?(order.completed_at||order.order_date||""):(order.order_date||"")).slice(0,7);
   const monthlyProfit=monthKeys.map(month=>{const monthOrders=profitOrders.filter(order=>profitMonthKey(order)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type!=="commission").reduce((sum,item)=>sum+(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0),0);return {...month,profit,orders:monthOrders.length}});
   const maxMonthlyProfit=Math.max(1,...monthlyProfit.map(item=>Math.max(0,item.profit)));
   const profitChartW=720,profitChartH=250,profitLeft=112,profitRight=24,profitTop=24,profitPlotW=profitChartW-profitLeft-profitRight,profitPlotH=160,profitBaseY=profitTop+profitPlotH,profitBarW=Math.min(54,profitPlotW/monthlyProfit.length*.48);
@@ -1571,13 +1573,18 @@ function render(){
   const knownRevenue=profitRows.filter(item=>item.settlement_type!=="commission").reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
   const grossMargin=knownRevenue-totalCost;
   const totalProfit=grossMargin+totalCommission;
+  const realizedCost=realizedProfitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?0:Number(item.cost_unit_price||0))*Number(item.quantity||0),0);
+  const realizedCommission=realizedProfitRows.reduce((sum,item)=>sum+(item.settlement_type==="commission"?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0):0),0);
+  const realizedRevenue=realizedProfitRows.filter(item=>item.settlement_type!=="commission").reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+  const realizedProfit=(realizedRevenue-realizedCost)+realizedCommission;
   const knownOrderCount=completeProfitOrderIds.size;
   $("profitStats").innerHTML=[
-    ["Realizált profit – teljesített rendelések",money(totalProfit)],
-    ["Termékárrés",money(grossMargin)],
+    ["Várható profit – minden nem törölt rendelés",money(totalProfit)],
+    ["Realizált profit – teljesített rendelések",money(realizedProfit)],
+    ["Bruttó árrés",money(grossMargin)],
     ["Beszerzési költség",money(totalCost)],
-    ["Realizált jutalék",money(totalCommission)],
-    ["Profitban figyelembe vett teljesített rendelések",knownOrderCount+" / "+profitOrders.length+" db"],
+    ["Várható jutalék",money(totalCommission)],
+    ["Profitban figyelembe vett rendelések",knownOrderCount+" / "+profitOrders.length+" db"],
     ["Hiányzó terméksor vagy beszerzési ár",Math.max(0,profitOrders.length-knownOrderCount)+" db"],
     ["Árrésszint",knownRevenue>0?(grossMargin/knownRevenue*100).toLocaleString("hu-HU",{maximumFractionDigits:1})+"%":"—"]
   ].map(([label,value])=>`<div class="stats-row-top"><span>${label}</span><strong>${value}</strong></div>`).join("");
@@ -1602,8 +1609,15 @@ function render(){
   const currentDay=currentDate.getDate();
   const daysInMonth=new Date(currentDate.getFullYear(),currentDate.getMonth()+1,0).getDate();
   const daysRemaining=Math.max(0,daysInMonth-currentDay);
+  const currentMonthRealizedProfit=realizedProfitRows.filter(item=>{
+    const order=profitOrders.find(entry=>entry.id===item.order_id);
+    return order&&(order.completed_at||order.order_date||"").slice(0,7)===currentMonthKey;
+  }).reduce((sum,item)=>sum+(item.settlement_type==="commission"
+    ?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0)
+    :(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0)),0);
   const targetGap=Math.max(0,MONTHLY_PROFIT_TARGET-currentMonthProfit);
   const targetProgress=Math.min(100,currentMonthProfit/MONTHLY_PROFIT_TARGET*100);
+  const realizedProgress=Math.min(100,currentMonthRealizedProfit/MONTHLY_PROFIT_TARGET*100);
   const paceTarget=MONTHLY_PROFIT_TARGET*currentDay/daysInMonth;
   const paceRatio=paceTarget>0?currentMonthProfit/paceTarget:1;
   const paceState=!currentMonthProfitDataComplete?"watch":paceRatio>=1?"on-track":paceRatio>=.75?"watch":"danger";
@@ -1611,14 +1625,14 @@ function render(){
   const dailyNeed=daysRemaining>0?targetGap/daysRemaining:targetGap;
   const goalHtml=`<div class="goal-panel-head"><div><span class="panel-kicker">HAVI CÉL</span><h3>${money(MONTHLY_PROFIT_TARGET)}</h3><p>${currentDay}. nap / ${daysInMonth} nap</p></div><span class="goal-status ${paceState}">${paceLabel}</span></div>
     <p class="goal-data-status">${currentMonthProfitDataComplete?"Profitadatok teljesek":"Figyelem: "+currentMonthMissingProfitOrders+" rendelés profitadata hiányos"} · ${currentMonthProfitOrders} / ${currentMonthProfitOrders+currentMonthMissingProfitOrders} rendelés elszámolva</p>
-    <div class="goal-progress-track" role="img" aria-label="A teljesített rendelések profitja a havi cél ${Math.round(targetProgress)} százaléka"><div class="goal-progress-realized" style="width:${targetProgress}%"></div></div>
-    <div class="goal-legend"><span><i class="goal-dot realized"></i>Realizált profit – kizárólag teljesített rendelések</span></div>
-    <div class="goal-metrics"><div><span>Realizált profit</span><strong>${money(currentMonthProfit)}</strong><small>${targetProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Elszámolt teljesített rendelések</span><strong>${currentMonthProfitOrders} db</strong><small>ellenőrzött profitadattal</small></div><div><span>Még szükséges</span><strong>${money(targetGap)}</strong><small>${daysRemaining>0?money(dailyNeed)+"/nap a hónap végéig":"A hónap véget ért"}</small></div></div>
+    <div class="goal-progress-track" role="img" aria-label="Ismert várható profit ${Math.round(targetProgress)} százalék, realizált profit ${Math.round(realizedProgress)} százalék a havi célból"><div class="goal-progress-expected" style="width:${targetProgress}%"><div class="goal-progress-realized" style="width:${targetProgress>0?Math.min(100,realizedProgress/targetProgress*100):0}%"></div></div></div>
+    <div class="goal-legend"><span><i class="goal-dot realized"></i>Realizált profit</span><span><i class="goal-dot expected"></i>Nem teljesített rendelések várható profitja</span></div>
+    <div class="goal-metrics"><div><span>Várható havi profit</span><strong>${money(currentMonthProfit)}</strong><small>${targetProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Ebből realizált</span><strong>${money(currentMonthRealizedProfit)}</strong><small>${realizedProgress.toLocaleString("hu-HU",{maximumFractionDigits:1})}% a célból</small></div><div><span>Még szükséges</span><strong>${money(targetGap)}</strong><small>${daysRemaining>0?money(dailyNeed)+"/nap a hónap végéig":"A hónap véget ért"}</small></div></div>
     <p class="goal-guidance">${!currentMonthProfitDataComplete?"A profitösszeg csak a teljes adatokkal rendelkező rendelésekből áll. A havi célértékelés a hiányzó "+currentMonthMissingProfitOrders+" rendelés ellenőrzéséig nem tekinthető teljesnek.":paceState==="on-track"?"A jelenlegi rendelésállomány meghaladja az időarányos profitcélt. Ettől még a teljes ${money(MONTHLY_PROFIT_TARGET)} célhoz további profitot kell termelni.":paceState==="watch"?"A jelenlegi rendelésállomány kissé elmarad az időarányos céltól. Érdemes aktívan új rendeléseket és lezárásokat ösztönözni.":"A jelenlegi rendelésállomány jelentősen elmarad az időarányos céltól. Erőteljes értékesítési beavatkozás indokolt."}</p>`;
   $("dashboardProfitGoal").innerHTML=goalHtml;
   $("statsProfitGoal").innerHTML=goalHtml;
   $("dashRevenue").textContent=money(currentMonthRevenue);$("dashRevenueMeta").textContent=currentMonthRevenueOrders+" rendelés ebben a hónapban";
-  $("dashProfit").textContent=money(currentMonthProfit);$("dashProfitMeta").textContent="Csak teljesített rendelések · "+currentMonthProfitOrders+" elszámolt rendelés";
+  $("dashProfit").textContent=money(currentMonthProfit);$("dashProfitMeta").textContent="Árrés + jutalék · "+currentMonthProfitOrders+" elszámolt rendelés";
   $("dashReminderCount").textContent=customItems.length;
   const statusGroups=[["Fizetésre vár","#d9a441"],["Megrendelve","#55b7dc"],["Teljesítve","#63d38b"],["Új","#e5bd68"],["Törölve","#bd6b70"]];
   const statusCounts=statusGroups.map(([label,color])=>({label,color,count:validOrders.filter(o=>normalizeOrderStatus(o.status)===label).length}));
