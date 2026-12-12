@@ -135,6 +135,13 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('follow-up order saved with both reorder products');
 
+  // Reload the reorder view from persisted Supabase state before asserting linked cycles.
+  await page.reload();
+  await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
+  await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
+  await page.locator('.dashboard-stat-reminders').click();
+  await page.locator('#reorderFilters summary').click();
+  await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
   await page.locator('#reorderFilters summary').click();
   await page.locator('#reorderSearch').fill(customerName);
