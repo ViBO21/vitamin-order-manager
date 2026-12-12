@@ -75,6 +75,28 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#auth')).toBeHidden();
   await mark('app visible after login');
 
+  // Responsive layout audit: every main view must fit without page-level horizontal overflow.
+  const responsiveWidths = [390, 768, 1365];
+  const responsiveTabs = ['dashboard', 'orders', 'reorders', 'reminders', 'customers', 'products', 'stats', 'backup'];
+  for (const width of responsiveWidths) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const tab of responsiveTabs) {
+      await openTab(tab);
+      await expect(page.locator(`#${tab}`)).toBeVisible({ timeout: 10000 });
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth
+      }));
+      expect(
+        dimensions.page,
+        `Horizontal overflow on ${tab} at ${width}px: ${JSON.stringify(dimensions)}`
+      ).toBeLessThanOrEqual(dimensions.viewport + 1);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openTab('backup');
+  await mark('responsive layout verified at mobile, tablet and desktop widths across all main views');
+
   // Exercise backup JSON validation and preview without calling the restore RPC.
   await openTab('backup');
   await expect(page.locator('#backup')).toBeVisible({ timeout: 10000 });
