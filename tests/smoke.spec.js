@@ -28,8 +28,8 @@ test('manifest and service worker assets are available', async ({ page, request 
 test('test app points only to the isolated Supabase project', async ({ page }) => {
   await page.goto('./');
   const config = await page.locator('script').allTextContents();
-  expect(config.join('\\n')).toContain('ocfktmzyriqbgckhnnji.supabase.co');
-  expect(config.join('\\n')).not.toContain('sygxbenfjjpwubilncat.supabase.co');
+  expect(config.join('\n')).toContain('ocfktmzyriqbgckhnnji.supabase.co');
+  expect(config.join('\n')).not.toContain('sygxbenfjjpwubilncat.supabase.co');
 });
 
 test('test user can sign in and create a complete order bundle', async ({ page }) => {
@@ -133,7 +133,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.reload();
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
-  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
   expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
   await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
