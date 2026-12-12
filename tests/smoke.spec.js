@@ -114,7 +114,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('multi-product order completed');
   await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await mark('returned to dashboard');
-  await page.locator('[data-tab="reorders"]:visible').click();
+  await page.locator('.dashboard-stat-reminders').click();
   await mark('opened reorder list');
 
   await page.locator('#reorderFilters summary').click();
@@ -135,8 +135,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('follow-up order saved with both reorder products');
 
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="reorders"]:visible').click();
+  await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
   await page.locator('#reorderFilters summary').click();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
@@ -144,20 +143,20 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('both reorder cycles linked to follow-up order');
 
   // Deleting the follow-up order must release the previous cycles again.
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="orders"]:visible').click();
+  await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
+  await page.locator('.dashboard-stat-orders').click();
   const testOrders = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(testOrders).toHaveCount(2);
   await testOrders.first().locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="reorders"]:visible').click();
+  await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
+  await page.locator('.dashboard-stat-reminders').click();
   await page.locator('#reorderFilters summary').click();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
   await mark('deleting follow-up order restored both reorder cycles');
 
-  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await page.locator('#quickrem').click();
   await expect(page.locator('#modal')).toBeVisible();
   await page.locator('#c').selectOption({ label: customerName });
