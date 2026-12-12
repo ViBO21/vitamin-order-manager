@@ -44,12 +44,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   page.on('pageerror', error => networkDiagnostics.push({type:'pageerror',message:error.message}));
   page.on('console', message => { if(message.type()==='error') networkDiagnostics.push({type:'console',message:message.text()}); });
   page.on('dialog', async dialog => {
-    if (dialog.type() === 'confirm') {
-      await dialog.accept();
-    } else {
-      unexpectedAlerts.push(dialog.message());
-      await dialog.accept();
-    }
+    if (dialog.type() === 'confirm') await dialog.accept();
+    else { unexpectedAlerts.push(dialog.message()); await dialog.accept(); }
   });
 
   await mark('open test app');
@@ -59,7 +55,6 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('#password').fill(testPassword);
   await page.locator('#login').click();
   await mark('login clicked');
-
   await page.waitForTimeout(6000);
   const loginMessage = await page.locator('#authmsg').innerText();
   await mark('login feedback: ' + loginMessage);
@@ -77,7 +72,6 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('new customer selected');
   const customerName = 'PW TEST Ügyfél ' + Date.now();
   await page.locator('#newCustomerName').fill(customerName);
-
   const productSelect = page.locator('.order-product-select').first();
   await productSelect.selectOption('__new__');
   await mark('new product selected');
@@ -87,7 +81,6 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('.new-product-settlement').first().selectOption('commission');
   await page.locator('.new-product-duration').first().fill('30');
   await expect(page.locator('#total')).toHaveValue('12700');
-
   await mark('order form completed; saving');
   await page.locator('#save').click();
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
@@ -117,7 +110,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('custom reminder created');
 
-  await page.locator('button[data-tab="reminders"]:visible').first().click();
+  await page.locator('[data-go="reminders"]').click();
   await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető létrehozva', { timeout: 20000 });
   await page.locator('.btn-edit[data-edit="reminders"]:visible').first().click();
   await expect(page.locator('#modal')).toBeVisible();
@@ -128,6 +121,5 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető módosítva', { timeout: 20000 });
   await mark('custom reminder edited');
-
   expect(unexpectedAlerts).toEqual([]);
 });
