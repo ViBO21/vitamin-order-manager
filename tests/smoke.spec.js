@@ -6,8 +6,8 @@ const testPassword = process.env.TEST_PASSWORD;
 const extractRealizedProfit = (text) => {
   const marker = text.indexOf('Ebből realizált');
   if (marker < 0) return null;
-  const amount = text.slice(marker + 'Ebből realizált'.length).match(/\\d[\\d\\s.,]*/u)?.[0];
-  return amount ? amount.replace(/\\D/g, '') : null;
+  const amount = text.slice(marker + 'Ebből realizált'.length).match(/\d[\d\s.,]*/u)?.[0];
+  return amount ? amount.replace(/\D/g, '') : null;
 };
 
 test('test environment is clearly marked and login screen loads', async ({ page }) => {
