@@ -114,7 +114,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('multi-product order completed');
 
   await page.locator('[data-home]').click();
-  await page.locator('[data-go="reorders"]').click();
+  await page.locator('.dashboard-stat-reminders').click();
   await expect(page.locator('#reorderList')).toContainText(productName, { timeout: 20000 });
   await expect(page.locator('#reorderList')).toContainText(secondProductName, { timeout: 20000 });
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
@@ -132,7 +132,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('follow-up order saved with both reorder products');
 
   await page.locator('[data-home]').click();
-  await page.locator('[data-go="reorders"]').click();
+  await page.locator('.dashboard-stat-reminders').click();
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(0);
   await mark('both reorder cycles linked to follow-up order');
@@ -145,7 +145,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await testOrders.last().locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
   await page.locator('[data-home]').click();
-  await page.locator('[data-go="reorders"]').click();
+  await page.locator('.dashboard-stat-reminders').click();
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
   await mark('deleting follow-up order restored both reorder cycles');
 
