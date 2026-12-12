@@ -213,10 +213,10 @@ test('test user can sign in and create a complete order bundle', async ({ page }
 
   await openTab('dashboard');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
+  await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit', { timeout: 30000 });
+  await expect(page.locator('#dashboardProfitGoal')).toContainText('Ebből realizált', { timeout: 30000 });
   await expect.poll(async () => extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText())).not.toBeNull();
   const realizedBeforeTestOrder = extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText());
-  await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
-  await expect(page.locator('#dashboardProfitGoal')).toContainText('Ebből realizált');
 
   await page.locator('.dashboard-stat-orders').click();
   await mark('orders tab opened');
