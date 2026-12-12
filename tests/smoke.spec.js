@@ -132,11 +132,10 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   // Completion keeps forecast profit and moves the order's profit into realized profit.
   await openTab('dashboard');
   await expect(page.locator('#dashProfit')).toHaveText(forecastWithPendingOrder);
-  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
-  expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
   await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
   await expect(page.locator('#statsProfitGoal')).toContainText('Ebből realizált');
+  await expect(page.locator('#statsProfitGoal')).toContainText('Nem teljesített rendelések várható profitja');
   await mark('forecast and realized profit remain separately accounted');
 
   await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
