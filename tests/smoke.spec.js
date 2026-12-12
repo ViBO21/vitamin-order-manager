@@ -106,5 +106,28 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('25 400 Ft', { timeout: 20000 });
   await mark('existing order edited and updated total visible');
 
+  await page.locator('button[data-tab="dashboard"]:visible').first().click();
+  await page.locator('#quickrem').click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.locator('#c').selectOption({ label: customerName });
+  await page.locator('#prod').fill('PW TEST emlékeztető');
+  await page.locator('#date').fill('2030-01-15');
+  await page.locator('#note').fill('PW TEST emlékeztető létrehozva');
+  await page.locator('#save').click();
+  await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
+  await mark('custom reminder created');
+
+  await page.locator('button[data-tab="reminders"]:visible').first().click();
+  await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető létrehozva', { timeout: 20000 });
+  await page.locator('.btn-edit[data-edit="reminders"]:visible').first().click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.locator('#prod').fill('PW TEST emlékeztető módosítva');
+  await page.locator('#date').fill('2030-01-16');
+  await page.locator('#note').fill('PW TEST emlékeztető módosítva');
+  await page.locator('#save').click();
+  await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető módosítva', { timeout: 20000 });
+  await mark('custom reminder edited');
+
   expect(unexpectedAlerts).toEqual([]);
 });
