@@ -67,6 +67,58 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#auth')).toBeHidden();
   await mark('app visible after login');
+
+  // Exercise backup JSON validation and preview without calling the restore RPC.
+  await openTab('backup');
+  await page.locator('[data-backup-choice="restore"]').click();
+  const restoreFile = page.locator('[data-restore-file]');
+  const partialBackup = {
+    format: 'Vitamin Order Manager backup',
+    version: 1,
+    created_at: '2026-12-12T10:00:00.000Z',
+    tables: { vom_customers: [{ id: '00000000-0000-4000-8000-000000000001' }] }
+  };
+  await restoreFile.setInputFiles({
+    name: 'pw-partial-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(partialBackup))
+  });
+  await expect(page.locator('#backupChoiceInfo')).toContainText('Mentés előnézete');
+  await expect(page.locator('#backupChoiceInfo')).toContainText('Ügyfelek');
+  await expect(page.locator('[name="restore-mode"][value="merge"]')).toBeChecked();
+  await expect(page.locator('[name="restore-mode"][value="replace"]')).toBeDisabled();
+  await expect(page.locator('[data-restore-run]')).toBeDisabled();
+
+  const invalidBackup = {
+    format: 'Vitamin Order Manager backup',
+    version: 1,
+    tables: { unknown_table: [] }
+  };
+  await restoreFile.setInputFiles({
+    name: 'pw-invalid-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(invalidBackup))
+  });
+  await expect(page.locator('[data-restore-preview]')).toContainText('ismeretlen adattáblát');
+
+  const fullBackup = {
+    format: 'Vitamin Order Manager backup',
+    version: 1,
+    created_at: '2026-12-12T10:00:00.000Z',
+    tables: {
+      vom_customers: [], vom_products: [], vom_orders: [],
+      vom_order_items: [], vom_reminders: [], vom_push_subscriptions: []
+    }
+  };
+  await restoreFile.setInputFiles({
+    name: 'pw-full-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(fullBackup))
+  });
+  await expect(page.locator('[name="restore-mode"][value="replace"]')).toBeEnabled();
+  await expect(page.locator('[name="restore-mode"][value="merge"]')).toBeChecked();
+  await mark('backup restore JSON validation and preview verified; no database restore executed');
+  await openTab('dashboard');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
   const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
