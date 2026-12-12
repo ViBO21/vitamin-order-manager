@@ -94,10 +94,60 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#editOrderProductRows')).toBeVisible();
   await page.locator('.edit-order-product-qty').first().fill('2');
   await expect(page.locator('#total')).toHaveValue('25400');
+
+  // Add a second product line and complete the order to start both reorder cycles.
+  await page.locator('#editAddProduct').click();
+  const secondLine = page.locator('.edit-order-product-row').last();
+  await secondLine.locator('.edit-order-product-select').selectOption('__new__');
+  const secondProductName = 'PW TEST Második termék ' + Date.now();
+  await secondLine.locator('.edit-new-product-name').fill(secondProductName);
+  await secondLine.locator('.edit-new-product-price').fill('6400');
+  await secondLine.locator('.edit-new-product-settlement').selectOption('commission');
+  await secondLine.locator('.edit-new-product-duration').fill('45');
+  await page.locator('#statusTrigger').click();
+  await page.locator('.custom-status-option[data-status-value="Teljesítve"]').click();
+  await page.locator('#completedAt').fill('2026-12-01');
+  await expect(page.locator('#total')).toHaveValue('31800');
   await page.locator('#save').click();
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
-  await expect(page.locator('#olist')).toContainText('25 400 Ft', { timeout: 20000 });
-  await mark('existing order edited and updated total visible');
+  await expect(page.locator('#olist')).toContainText('31 800 Ft', { timeout: 20000 });
+  await mark('multi-product order completed');
+
+  await page.locator('[data-home]').click();
+  await page.locator('[data-go="reorders"]').click();
+  await expect(page.locator('#reorderList')).toContainText(productName, { timeout: 20000 });
+  await expect(page.locator('#reorderList')).toContainText(secondProductName, { timeout: 20000 });
+  await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
+  await mark('two reorder cycles generated from completed order');
+
+  // Reorder one product and explicitly add the customer's other due product.
+  await page.locator('#reorderList [data-start-order]').first().click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await expect(page.locator('#otherReordersSection')).toBeVisible();
+  await page.locator('.other-reorder-choice').check();
+  await page.locator('#addOtherReorders').click();
+  await expect(page.locator('.order-product-row')).toHaveCount(2);
+  await page.locator('#save').click();
+  await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
+  await mark('follow-up order saved with both reorder products');
+
+  await page.locator('[data-home]').click();
+  await page.locator('[data-go="reorders"]').click();
+  await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
+  await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(0);
+  await mark('both reorder cycles linked to follow-up order');
+
+  // Deleting the follow-up order must release the previous cycles again.
+  await page.locator('[data-home]').click();
+  await page.locator('[data-go="orders"]').click();
+  const testOrders = page.locator('#olist .item').filter({ hasText: customerName });
+  await expect(testOrders).toHaveCount(2);
+  await testOrders.last().locator('[data-del="orders"]').click();
+  await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
+  await page.locator('[data-home]').click();
+  await page.locator('[data-go="reorders"]').click();
+  await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
+  await mark('deleting follow-up order restored both reorder cycles');
 
   await page.locator('[data-home]').click();
   await page.locator('#quickrem').click();
