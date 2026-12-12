@@ -68,7 +68,9 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#auth')).toBeHidden();
   await mark('app visible after login');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
-  await expect(page.locator('#dashProfitMeta')).toContainText('Csak teljesített rendelések');
+  const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
+  await expect(page.locator('#dashboardProfitGoal')).toContainText('Ebből realizált');
 
   await page.locator('.dashboard-stat-orders').click();
   await mark('orders tab opened');
@@ -96,9 +98,12 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('12 700 Ft', { timeout: 20000 });
   await mark('new order visible in list');
 
-  // A non-completed order must not affect the realized-profit KPI.
+  // A non-completed order increases forecast profit, but not realized profit.
   await openTab('dashboard');
-  await expect(page.locator('#dashProfit')).toHaveText(profitBeforeTestOrder);
+  await expect(page.locator('#dashProfit')).not.toHaveText(profitBeforeTestOrder);
+  const forecastWithPendingOrder = await page.locator('#dashProfit').innerText();
+  const realizedWithPendingOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  expect(realizedWithPendingOrder).toBe(realizedBeforeTestOrder);
   await openTab('orders');
   await page.locator('.btn-edit[data-edit="orders"]:visible').first().click();
   await expect(page.locator('#modal')).toBeVisible();
@@ -124,14 +129,15 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('31 800 Ft', { timeout: 20000 });
   await mark('multi-product order completed');
 
-  // Once completed, its commission must appear in the realized-profit KPI and goal.
+  // Completion keeps forecast profit and moves the order's profit into realized profit.
   await openTab('dashboard');
-  await expect(page.locator('#dashProfit')).not.toHaveText(profitBeforeTestOrder);
-  await expect(page.locator('#dashProfitMeta')).toContainText('Csak teljesített rendelések');
+  await expect(page.locator('#dashProfit')).toHaveText(forecastWithPendingOrder);
+  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
-  await expect(page.locator('#statsProfitGoal')).toContainText('Realizált profit');
-  await expect(page.locator('#statsProfitGoal')).not.toContainText('Várható havi profit');
-  await mark('profit KPI and charts use completed orders only');
+  await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
+  await expect(page.locator('#statsProfitGoal')).toContainText('Ebből realizált');
+  await mark('forecast and realized profit remain separately accounted');
 
   await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await mark('returned to dashboard');
