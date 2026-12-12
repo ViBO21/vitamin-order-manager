@@ -112,7 +112,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('#olist')).toContainText('31 800 Ft', { timeout: 20000 });
   await mark('multi-product order completed');
-  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await mark('returned to dashboard');
   await page.locator('[data-tab="reorders"]:visible').click();
   await mark('opened reorder list');
