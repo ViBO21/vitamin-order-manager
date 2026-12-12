@@ -68,7 +68,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#auth')).toBeHidden();
   await mark('app visible after login');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
-  const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Ebből realizált');
 
@@ -102,7 +102,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await openTab('dashboard');
   await expect(page.locator('#dashProfit')).not.toHaveText(profitBeforeTestOrder);
   const forecastWithPendingOrder = await page.locator('#dashProfit').innerText();
-  const realizedWithPendingOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  const realizedWithPendingOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
   expect(realizedWithPendingOrder).toBe(realizedBeforeTestOrder);
   await openTab('orders');
   await page.locator('.btn-edit[data-edit="orders"]:visible').first().click();
@@ -132,7 +132,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   // Completion keeps forecast profit and moves the order's profit into realized profit.
   await openTab('dashboard');
   await expect(page.locator('#dashProfit')).toHaveText(forecastWithPendingOrder);
-  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
   expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
   await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
