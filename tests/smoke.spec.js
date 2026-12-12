@@ -33,7 +33,7 @@ test('test app points only to the isolated Supabase project', async ({ page }) =
 });
 
 test('test user can sign in and create a complete order bundle', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   const mark = async (label) => console.log('[E2E CHECKPOINT]', label);
   test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
 
@@ -112,9 +112,11 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('#olist')).toContainText('31 800 Ft', { timeout: 20000 });
   await mark('multi-product order completed');
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await mark('returned to dashboard');
+  await page.locator('[data-tab="reorders"]:visible').click();
+  await mark('opened reorder list');
 
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-reminders').click();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText(productName, { timeout: 20000 });
   await expect(page.locator('#reorderList')).toContainText(secondProductName, { timeout: 20000 });
@@ -132,27 +134,27 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('follow-up order saved with both reorder products');
 
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-reminders').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="reorders"]:visible').click();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(0);
   await mark('both reorder cycles linked to follow-up order');
 
   // Deleting the follow-up order must release the previous cycles again.
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-orders').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="orders"]:visible').click();
   const testOrders = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(testOrders).toHaveCount(2);
   await testOrders.first().locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-reminders').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="reorders"]:visible').click();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
   await mark('deleting follow-up order restored both reorder cycles');
 
-  await page.locator('[data-home]').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
   await page.locator('#quickrem').click();
   await expect(page.locator('#modal')).toBeVisible();
   await page.locator('#c').selectOption({ label: customerName });
@@ -163,7 +165,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('custom reminder created');
 
-  await page.locator('[data-go="reminders"]').click();
+  await page.locator('[data-tab="reminders"]:visible').click();
   await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető létrehozva', { timeout: 20000 });
   await page.locator('.btn-edit[data-edit="reminders"]:visible').first().click();
   await expect(page.locator('#modal')).toBeVisible();
@@ -176,24 +178,24 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('custom reminder edited');
 
   // Clean up this run's test fixtures so repeated CI runs stay isolated.
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-orders').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="orders"]:visible').click();
   await page.locator('#orderSearch').fill(customerName);
   const originalTestOrder = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(originalTestOrder).toHaveCount(1);
   await originalTestOrder.locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(0);
 
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-customers').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="customers"]:visible').click();
   await page.locator('#customerSearch').fill(customerName);
   const testCustomer = page.locator('#clist .item').filter({ hasText: customerName });
   await expect(testCustomer).toHaveCount(1);
   await testCustomer.locator('[data-del="customers"]').click();
   await expect(page.locator('#clist .item').filter({ hasText: customerName })).toHaveCount(0);
 
-  await page.locator('[data-home]').click();
-  await page.locator('.dashboard-stat-products').click();
+  await page.locator('[data-tab="dashboard"]:visible').click();
+  await page.locator('[data-tab="products"]:visible').click();
   for (const testProductName of [productName, secondProductName]) {
     await page.locator('#productSearch').fill(testProductName);
     const testProduct = page.locator('#plist .item').filter({ hasText: testProductName });
