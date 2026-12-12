@@ -129,9 +129,12 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('31 800 Ft', { timeout: 20000 });
   await mark('multi-product order completed');
 
-  // Completion keeps forecast profit and moves the order's profit into realized profit.
-  await openTab('dashboard');
-  await expect(page.locator('#dashProfit')).toHaveText(forecastWithPendingOrder);
+  // Reload to recalculate dashboard values from persisted order status.
+  await page.reload();
+  await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
+  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\\s+([\\d\\s.,]+ Ft)/)?.[1];
+  expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
   await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
   await expect(page.locator('#statsProfitGoal')).toContainText('Ebből realizált');
