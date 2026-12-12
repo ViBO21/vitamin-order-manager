@@ -106,7 +106,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist')).toContainText('25 400 Ft', { timeout: 20000 });
   await mark('existing order edited and updated total visible');
 
-  await page.locator('button[data-tab="dashboard"]:visible').first().click();
+  await page.locator('[data-home]').click();
   await page.locator('#quickrem').click();
   await expect(page.locator('#modal')).toBeVisible();
   await page.locator('#c').selectOption({ label: customerName });
