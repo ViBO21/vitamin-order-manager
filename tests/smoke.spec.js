@@ -142,7 +142,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('[data-go="orders"]').click();
   const testOrders = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(testOrders).toHaveCount(2);
-  await testOrders.last().locator('[data-del="orders"]').click();
+  await testOrders.first().locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
   await page.locator('[data-home]').click();
   await page.locator('.dashboard-stat-reminders').click();
