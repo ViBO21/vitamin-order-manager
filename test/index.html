@@ -906,7 +906,7 @@ async function exportFullBackup(button,info){
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     const total=Object.values(backup.tables).reduce((sum,rows)=>sum+rows.length,0);
-    info.textContent="A teljes adatmentés elkészült. "+total+" rekord került a JSON-fájlba az öt adattáblából.";
+    info.textContent="A teljes adatmentés elkészült. "+total+" rekord került a JSON-fájlba a hat adattáblából.";
   }catch(error){
     info.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");
   }finally{
