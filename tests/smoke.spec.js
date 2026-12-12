@@ -141,7 +141,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
 
   // Deleting the follow-up order must release the previous cycles again.
   await page.locator('[data-home]').click();
-  await page.locator('[data-go="orders"]').click();
+  await page.locator('.dashboard-stat-orders').click();
   const testOrders = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(testOrders).toHaveCount(2);
   await testOrders.first().locator('[data-del="orders"]').click();
@@ -174,5 +174,33 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető módosítva', { timeout: 20000 });
   await mark('custom reminder edited');
+
+  // Clean up this run's test fixtures so repeated CI runs stay isolated.
+  await page.locator('[data-home]').click();
+  await page.locator('.dashboard-stat-orders').click();
+  await page.locator('#orderSearch').fill(customerName);
+  const originalTestOrder = page.locator('#olist .item').filter({ hasText: customerName });
+  await expect(originalTestOrder).toHaveCount(1);
+  await originalTestOrder.locator('[data-del="orders"]').click();
+  await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(0);
+
+  await page.locator('[data-home]').click();
+  await page.locator('.dashboard-stat-customers').click();
+  await page.locator('#customerSearch').fill(customerName);
+  const testCustomer = page.locator('#clist .item').filter({ hasText: customerName });
+  await expect(testCustomer).toHaveCount(1);
+  await testCustomer.locator('[data-del="customers"]').click();
+  await expect(page.locator('#clist .item').filter({ hasText: customerName })).toHaveCount(0);
+
+  await page.locator('[data-home]').click();
+  await page.locator('.dashboard-stat-products').click();
+  for (const testProductName of [productName, secondProductName]) {
+    await page.locator('#productSearch').fill(testProductName);
+    const testProduct = page.locator('#plist .item').filter({ hasText: testProductName });
+    await expect(testProduct).toHaveCount(1);
+    await testProduct.locator('[data-del="products"]').click();
+    await expect(page.locator('#plist .item').filter({ hasText: testProductName })).toHaveCount(0);
+  }
+  await mark('all test customers, products, orders and reminders cleaned');
   expect(unexpectedAlerts).toEqual([]);
 });
