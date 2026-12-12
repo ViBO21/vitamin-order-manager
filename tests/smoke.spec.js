@@ -166,6 +166,44 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#clist .item').filter({ hasText: restoreTestName })).toHaveCount(0, { timeout: 20000 });
   await mark('authenticated restore RPC merge verified and isolated fixture cleaned');
 
+  // Safe replace round-trip: export the entire isolated TEST project first, then replace it with that exact backup.
+  await openTab('backup');
+  const fullExportChoice = page.locator('#backup [data-backup-choice="full"]');
+  const fullExportDownloadPromise = page.waitForEvent('download');
+  await fullExportChoice.click();
+  const fullExportDownload = await fullExportDownloadPromise;
+  const fullExportPath = await fullExportDownload.path();
+  expect(fullExportPath, 'Full backup export must produce a downloadable JSON file').toBeTruthy();
+  await expect(page.locator('#backupChoiceInfo')).toContainText('a hat adattáblából', { timeout: 20000 });
+  await mark('full six-table backup exported from isolated test project');
+
+  await page.locator('#backup [data-backup-choice="restore"]').click();
+  const replaceFile = page.locator('#backupChoiceInfo input[type="file"]');
+  await replaceFile.setInputFiles({
+    name: fullExportDownload.suggestedFilename(),
+    mimeType: 'application/json',
+    buffer: require('fs').readFileSync(fullExportPath)
+  });
+  await expect(page.locator('[name="restore-mode"][value="replace"]')).toBeEnabled();
+  await page.locator('[name="restore-mode"][value="replace"]').check();
+
+  // The UI requires a fresh safety export before enabling confirmation.
+  const safetyDownloadPromise = page.waitForEvent('download');
+  await page.locator('[data-restore-safety]').click();
+  const safetyDownload = await safetyDownloadPromise;
+  expect(await safetyDownload.path(), 'Pre-restore safety backup must download').toBeTruthy();
+  await expect(page.locator('[data-restore-safety-status]')).toContainText('biztonsági mentés elkészült', { timeout: 20000 });
+  await page.locator('[data-restore-confirm]').check();
+  await expect(page.locator('[data-restore-run]')).toBeEnabled();
+
+  const replaceNavigation = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.locator('[data-restore-run]').click();
+  await expect(page.locator('[data-restore-result]')).toContainText('Sikeres visszaállítás', { timeout: 30000 });
+  await replaceNavigation;
+  await expect(page.locator('#app')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('#auth')).toBeHidden({ timeout: 30000 });
+  await mark('authenticated full replace round-trip verified using identical isolated TEST project backup');
+
   await openTab('dashboard');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
   const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált\s+([\d\s.,]+ Ft)/)?.[1];
