@@ -968,9 +968,11 @@ function validateRestoreBackup(data){
   return keys;
 }
 function renderRestorePreview(info){
+  const fileInput=info.querySelector('[data-restore-file]');
   const keys=Object.keys(restoreBackupData.tables),full=restoreTableNames.every(key=>keys.includes(key));
   const counts=keys.map(key=>"<li>"+esc(restoreTableLabels[key])+": <strong>"+restoreBackupData.tables[key].length+"</strong> rekord</li>").join("");
   info.innerHTML=`<strong>Mentés előnézete</strong><p style="margin:8px 0">Készült: ${esc(restoreBackupData.created_at||"Ismeretlen dátum")}</p><ul style="margin:8px 0 14px;padding-left:20px">${counts}</ul><label style="display:block;margin:12px 0 6px">Visszaállítás módja</label><div class="backup-check-list"><label><input type="radio" name="restore-mode" value="merge" checked>Összefésülés – a meglévő adatok megmaradnak, az azonos ID-jú rekordok frissülnek.</label><label><input type="radio" name="restore-mode" value="replace" ${full?"":"disabled"}>Teljes csere – a jelenlegi adatok helyére kerül a mentés.</label></div>${full?"":"<p class='danger'>Ez részleges mentés. Teljes csere nem engedélyezett, csak összefésülés.</p>"}<div style="border-top:1px solid var(--b);padding-top:12px;margin-top:12px"><button type="button" class="secondary" data-restore-safety>Jelenlegi adatok biztonsági mentése</button><p data-restore-safety-status aria-live="polite" style="margin:8px 0"></p><label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0"><input type="checkbox" data-restore-confirm style="margin-top:3px;accent-color:#d6ad55">Letöltöttem a jelenlegi adataim biztonsági mentését, és ellenőriztem, hogy a megfelelő fájlt választottam ki.</label><button type="button" class="primary" data-restore-run disabled>Visszaállítás indítása</button><p data-restore-result aria-live="polite" style="margin:10px 0 0"></p></div>`;
+  if(fileInput)info.prepend(fileInput);
   info.querySelector("[data-restore-safety]").onclick=event=>downloadCurrentSafetyBackup(event.currentTarget,info);
   const confirmBox=info.querySelector("[data-restore-confirm]"),run=info.querySelector("[data-restore-run]");
   confirmBox.onchange=()=>{run.disabled=!confirmBox.checked;};run.onclick=()=>executeBackupRestore(run,info);
