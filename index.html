@@ -878,7 +878,7 @@ async function exportFullBackup(button,info){
   try{
     const {data:{user},error:authError}=await sb.auth.getUser();
     if(authError||!user)throw new Error("A mentéshez be kell jelentkezned.");
-    const tables=["vom_customers","vom_products","vom_orders","vom_order_items","vom_reminders"];
+    const tables=["vom_customers","vom_products","vom_orders","vom_order_items","vom_reminders","vom_push_subscriptions"];
     const backup={format:"Vitamin Order Manager backup",version:1,created_at:new Date().toISOString(),tables:{}};
     for(const table of tables){
       let rows=[],from=0,batchSize=1000;
@@ -957,8 +957,8 @@ async function exportSelectedBackup(button,info){
   }
 }
 let restoreBackupData=null;
-const restoreTableNames=["vom_customers","vom_products","vom_orders","vom_order_items","vom_reminders"];
-const restoreTableLabels={vom_customers:"Ügyfelek",vom_products:"Termékek",vom_orders:"Rendelések",vom_order_items:"Rendelési tételek",vom_reminders:"Emlékeztetők"};
+const restoreTableNames=["vom_customers","vom_products","vom_orders","vom_order_items","vom_reminders","vom_push_subscriptions"];
+const restoreTableLabels={vom_customers:"Ügyfelek",vom_products:"Termékek",vom_orders:"Rendelések",vom_order_items:"Rendelési tételek",vom_reminders:"Emlékeztetők",vom_push_subscriptions:"Push értesítési eszközök"};
 function validateRestoreBackup(data){
   if(!data||typeof data!=="object"||Array.isArray(data)||data.format!=="Vitamin Order Manager backup"||data.version!==1||!data.tables||typeof data.tables!=="object"||Array.isArray(data.tables))throw new Error("A fájl nem érvényes vagy nem támogatott Vitamin Order Manager-mentés.");
   const keys=Object.keys(data.tables);
@@ -987,7 +987,7 @@ async function downloadCurrentSafetyBackup(button,info){
 }
 async function executeBackupRestore(button,info){
   const mode=info.querySelector('[name="restore-mode"]:checked')?.value;if(!restoreBackupData||!mode)return;
-  if(mode==="replace"&&!restoreTableNames.every(key=>Object.prototype.hasOwnProperty.call(restoreBackupData.tables,key))){alert("Teljes cseréhez mind az öt adattáblának szerepelnie kell a mentésben.");return;}
+  if(mode==="replace"&&!restoreTableNames.every(key=>Object.prototype.hasOwnProperty.call(restoreBackupData.tables,key))){alert("Teljes cseréhez mind a hat adattáblának szerepelnie kell a mentésben.");return;}
   const total=Object.values(restoreBackupData.tables).reduce((sum,rows)=>sum+rows.length,0),warning=mode==="replace"?"A TELJES CSERE törli a jelenlegi adatokat, majd a mentés tartalmát tölti vissza.":"Az összefésülés a mentésben szereplő rekordokat hozzáadja vagy azonos ID esetén frissíti.";
   if(!window.confirm(warning+" Összesen "+total+" rekord feldolgozása következik. Biztosan folytatod?"))return;
   button.disabled=true;const result=info.querySelector("[data-restore-result]");result.textContent="Visszaállítás folyamatban…";
@@ -1001,7 +1001,7 @@ async function loadRestoreFile(file,info){
 document.querySelectorAll("[data-backup-choice]").forEach(button=>button.onclick=()=>{
   document.querySelectorAll("[data-backup-choice]").forEach(item=>item.classList.toggle("selected",item===button));const info=$("backupChoiceInfo");
   if(button.dataset.backupChoice==="full"){restoreBackupData=null;exportFullBackup(button,info);}
-  else if(button.dataset.backupChoice==="selected"){restoreBackupData=null;info.innerHTML=`<strong>Válaszd ki a menteni kívánt adattípusokat:</strong><div class="backup-check-list"><label><input type="checkbox" data-backup-table value="vom_customers" checked>Ügyfelek</label><label><input type="checkbox" data-backup-table value="vom_products" checked>Termékek</label><label><input type="checkbox" data-backup-table value="vom_orders" checked>Rendelések</label><label><input type="checkbox" data-backup-table value="vom_order_items" checked>Rendelési tételek</label><label><input type="checkbox" data-backup-table value="vom_reminders" checked>Emlékeztetők</label></div><p style="margin:8px 0 14px;color:var(--m)">A kapcsolódó adatok megőrzéséhez rendeléseknél érdemes az ügyfeleket és a rendelési tételeket is kijelölni.</p><button type="button" class="primary" data-export-selected>Kiválasztott adatok mentése</button><p data-selected-result aria-live="polite" style="margin:12px 0 0"></p>`;info.classList.remove("hidden");info.querySelector("[data-export-selected]").onclick=event=>exportSelectedBackup(event.currentTarget,info);}
+  else if(button.dataset.backupChoice==="selected"){restoreBackupData=null;info.innerHTML=`<strong>Válaszd ki a menteni kívánt adattípusokat:</strong><div class="backup-check-list"><label><input type="checkbox" data-backup-table value="vom_customers" checked>Ügyfelek</label><label><input type="checkbox" data-backup-table value="vom_products" checked>Termékek</label><label><input type="checkbox" data-backup-table value="vom_orders" checked>Rendelések</label><label><input type="checkbox" data-backup-table value="vom_order_items" checked>Rendelési tételek</label><label><input type="checkbox" data-backup-table value="vom_reminders" checked>Emlékeztetők</label><label><input type="checkbox" data-backup-table value="vom_push_subscriptions" checked>Push értesítési eszközök</label></div><p style="margin:8px 0 14px;color:var(--m)">A kapcsolódó adatok megőrzéséhez rendeléseknél érdemes az ügyfeleket és a rendelési tételeket is kijelölni.</p><button type="button" class="primary" data-export-selected>Kiválasztott adatok mentése</button><p data-selected-result aria-live="polite" style="margin:12px 0 0"></p>`;info.classList.remove("hidden");info.querySelector("[data-export-selected]").onclick=event=>exportSelectedBackup(event.currentTarget,info);}
   else{restoreBackupData=null;info.innerHTML=`<strong>Válaszd ki a korábban letöltött JSON-mentést:</strong><input type="file" accept=".json,application/json" data-restore-file style="display:block;width:100%;margin:12px 0"><div data-restore-preview aria-live="polite">A fájl kiválasztása után megjelenik az előnézet és a visszaállítási lehetőség.</div>`;info.classList.remove("hidden");info.querySelector("[data-restore-file]").onchange=event=>loadRestoreFile(event.currentTarget.files?.[0],info);}
 });
 
