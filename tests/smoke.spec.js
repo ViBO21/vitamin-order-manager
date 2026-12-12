@@ -77,8 +77,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#backupChoiceInfo')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('#backupChoiceInfo')).toContainText('Válaszd ki a korábban letöltött JSON-mentést:', { timeout: 10000 });
   await mark('restore panel opened');
-  const restoreFile = page.locator('#backupChoiceInfo [data-restore-file]');
-  await expect(restoreFile).toBeVisible({ timeout: 10000 });
+  const restoreFile = page.locator('#backupChoiceInfo input[type="file"]');
+  await expect(restoreFile).toHaveCount(1, { timeout: 10000 });
   const partialBackup = {
     format: 'Vitamin Order Manager backup',
     version: 1,
