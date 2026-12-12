@@ -3,6 +3,13 @@ const { test, expect } = require('@playwright/test');
 const testEmail = process.env.TEST_EMAIL;
 const testPassword = process.env.TEST_PASSWORD;
 
+const extractRealizedProfit = (text) => {
+  const marker = text.indexOf('Ebből realizált');
+  if (marker < 0) return null;
+  const amount = text.slice(marker + 'Ebből realizált'.length).match(/\\d[\\d\\s.,]*/u)?.[0];
+  return amount ? amount.replace(/\\D/g, '') : null;
+};
+
 test('test environment is clearly marked and login screen loads', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle(/Vitamin Order Manager.*TESZT/);
@@ -206,7 +213,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
 
   await openTab('dashboard');
   const profitBeforeTestOrder = await page.locator('#dashProfit').innerText();
-  const realizedBeforeTestOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált[\s\S]{0,40}?(\d[\d\p{Zs}.,]*)/u)?.[1]?.replace(/\D/g, '');
+  await expect.poll(async () => extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText())).not.toBeNull();
+  const realizedBeforeTestOrder = extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText());
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Ebből realizált');
 
@@ -240,7 +248,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await openTab('dashboard');
   await expect(page.locator('#dashProfit')).not.toHaveText(profitBeforeTestOrder);
   const forecastWithPendingOrder = await page.locator('#dashProfit').innerText();
-  const realizedWithPendingOrder = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált[\s\S]{0,40}?(\d[\d\p{Zs}.,]*)/u)?.[1]?.replace(/\D/g, '');
+  const realizedWithPendingOrder = extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText());
   expect(realizedWithPendingOrder).toBe(realizedBeforeTestOrder);
   await openTab('orders');
   await page.locator('.btn-edit[data-edit="orders"]:visible').first().click();
@@ -271,7 +279,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.reload();
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#dashboardProfitGoal')).toContainText('Várható havi profit');
-  const realizedAfterCompletion = (await page.locator('#dashboardProfitGoal').innerText()).match(/Ebből realizált[\s\S]{0,40}?(\d[\d\p{Zs}.,]*)/u)?.[1]?.replace(/\D/g, '');
+  const realizedAfterCompletion = extractRealizedProfit(await page.locator('#dashboardProfitGoal').innerText());
   expect(realizedAfterCompletion).not.toBe(realizedWithPendingOrder);
   await openTab('stats');
   await expect(page.locator('#statsProfitGoal')).toContainText('Várható havi profit');
