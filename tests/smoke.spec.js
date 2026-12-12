@@ -35,6 +35,11 @@ test('test app points only to the isolated Supabase project', async ({ page }) =
 test('test user can sign in and create a complete order bundle', async ({ page }) => {
   test.setTimeout(180000);
   const mark = async (label) => console.log('[E2E CHECKPOINT]', label);
+  const openTab = async (name) => {
+    const button = page.locator(`[data-tab="${name}"]`);
+    if (!(await button.isVisible())) await page.locator('#mobileMenu').click();
+    await button.click();
+  };
   test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
 
   const unexpectedAlerts = [];
@@ -178,7 +183,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#modal')).toBeHidden({ timeout: 20000 });
   await mark('custom reminder created');
 
-  await page.locator('[data-tab="reminders"]:visible').click();
+  await openTab('reminders');
   await expect(page.locator('#rlist')).toContainText('PW TEST emlékeztető létrehozva', { timeout: 20000 });
   await page.locator('.btn-edit[data-edit="reminders"]:visible').first().click();
   await expect(page.locator('#modal')).toBeVisible();
@@ -191,24 +196,24 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await mark('custom reminder edited');
 
   // Clean up this run's test fixtures so repeated CI runs stay isolated.
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="orders"]:visible').click();
+  await openTab('dashboard');
+  await openTab('orders');
   await page.locator('#orderSearch').fill(customerName);
   const originalTestOrder = page.locator('#olist .item').filter({ hasText: customerName });
   await expect(originalTestOrder).toHaveCount(1);
   await originalTestOrder.locator('[data-del="orders"]').click();
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(0);
 
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="customers"]:visible').click();
+  await openTab('dashboard');
+  await openTab('customers');
   await page.locator('#customerSearch').fill(customerName);
   const testCustomer = page.locator('#clist .item').filter({ hasText: customerName });
   await expect(testCustomer).toHaveCount(1);
   await testCustomer.locator('[data-del="customers"]').click();
   await expect(page.locator('#clist .item').filter({ hasText: customerName })).toHaveCount(0);
 
-  await page.locator('[data-tab="dashboard"]:visible').click();
-  await page.locator('[data-tab="products"]:visible').click();
+  await openTab('dashboard');
+  await openTab('products');
   for (const testProductName of [productName, secondProductName]) {
     await page.locator('#productSearch').fill(testProductName);
     const testProduct = page.locator('#plist .item').filter({ hasText: testProductName });
