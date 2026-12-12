@@ -117,7 +117,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await page.locator('.dashboard-stat-reminders').click();
   await mark('opened reorder list');
 
-  await page.locator('#reorderFilters summary').click();
+  await page.locator('#reorderFilters').evaluate(el => { el.open = true; });
+  await expect(page.locator('#reorderSearch')).toBeVisible();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText(productName, { timeout: 20000 });
   await expect(page.locator('#reorderList')).toContainText(secondProductName, { timeout: 20000 });
@@ -140,10 +141,12 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#app')).toBeVisible({ timeout: 20000 });
   await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await page.locator('.dashboard-stat-reminders').click();
-  await page.locator('#reorderFilters summary').click();
+  await page.locator('#reorderFilters').evaluate(el => { el.open = true; });
+  await expect(page.locator('#reorderSearch')).toBeVisible();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
-  await page.locator('#reorderFilters summary').click();
+  await page.locator('#reorderFilters').evaluate(el => { el.open = true; });
+  await expect(page.locator('#reorderSearch')).toBeVisible();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList')).toContainText('Rendelés rögzítve', { timeout: 20000 });
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(0);
@@ -158,7 +161,8 @@ test('test user can sign in and create a complete order bundle', async ({ page }
   await expect(page.locator('#olist .item').filter({ hasText: customerName })).toHaveCount(1, { timeout: 20000 });
   await page.getByRole('link', { name: 'Vissza az áttekintéshez' }).click();
   await page.locator('.dashboard-stat-reminders').click();
-  await page.locator('#reorderFilters summary').click();
+  await page.locator('#reorderFilters').evaluate(el => { el.open = true; });
+  await expect(page.locator('#reorderSearch')).toBeVisible();
   await page.locator('#reorderSearch').fill(customerName);
   await expect(page.locator('#reorderList [data-start-order]')).toHaveCount(2);
   await mark('deleting follow-up order restored both reorder cycles');
