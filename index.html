@@ -1535,8 +1535,6 @@ function render(){
   });
   const completeProfitOrderIds=new Set([...profitRowsByOrder.entries()].filter(([id,rows])=>rows.length>0&&rows.every(item=>item.settlement_type==="commission"||(item.settlement_type==="purchase"&&item.cost_unit_price!==null&&item.cost_unit_price!==undefined))).map(([id])=>id));
   const profitRows=[...profitRowsByOrder.entries()].filter(([id])=>completeProfitOrderIds.has(id)).flatMap(([,rows])=>rows);
-  const completedProfitOrderIds=new Set(profitOrders.filter(order=>completeProfitOrderIds.has(order.id)).map(order=>order.id));
-  const realizedProfitRows=profitRows.filter(item=>completedProfitOrderIds.has(item.order_id));
   const profitMonthKey=order=>(order.completed_at||order.order_date||"").slice(0,7);
   const monthlyProfit=monthKeys.map(month=>{const monthOrders=profitOrders.filter(order=>profitMonthKey(order)===month.key&&completeProfitOrderIds.has(order.id));const profit=profitRows.filter(item=>monthOrders.some(order=>order.id===item.order_id)&&item.settlement_type!=="commission").reduce((sum,item)=>sum+(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0),0);return {...month,profit,orders:monthOrders.length}});
   const maxMonthlyProfit=Math.max(1,...monthlyProfit.map(item=>Math.max(0,item.profit)));
@@ -1603,12 +1601,6 @@ function render(){
   const currentDay=currentDate.getDate();
   const daysInMonth=new Date(currentDate.getFullYear(),currentDate.getMonth()+1,0).getDate();
   const daysRemaining=Math.max(0,daysInMonth-currentDay);
-  const currentMonthRealizedProfit=realizedProfitRows.filter(item=>{
-    const order=profitOrders.find(entry=>entry.id===item.order_id);
-    return order&&(order.completed_at||order.order_date||"").slice(0,7)===currentMonthKey;
-  }).reduce((sum,item)=>sum+(item.settlement_type==="commission"
-    ?commissionForGross(Number(item.unit_price||0))*Number(item.quantity||0)
-    :(Number(item.unit_price||0)-Number(item.cost_unit_price||0))*Number(item.quantity||0)),0);
   const targetGap=Math.max(0,MONTHLY_PROFIT_TARGET-currentMonthProfit);
   const targetProgress=Math.min(100,currentMonthProfit/MONTHLY_PROFIT_TARGET*100);
   const paceTarget=MONTHLY_PROFIT_TARGET*currentDay/daysInMonth;
