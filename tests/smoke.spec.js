@@ -70,8 +70,15 @@ test('test user can sign in and create a complete order bundle', async ({ page }
 
   // Exercise backup JSON validation and preview without calling the restore RPC.
   await openTab('backup');
-  await page.locator('[data-backup-choice="restore"]').click();
-  const restoreFile = page.locator('[data-restore-file]');
+  await expect(page.locator('#backup')).toBeVisible({ timeout: 10000 });
+  const restoreChoice = page.locator('#backup [data-backup-choice="restore"]');
+  await expect(restoreChoice).toBeVisible({ timeout: 10000 });
+  await restoreChoice.click();
+  await expect(page.locator('#backupChoiceInfo')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#backupChoiceInfo')).toContainText('Válaszd ki a korábban letöltött JSON-mentést:', { timeout: 10000 });
+  await mark('restore panel opened');
+  const restoreFile = page.locator('#backupChoiceInfo [data-restore-file]');
+  await expect(restoreFile).toBeVisible({ timeout: 10000 });
   const partialBackup = {
     format: 'Vitamin Order Manager backup',
     version: 1,
