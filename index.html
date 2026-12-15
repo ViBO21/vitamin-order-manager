@@ -1498,6 +1498,15 @@ async function load(){
   if(itemsError)throw Error(itemsError.message);
   d.orderItems=orderItems||[];
   render();
+  const reminderId=new URLSearchParams(location.search).get("reminder");
+  if(reminderId){
+    const reminder=d.reminders.find(item=>item.id===reminderId);
+    if(reminder){
+      tab("reminders");
+      editReminder(reminder);
+      history.replaceState(null,"",location.pathname+"#reminders");
+    }
+  }
 }
 function render(){
   const dueReorders=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder"&&x.reorder_status==="pending"&&!x.followup_order_id);
