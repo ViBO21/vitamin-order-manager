@@ -1515,7 +1515,13 @@ async function load(){
   render();
   const reminderId=new URLSearchParams(location.search).get("reminder");
   if(reminderId){
-    await openReminderById(reminderId);
+    const reminder=d.reminders.find(item=>item.id===reminderId);
+    if(reminder){
+      close();
+      tab("reminders");
+      editReminder(reminder);
+      history.replaceState(null,"",location.pathname+"#reminders");
+    }
   }
 }
 function render(){
