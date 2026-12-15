@@ -1487,6 +1487,21 @@ function editReminder(x){
     ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
   );
 }
+async function openReminderById(reminderId){
+  if(!reminderId)return;
+  close();
+  await load();
+  const reminder=d.reminders.find(item=>item.id===reminderId);
+  if(!reminder){alert("A megnyitni kívánt emlékeztető már nem található.");return}
+  tab("reminders");
+  editReminder(reminder);
+  history.replaceState(null,"",location.pathname+"#reminders");
+}
+navigator.serviceWorker?.addEventListener("message",async event=>{
+  if(event.data?.type!=="OPEN_REMINDER"||!event.data.reminderId)return;
+  try{await openReminderById(event.data.reminderId)}
+  catch(error){alert("Az emlékeztető megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"))}
+});
 async function load(){
   for(const n of ["customers","products","orders","reminders"]){
     const sortColumn=n==="reminders"?"due_date":"created_at";
@@ -1500,12 +1515,7 @@ async function load(){
   render();
   const reminderId=new URLSearchParams(location.search).get("reminder");
   if(reminderId){
-    const reminder=d.reminders.find(item=>item.id===reminderId);
-    if(reminder){
-      tab("reminders");
-      editReminder(reminder);
-      history.replaceState(null,"",location.pathname+"#reminders");
-    }
+    await openReminderById(reminderId);
   }
 }
 function render(){
