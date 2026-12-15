@@ -15,16 +15,21 @@ self.addEventListener("notificationclick", event => {
   event.waitUntil((async () => {
     const open = await clients.matchAll({ type: "window", includeUncontrolled: true });
     const reminderId = new URL(target).searchParams.get("reminder");
-    for (const client of open) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        if (reminderId) {
+    const appClients = open.filter(client => client.url.startsWith(self.location.origin));
+    if (appClients.length) {
+      if (reminderId) {
+        // Küldjük el minden nyitott appablaknak: iOS-en több kliens is
+        // lehet, és a matchAll() sorrendje nem garantálja az aktív ablakot.
+        for (const client of appClients) {
           client.postMessage({ type: "OPEN_REMINDER", reminderId });
-        } else if ("navigate" in client) {
-          await client.navigate(target);
         }
-        await client.focus();
-        return;
+      } else {
+        const targetClient = appClients.find(client => client.focused) || appClients[0];
+        if ("navigate" in targetClient) await targetClient.navigate(target);
       }
+      const targetClient = appClients.find(client => client.focused) || appClients[0];
+      if ("focus" in targetClient) await targetClient.focus();
+      return;
     }
     if (clients.openWindow) await clients.openWindow(target);
   })());
