@@ -14,9 +14,14 @@ self.addEventListener("notificationclick", event => {
   const target = new URL(event.notification.data?.url || "./", self.location.origin).href;
   event.waitUntil((async () => {
     const open = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    const reminderId = new URL(target).searchParams.get("reminder");
     for (const client of open) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        if ("navigate" in client) await client.navigate(target);
+        if (reminderId) {
+          client.postMessage({ type: "OPEN_REMINDER", reminderId });
+        } else if ("navigate" in client) {
+          await client.navigate(target);
+        }
         await client.focus();
         return;
       }
