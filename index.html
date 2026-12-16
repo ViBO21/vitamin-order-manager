@@ -1151,6 +1151,11 @@ async function add(table,obj){
   if(error)alert(error.message);else{close();await load()}
 }
 async function update(table,id,obj){
+  if(table==="reminders"){
+    const current=d.reminders.find(r=>r.id===id);
+    const scheduleChanged=current&&(["due_date","customer_id","product_name"].some(key=>Object.prototype.hasOwnProperty.call(obj,key)&&obj[key]!==current[key]));
+    if(scheduleChanged)obj={...obj,push_sent_at:null};
+  }
   const {error}=await sb.from("vom_"+table).update(obj).eq("id",id);
   if(error)alert(error.message);else{close();await load()}
 }
