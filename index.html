@@ -1153,7 +1153,7 @@ async function add(table,obj){
 async function update(table,id,obj){
   if(table==="reminders"){
     const current=d.reminders.find(r=>r.id===id);
-    const scheduleChanged=current&&(["due_date","customer_id","product_name"].some(key=>Object.prototype.hasOwnProperty.call(obj,key)&&obj[key]!==current[key]));
+    const scheduleChanged=current&&(["due_date","due_time","customer_id","product_name"].some(key=>Object.prototype.hasOwnProperty.call(obj,key)&&obj[key]!==current[key]));
     if(scheduleChanged)obj={...obj,push_sent_at:null};
   }
   const {error}=await sb.from("vom_"+table).update(obj).eq("id",id);
@@ -1486,10 +1486,10 @@ function editReminder(x){
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts(reminderCustomerId(x))}</select></div>
     ${productsHtml}
     <div class="field"><label>${linkedOrder?"Emlékeztető tárgya":"Termék neve"}</label><input id="prod" value="${esc(x.product_name||"")}"></div>
-    <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}"></div>
+    <div class="formgrid"><div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${x.due_date||today()}" required></div><div class="field"><label>Push időpontja</label><input id="time" type="time" value="${x.due_time||"09:00"}"></div></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note">${esc(x.note||"")}</textarea></div>
     <div class="field reminder-completed-field"><label class="reminder-completed-label" for="completed"><input id="completed" type="checkbox" ${x.completed?"checked":""}>Teljesítve</label></div>`,
-    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:$("completed").checked})}
+    ()=>{if(!$("c").value)return alert("Válassz ügyfelet.");if(!$("date").value)return alert("Add meg az emlékeztető dátumát.");update("reminders",x.id,{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,due_time:$("time").value||null,note:$("note").value,completed:$("completed").checked})}
   );
 }
 async function openReminderById(reminderId){
@@ -1833,9 +1833,9 @@ function reminder(){
   modal("Új emlékeztető",`
     <div class="field"><label>Ügyfél *</label><select id="c">${customerOpts()}</select></div>
     <div class="field"><label>Termék neve</label><input id="prod" placeholder="Pl. D3-vitamin 2000 NE"></div>
-    <div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${today()}"></div>
+    <div class="formgrid"><div class="field"><label>Jelzés dátuma *</label><input id="date" type="date" value="${today()}" required></div><div class="field"><label>Push időpontja</label><input id="time" type="time" value="09:00"></div></div>
     <div class="field"><label>Megjegyzés</label><textarea id="note"></textarea></div>`,
-    ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,note:$("note").value,completed:false,reminder_type:"custom"})}
+    ()=>{if(!$("c").value)return alert("Előbb hozz létre ügyfelet.");if(!$("date").value)return alert("Add meg az emlékeztető dátumát.");add("reminders",{customer_id:$("c").value,product_name:$("prod").value,due_date:$("date").value,due_time:$("time").value||null,note:$("note").value,completed:false,reminder_type:"custom",push_sent_at:null})}
   );
 }
 const addReminderButton=$("addr");if(addReminderButton)addReminderButton.onclick=reminder;$("quickrem").onclick=reminder;
