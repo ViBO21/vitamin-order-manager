@@ -115,10 +115,10 @@ async function inspectPage(url: string) {
         category: plain(offer.category) ?? plain(p.category),
         variant: "",
         supplier_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? price : null,
-        supplier_currency: currency || "HUF",
+        supplier_currency: "HUF",
         customer_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? Math.round(price * 0.9 * 100) / 100 : null,
         customer_currency: "HUF",
-        settlement_type: "commission",
+        settlement_type: "commission",\n        catalog_status: Number.isFinite(price) && price > 0 && currency === "HUF" ? "ready" : "needs_review",\n        catalog_issue: Number.isFinite(price) && price > 0 && currency === "HUF" ? null : "Hiányzó, nulla vagy nem HUF pénznemű forrásár",
       });
     }
     return { url, products: result, error: null };
