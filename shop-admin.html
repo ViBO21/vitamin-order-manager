@@ -90,9 +90,25 @@ $("importCatalog").addEventListener("click",async()=>{
    const key=[supplier,r.supplier_product_id,r.variant||""].join("|");if(seen.has(key))throw new Error("Duplikált termékazonosító: "+r.supplier_product_id);seen.add(key);
    return {supplier,supplier_product_id:r.supplier_product_id,source_url:r.source_url,name:r.name,brand:r.brand||null,description:r.description||null,image_url:r.image_url||null,category:r.category||null,variant:r.variant||"",supplier_price:price,supplier_currency:currency,customer_price:supplier==="termeszetes"?Math.round(price*.9*100)/100:price,customer_currency:currency,eur_huf_rate:null,settlement_type:supplier==="termeszetes"?"commission":"purchase",active:true,last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
   });
+  const existingKeys=new Set();
+  for(const supplier of ["vitaminsandshakes","termeszetes"]){
+   const ids=payload.filter(p=>p.supplier===supplier).map(p=>p.supplier_product_id);
+   for(let i=0;i<ids.length;i+=500){
+    const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id").eq("supplier",supplier).in("supplier_product_id",ids.slice(i,i+500));
+    if(error)throw error;
+    for(const row of data||[])existingKeys.add(supplier+"|"+row.supplier_product_id);
+   }
+  }
+  const newProducts=payload.filter(p=>!existingKeys.has(p.supplier+"|"+p.supplier_product_id));
   const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
   if(error)throw error;
-  $("importStatus").textContent="Sikeres import: "+payload.length+" termék. A meglévő azonosítók frissültek, az új termékek bekerültek.";
+  if(newProducts.length){
+   const notifications=newProducts.map(p=>({supplier:p.supplier,supplier_product_id:p.supplier_product_id,product_name:p.name,source_url:p.source_url}));
+   const {error:notificationError}=await sb.from("vom_shop_product_notifications").upsert(notifications,{onConflict:"supplier,supplier_product_id",ignoreDuplicates:true});
+   if(notificationError)throw notificationError;
+   await loadProductNotifications();
+  }
+  $("importStatus").textContent="Sikeres import: "+payload.length+" termék. Újonnan felismert termék: "+newProducts.length+". A meglévő azonosítók frissültek.";
  }catch(e){$("importStatus").textContent="Importhiba: "+(e.message||"Ismeretlen hiba")}
  finally{btn.disabled=false;btn.textContent="CSV importálása"}
 });
