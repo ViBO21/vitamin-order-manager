@@ -137,11 +137,34 @@ Deno.serve(async (req) => {
                 sitemapErrors.push({ url: childUrl, status: child.response.status });
                 continue;
               }
-              if (!/<urlset\b/i.test(child.text)) {
-                sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap nem urlset." });
+              if (/<urlset\b/i.test(child.text)) {
+                productCandidates.push(...extractLocs(child.text));
                 continue;
               }
-              productCandidates.push(...extractLocs(child.text));
+              if (/<sitemapindex\b/i.test(child.text)) {
+                const nestedUrls = extractLocs(child.text).slice(0, MAX_CHILD_SITEMAPS);
+                let nestedUrlsetFound = false;
+                for (const nestedUrl of nestedUrls) {
+                  try {
+                    const nested = await fetchText(nestedUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 10000);
+                    if (!nested.response.ok) {
+                      sitemapErrors.push({ url: nestedUrl, status: nested.response.status });
+                      continue;
+                    }
+                    if (/<urlset\b/i.test(nested.text)) {
+                      nestedUrlsetFound = true;
+                      productCandidates.push(...extractLocs(nested.text));
+                    } else {
+                      sitemapErrors.push({ url: nestedUrl, status: nested.response.status, error: "A beágyazott sitemap nem urlset." });
+                    }
+                  } catch (error) {
+                    sitemapErrors.push({ url: nestedUrl, status: null, error: error instanceof Error ? error.message : "Nested sitemap fetch failed" });
+                  }
+                }
+                if (!nestedUrlsetFound) sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap index, de nem tartalmazott feldolgozható urlsetet." });
+                continue;
+              }
+              sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap nem urlset vagy sitemap index." });
             } catch (error) {
               sitemapErrors.push({ url: childUrl, status: null, error: error instanceof Error ? error.message : "Sitemap fetch failed" });
             }
