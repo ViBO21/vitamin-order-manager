@@ -1,22 +1,78 @@
 const SHOP_DOMAIN = "https://termeszetes.com";
+const SHOP_HOST = "termeszetes.com";
 const MAX_SITEMAP_BYTES = 5_000_000;
-const MAX_SAMPLE_PAGES = 5;
+const MAX_ROBOTS_BYTES = 1_000_000;
+const MAX_HTML_BYTES = 2_000_000;
+const MAX_CHILD_SITEMAPS = 10;
+const MAX_PAGE_ATTEMPTS = 10;
+const MAX_REPORTED_PAGES = 5;
 
 function decodeXml(value: string) {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 }
 
+function isAllowedUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname === SHOP_HOST && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
 function extractLocs(xml: string): string[] {
   return [...xml.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)]
     .map((match) => decodeXml(match[1].trim()))
-    .filter((url) => {
-      try {
-        const parsed = new URL(url);
-        return parsed.protocol === "https:" && parsed.hostname === "termeszetes.com";
-      } catch {
-        return false;
+    .filter(isAllowedUrl);
+}
+
+function extractRobotsSitemaps(text: string): string[] {
+  return text.split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, "").trim())
+    .filter((line) => /^sitemap\s*:/i.test(line))
+    .map((line) => line.replace(/^sitemap\s*:\s*/i, "").trim())
+    .filter(isAllowedUrl);
+}
+
+async function readLimited(response: Response, maxBytes: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > maxBytes) throw new Error("A forrás mérete meghaladja a biztonsági korlátot.");
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("A forrás mérete meghaladja a biztonsági korlátot.");
       }
-    });
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function fetchText(url: string, accept: string, maxBytes: number, timeoutMs = 10000) {
+  if (!isAllowedUrl(url)) throw new Error("Nem engedélyezett forrás URL.");
+  const response = await fetch(url, {
+    headers: { "User-Agent": "VOM-Catalog-Inspector/1.0", Accept: accept },
+    signal: AbortSignal.timeout(timeoutMs),
+    redirect: "error",
+  });
+  const text = response.ok ? await readLimited(response, maxBytes) : "";
+  return { response, text };
 }
 
 function collectProductNodes(value: unknown, found: Record<string, unknown>[]) {
@@ -35,80 +91,91 @@ function collectProductNodes(value: unknown, found: Record<string, unknown>[]) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const secret = Deno.env.get("SHOP_FX_CRON_SECRET");
-  if (!secret || req.headers.get("Authorization") !== `Bearer ${secret}`) {
+  if (!secret || req.headers.get("Authorization") !== \`Bearer \${secret}\`) {
     return new Response("Unauthorized", { status: 401 });
   }
 
   try {
-    const sitemapResponse = await fetch(`${SHOP_DOMAIN}/sitemap.xml`, {
-      headers: { "User-Agent": "VOM-Catalog-Inspector/1.0 (+catalog sync contact)", "Accept": "application/xml,text/xml,*/*" },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!sitemapResponse.ok) {
-      return Response.json({ ok: false, stage: "sitemap", status: sitemapResponse.status, message: "A nyilvános sitemap nem érhető el." }, { status: 200 });
-    }
-    const sitemapText = await sitemapResponse.text();
-    if (sitemapText.length > MAX_SITEMAP_BYTES) throw new Error("A sitemap mérete meghaladja az 5 MB-os biztonsági korlátot.");
-    const sitemapUrls = extractLocs(sitemapText);
-    const isIndex = /<sitemapindex\b/i.test(sitemapText);
-    let productCandidates = sitemapUrls;
-    if (isIndex) {
-      productCandidates = [];
-      for (const childUrl of sitemapUrls.slice(0, 10)) {
-        const childResponse = await fetch(childUrl, {
-          headers: { "User-Agent": "VOM-Catalog-Inspector/1.0 (+catalog sync contact)", "Accept": "application/xml,text/xml,*/*" },
-          signal: AbortSignal.timeout(10000),
-        });
-        if (!childResponse.ok) continue;
-        const childText = await childResponse.text();
-        if (childText.length > MAX_SITEMAP_BYTES) continue;
-        productCandidates.push(...extractLocs(childText));
-      }
-    }
-    const samples = productCandidates.slice(0, 50);
-    const pageResults = [];
+    const robots = await fetchText(\`\${SHOP_DOMAIN}/robots.txt\`, "text/plain,*/*", MAX_ROBOTS_BYTES, 8000);
+    const robotsSitemaps = robots.response.ok ? extractRobotsSitemaps(robots.text) : [];
+    const sitemapSources = robotsSitemaps.length ? robotsSitemaps : [\`\${SHOP_DOMAIN}/sitemap.xml\`];
+    const sitemapUrls: string[] = [];
+    let sitemapType = "urlset";
+    let sitemapStatus: number | null = null;
+    const productCandidates: string[] = [];
 
-    for (const url of samples) {
-      const pageResponse = await fetch(url, {
-        headers: { "User-Agent": "VOM-Catalog-Inspector/1.0 (+catalog sync contact)", "Accept": "text/html" },
-        signal: AbortSignal.timeout(10000),
-      });
-      const html = await pageResponse.text();
-      const jsonLdProducts: Record<string, unknown>[] = [];
-      for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-        try {
-          collectProductNodes(JSON.parse(match[1].trim()), jsonLdProducts);
-        } catch {
-          // Ignore malformed or non-JSON-LD script blocks.
+    for (const sitemapUrl of sitemapSources.slice(0, MAX_CHILD_SITEMAPS)) {
+      const { response, text } = await fetchText(sitemapUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 12000);
+      sitemapStatus ??= response.status;
+      if (!response.ok) continue;
+      const locs = extractLocs(text);
+      sitemapUrls.push(...locs);
+      if (/<sitemapindex\b/i.test(text)) {
+        sitemapType = "index";
+        for (const childUrl of locs.slice(0, MAX_CHILD_SITEMAPS)) {
+          const child = await fetchText(childUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 10000);
+          if (child.response.ok) productCandidates.push(...extractLocs(child.text));
         }
+      } else {
+        productCandidates.push(...locs);
       }
-      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
-      const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
-      if (jsonLdProducts.length || pageResults.length < 2) pageResults.push({
-        url,
-        status: pageResponse.status,
-        title,
-        canonical,
-        jsonLdProductCount: jsonLdProducts.length,
-        products: jsonLdProducts.slice(0, 2).map((product) => ({
-          name: product.name ?? null,
-          sku: product.sku ?? null,
-          image: product.image ?? null,
-          offers: product.offers ?? null,
-          brand: product.brand ?? null,
-        })),
-      });
-      if (pageResults.length >= MAX_SAMPLE_PAGES) break;
+    }
+
+    const uniqueCandidates = [...new Set(productCandidates)].filter(isAllowedUrl);
+    const pageResults: Record<string, unknown>[] = [];
+    let attemptedPages = 0;
+
+    for (const url of uniqueCandidates) {
+      if (attemptedPages >= MAX_PAGE_ATTEMPTS || pageResults.length >= MAX_REPORTED_PAGES) break;
+      attemptedPages++;
+      try {
+        const { response, text: html } = await fetchText(url, "text/html", MAX_HTML_BYTES, 10000);
+        const jsonLdProducts: Record<string, unknown>[] = [];
+        for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+          try {
+            collectProductNodes(JSON.parse(match[1].trim()), jsonLdProducts);
+          } catch {
+            // Ignore malformed JSON-LD blocks.
+          }
+        }
+        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
+        const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
+        if (jsonLdProducts.length || pageResults.length < 2) {
+          pageResults.push({
+            url,
+            status: response.status,
+            title,
+            canonical,
+            jsonLdProductCount: jsonLdProducts.length,
+            products: jsonLdProducts.slice(0, 2).map((product) => ({
+              name: product.name ?? null,
+              sku: product.sku ?? null,
+              image: product.image ?? null,
+              offers: product.offers ?? null,
+              brand: product.brand ?? null,
+            })),
+          });
+        }
+      } catch (error) {
+        if (pageResults.length < 2) pageResults.push({
+          url,
+          error: error instanceof Error ? error.message : "Page fetch failed",
+        });
+      }
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
 
     return Response.json({
       ok: true,
       domain: SHOP_DOMAIN,
-      sitemapStatus: sitemapResponse.status,
-      sitemapType: isIndex ? "index" : "urlset",
+      robotsStatus: robots.response.status,
+      robotsSitemapCount: robotsSitemaps.length,
+      sitemapSourceCount: Math.min(sitemapSources.length, MAX_CHILD_SITEMAPS),
+      sitemapStatus,
+      sitemapType,
       sitemapUrlCount: sitemapUrls.length,
-      productCandidateCount: productCandidates.length,
+      productCandidateCount: uniqueCandidates.length,
+      attemptedPageCount: attemptedPages,
       sampledPageCount: pageResults.length,
       pages: pageResults,
       note: "Diagnosztikai próba: nem ír az adatbázisba és nem módosít terméket.",
