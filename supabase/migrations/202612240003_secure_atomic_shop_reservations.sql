@@ -40,8 +40,8 @@ begin
 
   -- Validate every requested line against the live active catalog.
   for v_item in
-    select (x->>'product_id')::uuid as product_id, (x->>'quantity')::integer as quantity
-    from jsonb_array_elements(p_items) x
+    select (j.value->>'product_id')::uuid as product_id, (j.value->>'quantity')::integer as quantity
+    from jsonb_array_elements(p_items) as j(value)
   loop
     v_qty := v_item.quantity;
     if v_qty is null or v_qty < 1 or v_qty > 100 then
