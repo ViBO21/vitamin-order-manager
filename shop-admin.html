@@ -50,8 +50,9 @@ $("importCatalog").addEventListener("click",async()=>{
   const raw=parseCSV(await file.text()),required=["supplier","supplier_product_id","source_url","name","supplier_price","supplier_currency"];
   if(!required.every(k=>Object.keys(raw[0]||{}).includes(k)))throw new Error("Hiányzó kötelező oszlop. Szükséges: "+required.join(", "));
   if(raw.length>2000)throw new Error("Egyszerre legfeljebb 2000 termék importálható.");
+   const parsePrice=value=>{let v=String(value??"").trim().replace(/[\s\u00a0]/g,"");if(v.includes(",")&&v.includes(".")){v=v.lastIndexOf(",")>v.lastIndexOf(".")?v.replace(/\./g,"").replace(",","."):v.replace(/,/g,"")}else if(v.includes(",")){v=v.replace(",",".")}return Number(v)};
   const seen=new Set(),payload=raw.map(r=>{
-   const supplier=r.supplier.toLowerCase(),currency=r.supplier_currency.toUpperCase(),price=Number(r.supplier_price.replace(",","."));
+   const supplier=r.supplier.toLowerCase(),currency=r.supplier_currency.toUpperCase(),price=parsePrice(r.supplier_price);
    if(!["vitaminsandshakes","termeszetes"].includes(supplier))throw new Error("Hibás beszállító a(z) "+r.__line+". sorban.");
    if(!r.supplier_product_id||!r.source_url||!/^https?:\\/\\//i.test(r.source_url)||!r.name)throw new Error("Hiányzó termékazonosító, URL vagy név a(z) "+r.__line+". sorban.");
    const expected=supplier==="vitaminsandshakes"?"EUR":"HUF";
