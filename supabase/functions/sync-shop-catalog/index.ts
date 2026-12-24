@@ -106,14 +106,16 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:null,updated_at:now()}).eq("supplier","vitaminsandshakes");
  return {supplier:"vitaminsandshakes",scannedPages:next-page,products:all.length,nextCursor:done?0:next,done};
 }
-async function sendNewProductPush(admin:any,supplier:string,ids:string[]){
- if(!ids.length)return;
+async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
+
  const publicKey=Deno.env.get("VAPID_PUBLIC_KEY"),privateKey=Deno.env.get("VAPID_PRIVATE_KEY");
  if(!publicKey||!privateKey)return;
  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"https://vibo21.github.io/vitamin-order-manager/",publicKey,privateKey);
  const {data:subs,error:se}=await admin.from("vom_push_subscriptions").select("endpoint,subscription");
  if(se)throw se;if(!subs?.length)return;
- const {data:rows,error}=await admin.from("vom_shop_product_notifications").select("id,product_name").eq("supplier",supplier).is("push_sent_at",null).in("supplier_product_id",ids);
+ let pendingQuery=admin.from("vom_shop_product_notifications").select("id,product_name").eq("supplier",supplier).is("push_sent_at",null);
+ if(ids?.length)pendingQuery=pendingQuery.in("supplier_product_id",ids);
+ const {data:rows,error}=await pendingQuery;
  if(error)throw error;if(!rows?.length)return;
  const names=rows.slice(0,3).map((x:any)=>x.product_name).filter(Boolean);
  const supplierName=supplier==="termeszetes"?"Természetes.com":"Vitamins & Shakes";
@@ -155,8 +157,12 @@ Deno.serve(async(req)=>{
   const state=new Map((states||[]).map((s:any)=>[s.supplier,s]));
   const results=[];
   const ts:any=state.get("termeszetes")||{}; const vs:any=state.get("vitaminsandshakes")||{};
-  results.push(await scanTerme(admin,Number(ts.cursor_value||0),Boolean(ts.baseline_complete)));
-  results.push(await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete)));
+  const termeResult=await scanTerme(admin,Number(ts.cursor_value||0),Boolean(ts.baseline_complete));
+  results.push(termeResult);
+  if(Boolean(ts.baseline_complete)||termeResult.done)await sendNewProductPush(admin,"termeszetes");
+  const vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
+  results.push(vnsResult);
+  if(Boolean(vs.baseline_complete)||vnsResult.done)await sendNewProductPush(admin,"vitaminsandshakes");
   return json({ok:true,results,checked_at:now()});
  }catch(e){console.error("sync-shop-catalog",e);return json({ok:false,error:e instanceof Error?e.message:"Catalog sync failed"},500)}
 });
