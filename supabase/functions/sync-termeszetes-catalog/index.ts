@@ -102,7 +102,7 @@ async function inspectPage(url: string) {
       const brand = brandValue && typeof brandValue === "object" ? plain((brandValue as Record<string, unknown>).name) : plain(brandValue);
       const price = Number(offer.price ?? offer.lowPrice ?? NaN);
       const currency = String(offer.priceCurrency ?? "").toUpperCase();
-      const sku = plain(p.sku) ?? plain(p.productID) ?? plain(p.mpn) ?? new URL(url).pathname.replace(/\\/+$/, "").split("/").filter(Boolean).pop() ?? null;
+      const sku = plain(p.sku) ?? plain(p.productID) ?? plain(p.mpn) ?? new URL(url).pathname.split("/").filter(Boolean).pop() ?? null;
       const name = plain(p.name);
       if (!name || !sku) continue;
       const source = plain(offer.url) ?? url;
