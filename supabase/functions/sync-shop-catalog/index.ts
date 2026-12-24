@@ -81,7 +81,7 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  const nextCursor=retryBatch?cursor:next;
  const done=!retryBatch&&next>=urls.length;
  await upsertProducts(admin,all,baselineComplete);
- if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
+ if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now(),read_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
  const {error:stateError}=await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:nextCursor,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed; batch will retry":null,updated_at:now()}).eq("supplier","termeszetes");
  if(stateError)throw stateError;
  return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch};
