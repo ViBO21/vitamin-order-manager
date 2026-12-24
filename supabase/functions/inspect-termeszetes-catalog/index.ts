@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const productCandidates = isIndex
       ? sitemapUrls.filter((url) => /product|termek|products/i.test(url))
       : sitemapUrls;
-    const samples = productCandidates.slice(0, MAX_SAMPLE_PAGES);
+    const samples = productCandidates.slice(0, 25);
     const pageResults = [];
 
     for (const url of samples) {
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       }
       const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
       const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
-      pageResults.push({
+      if (jsonLdProducts.length || pageResults.length < 2) pageResults.push({
         url,
         status: pageResponse.status,
         title,
@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
           brand: product.brand ?? null,
         })),
       });
+      if (pageResults.length >= MAX_SAMPLE_PAGES) break;
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
 
