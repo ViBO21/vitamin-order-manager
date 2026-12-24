@@ -34,10 +34,10 @@ function extractRobotsSitemaps(text: string): string[] {
     .filter(isAllowedUrl);
 }
 
-async function readLimited(response: Response, maxBytes: number): Promise<string> {
+async function readLimitedBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > maxBytes) throw new Error("A forrás mérete meghaladja a biztonsági korlátot.");
-  if (!response.body) return "";
+  if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -61,7 +61,35 @@ async function readLimited(response: Response, maxBytes: number): Promise<string
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(bytes);
+  return bytes;
+}
+
+async function decompressGzip(bytes: Uint8Array, maxBytes: number): Promise<string> {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("A kicsomagolt sitemap mérete meghaladja a biztonsági korlátot.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(output);
 }
 
 async function fetchText(url: string, accept: string, maxBytes: number, timeoutMs = 10000) {
@@ -71,7 +99,14 @@ async function fetchText(url: string, accept: string, maxBytes: number, timeoutM
     signal: AbortSignal.timeout(timeoutMs),
     redirect: "error",
   });
-  const text = response.ok ? await readLimited(response, maxBytes) : "";
+  let text = "";
+  if (response.ok) {
+    const bytes = await readLimitedBytes(response, maxBytes);
+    const isGzip = url.toLowerCase().endsWith(".gz") ||
+      (response.headers.get("content-type") ?? "").toLowerCase().includes("application/gzip") ||
+      (response.headers.get("content-type") ?? "").toLowerCase().includes("application/x-gzip");
+    text = isGzip ? await decompressGzip(bytes, maxBytes) : new TextDecoder().decode(bytes);
+  }
   return { response, text };
 }
 
