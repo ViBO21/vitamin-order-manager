@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const testEmail = process.env.TEST_EMAIL;
 const testPassword = process.env.TEST_PASSWORD;
+const runAuthenticatedE2E = process.env.RUN_AUTHENTICATED_E2E === 'true';
 
 const extractRealizedProfit = (text) => {
   const marker = text.indexOf('Ebből realizált');
@@ -47,7 +48,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
     if (!(await button.isVisible())) await page.locator('#mobileMenu').click();
     await button.click();
   };
-  test.skip(!testEmail || !testPassword, 'Set TEST_EMAIL and TEST_PASSWORD as GitHub Actions secrets to enable authenticated end-to-end tests.');
+  test.skip(!runAuthenticatedE2E || !testEmail || !testPassword, 'Authenticated legacy VOM E2E is opt-in; the isolated test Supabase endpoint is currently not resolvable in GitHub Actions.');
 
   const unexpectedAlerts = [];
   const networkDiagnostics = [];
