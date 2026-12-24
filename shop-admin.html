@@ -14,7 +14,7 @@
 </section>
 <h1>Új termékek</h1><p class="muted">A beszállítóknál újonnan megjelenő termékek értesítései.</p><section class="panel"><div class="head"><strong id="productNotificationCount">Értesítések</strong><button class="btn secondary" id="refreshProductNotifications">Frissítés</button></div><div id="productNotifications" class="list" style="margin-top:12px"><div class="empty">Jelentkezz be az értesítések megtekintéséhez.</div></div></section>
 <h1>Árellenőrzésre váró termékek</h1><p class="muted">A hiányzó vagy hibás árú termékek itt javíthatók. Mentés után a termék foglalhatóvá válik.</p><section class="panel"><div class="head"><strong id="reviewCount">Ellenőrzendő termékek</strong><button class="btn secondary" id="refreshReview">Frissítés</button></div><div id="reviewProducts" class="list" style="margin-top:12px"><div class="empty">Betöltés…</div></div></section>
-<h1>Beérkezett foglalások</h1><p class="muted">A foglalás nem végleges rendelés. Itt ellenőrizheted a vevői adatokat, a tételeket és a beszállítói forrásokat.</p>
+<h1>Termékkategóriák kezelése</h1><p class="muted">Ellenőrizd az automatikus besorolást, és szükség esetén válassz több kategóriát. A kézi besorolást a katalógusfrissítés nem írja felül.</p><section class="panel"><div class="toolbar"><input id="categorySearch" placeholder="Keresés terméknév vagy gyártó alapján"><button class="btn secondary" id="refreshCategories">Frissítés</button></div><div id="categoryStatus" class="muted" style="margin:12px 0">Jelentkezz be a kategóriák kezeléséhez.</div><div id="categoryProducts" class="list"></div></section><h1>Beérkezett foglalások</h1><p class="muted">A foglalás nem végleges rendelés. Itt ellenőrizheted a vevői adatokat, a tételeket és a beszállítói forrásokat.</p>
 <section class="panel"><div class="toolbar"><input id="search" placeholder="Keresés név, e-mail vagy foglalási kód alapján"><select id="filter"><option value="">Minden státusz</option><option>Új</option><option>Ellenőrzés alatt</option><option>Beszerzés alatt</option><option>Megrendelve</option><option>Teljesítve</option><option>Elutasítva</option></select><button class="btn secondary" id="refresh">Frissítés</button></div><div id="status" class="muted" style="margin-top:12px">Betöltés…</div></section>
 <div id="reservations" class="list"></div></main>
 <script>
@@ -24,7 +24,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
 async function auth(){const {data:{user},error}=await sb.auth.getUser();if(error||!user){$("status").textContent="Jelentkezz be a VOM-fiókoddal a fenti mezőkben.";return false}return true}
 $("adminLogin").addEventListener("click",async()=>{const b=$("adminLogin"),s=$("loginStatus");b.disabled=true;s.textContent="Bejelentkezés…";const {data,error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});b.disabled=false;if(error){s.textContent="Sikertelen bejelentkezés: "+error.message;return}s.textContent="Sikeres bejelentkezés.";});
-sb.auth.onAuthStateChange((_event,session)=>{if(session){$("loginStatus").textContent="Bejelentkezve.";load();loadProductNotifications();loadReviewProducts();}});
+sb.auth.onAuthStateChange((_event,session)=>{if(session){$("loginStatus").textContent="Bejelentkezve.";load();loadProductNotifications();loadReviewProducts();loadCategoryProducts();}});
 async function loadProductNotifications(){
  if(!await auth())return;
  const host=$("productNotifications"),count=$("productNotificationCount");
@@ -118,6 +118,35 @@ $("importCatalog").addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.textContent="CSV importálása"}
 });
 
+
+
+let shopCategories=[],categoryProducts=[];
+async function loadCategoryProducts(){
+ if(!await auth())return;
+ const host=$("categoryProducts"),status=$("categoryStatus");host.innerHTML='<div class="empty">Betöltés…</div>';
+ const [{data:cats,error:ce},{data:items,error:pe}]=await Promise.all([
+  sb.from("vom_shop_categories").select("id,slug,name,sort_order").eq("active",true).order("sort_order"),
+  sb.from("vom_shop_products").select("id,supplier,supplier_product_id,name,brand,category,active,shop_categories:vom_shop_product_categories(category_id,assigned_by,category:vom_shop_categories(id,name,slug))").order("name").limit(2000)
+ ]);
+ if(ce||pe){status.textContent="Nem sikerült betölteni: "+(ce||pe).message;host.innerHTML="";return}
+ shopCategories=cats||[];categoryProducts=(items||[]).map(p=>({...p,assigned:(p.shop_categories||[]).map(x=>({id:x.category_id,by:x.assigned_by,name:x.category?.name})).filter(x=>x.name)}));
+ status.textContent=categoryProducts.length+" termék · "+shopCategories.length+" kategória. A kézi mentés felülírja az adott termék automatikus besorolását.";renderCategoryProducts();
+}
+function renderCategoryProducts(){
+ const q=$("categorySearch").value.trim().toLowerCase(),list=categoryProducts.filter(p=>(p.name+" "+(p.brand||"")+" "+(p.supplier_product_id||"")).toLowerCase().includes(q));
+ $("categoryProducts").innerHTML=list.length?list.map(p=>{const selected=p.assigned.map(x=>x.id);return '<article class="reservation"><div class="head"><div><strong>'+esc(p.name)+'</strong><div class="meta">'+esc(p.brand||"Gyártó nélkül")+' · '+(p.supplier==="termeszetes"?"Természetes.com":"Vitamins &amp; Shakes")+' · '+(p.active?"Aktív":"Inaktív")+' · '+(p.assigned.some(x=>x.by==="manual")?"Kézi besorolás":"Automatikus besorolás")+'</div><div class="meta">Eredeti kategória: '+esc(p.category||"nincs megadva")+'</div></div><div class="controls" style="min-width:min(100%,360px);flex:1"><select multiple size="4" data-product-categories="'+p.id+'" style="width:100%;min-width:220px">'+shopCategories.map(x=>'<option value="'+x.id+'" '+(selected.includes(x.id)?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select><button class="btn" data-save-categories="'+p.id+'">Kategóriák mentése</button></div></div></article>'}).join(""):'<div class="empty">Nincs találat.</div>';
+}
+$("categorySearch").addEventListener("input",renderCategoryProducts);$("refreshCategories").addEventListener("click",loadCategoryProducts);
+$("categoryProducts").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-save-categories]");if(!b)return;const id=b.dataset.saveCategories,select=document.querySelector('[data-product-categories="'+id+'"]'),chosen=[...select.selectedOptions].map(x=>x.value);
+ if(!chosen.length){alert("Legalább egy kategóriát válassz ki.");return}
+ b.disabled=true;b.textContent="Mentés…";
+ const {error:delError}=await sb.from("vom_shop_product_categories").delete().eq("product_id",id);
+ if(delError){alert("Nem sikerült frissíteni: "+delError.message);b.disabled=false;b.textContent="Kategóriák mentése";return}
+ const {error:insertError}=await sb.from("vom_shop_product_categories").insert(chosen.map(category_id=>({product_id:id,category_id,assigned_by:"manual",confidence:1})));
+ if(insertError){alert("A kategóriák törlése megtörtént, de a mentés nem sikerült: "+insertError.message);await loadCategoryProducts();return}
+ const product=categoryProducts.find(x=>x.id===id);if(product)product.assigned=chosen.map(cid=>({id:cid,by:"manual",name:shopCategories.find(x=>x.id===cid)?.name}));renderCategoryProducts();
+});
 
 let termeszetesPreview=null;
 $("scanTermeszetes").addEventListener("click",async()=>{
