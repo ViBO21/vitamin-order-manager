@@ -21,6 +21,23 @@ body{background:#f5f7f5;color:var(--text)}
 .categories,.sub{color:#66756a}
 .empty{background:#fff;color:#66756a;border-color:#dce5de}
 @media(max-width:720px){.photo{min-height:280px}.photo img{transform:scale(1.2)}}
+
+:root{color-scheme:light;--bg:#f5f7f5;--panel:#fff;--panel2:#eef3ef;--line:#dce5de;--text:#17231b;--muted:#66756a;--green:#43bd78}
+body{background:#f5f7f5;color:var(--text)}
+.detail{background:#fff;border-color:#dce5de;box-shadow:0 5px 24px rgba(20,40,25,.06)}
+.back{background:#eef3ef;border-color:#dce5de;color:#26382c}
+.photo{height:520px;min-height:520px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;padding:12px}
+.photo img{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;transform:scale(1.38)}
+.description{color:#34443a;border-color:#e4ebe5}
+.categories,.sub{color:#66756a}
+.empty{background:#fff;color:#66756a;border-color:#dce5de}
+.nutrition{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:14px}
+.nutrition th,.nutrition td{padding:10px 12px;border-bottom:1px solid #e4ebe5;text-align:left}
+.nutrition th{background:#f1f6f2;font-weight:750}
+.nutrition td:not(:first-child),.nutrition th:not(:first-child){text-align:right}
+.desc-paragraph{margin:0 0 12px;line-height:1.75}
+.desc-list{margin:0 0 16px;padding-left:22px;line-height:1.7}
+@media(max-width:720px){.photo{height:340px;min-height:340px}.photo img{transform:scale(1.25)}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">VOM <span>· ELÉRHETŐ EGÉSZSÉG</span></div><a class="back" href="./shop.html">← Vissza a webshopba</a></header>
@@ -32,6 +49,22 @@ const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
+function renderDescription(raw){
+ const lines=String(raw||"").replace(/\\r/g,"").split("\\n").map(x=>x.trim()).filter(Boolean);
+ const idx=lines.findIndex(x=>/tápanyag[- ]összetétel/i.test(x));
+ const renderText=arr=>arr.map(x=>/^[-•]/.test(x)?'<li>'+esc(x.replace(/^[-•]\\s*/,""))+'</li>':'<p class="desc-paragraph">'+esc(x)+'</p>').join("");
+ if(idx<0)return renderText(lines);
+ const before=renderText(lines.slice(0,idx));
+ const data=lines.slice(idx+1);
+ let start=0,rows=[];
+ if(data.length>=3&&/tápanyag/i.test(data[0]))start=3;
+ while(start+2<data.length&&/\\d/.test(data[start+1])&&(/mg|µg|g|mcg|%|–|-|IU/i.test(data[start+1]+data[start+2]))){
+  rows.push(data.slice(start,start+3));start+=3;
+ }
+ const table=rows.length?'<table class="nutrition"><thead><tr><th>Tápanyag</th><th>Mennyiség</th><th>NRV%</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join("")+'</tbody></table>':"";
+ return before+'<h3>Tápanyag-összetétel</h3>'+table+renderText(data.slice(start));
+}
+
 async function load(){
  const id=new URLSearchParams(location.search).get("id");
  if(!id){document.getElementById("content").textContent="Hiányzó termékazonosító.";return}
@@ -45,7 +78,7 @@ async function load(){
  const rate=fx?.[0]?.mid_rate||null,eur=p.customer_currency==="EUR",sub=eur?(rate?money(Number(p.customer_price)*Number(rate))+" · napi EUR/HUF: "+Number(rate).toFixed(2):"Az árfolyam jelenleg nem érhető el"):(p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"");
  document.title=esc(p.name)+" – VOM";
  document.getElementById("content").className="";
- document.getElementById("content").innerHTML='<article class="detail"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'Nincs termékkép')+'</div><section>'+(p.brand?'<p class="brand-name">'+esc(p.brand)+'</p>':'')+'<h1 class="name">'+esc(p.name)+'</h1>'+(p.variant?'<p class="sub">'+esc(p.variant)+'</p>':'')+'<div class="categories">'+(cats||[]).map(x=>x.category?.name).filter(Boolean).slice(0,2).map(esc).join(" · ")+'</div><div class="price">'+money(p.customer_price,p.customer_currency||"HUF")+'</div><div class="sub">'+esc(sub)+'</div><section class="description"><h2>Termékleírás</h2>'+(p.description?esc(p.description):"Ehhez a termékhez jelenleg nincs részletes leírás.")+'</section></section></article>';
+ document.getElementById("content").innerHTML='<article class="detail"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'Nincs termékkép')+'</div><section>'+(p.brand?'<p class="brand-name">'+esc(p.brand)+'</p>':'')+'<h1 class="name">'+esc(p.name)+'</h1>'+(p.variant?'<p class="sub">'+esc(p.variant)+'</p>':'')+'<div class="categories">'+(cats||[]).map(x=>x.category?.name).filter(Boolean).slice(0,2).map(esc).join(" · ")+'</div><div class="price">'+money(p.customer_price,p.customer_currency||"HUF")+'</div><div class="sub">'+esc(sub)+'</div><section class="description"><h2>Termékleírás</h2>'+(p.description?renderDescription(p.description):"Ehhez a termékhez jelenleg nincs részletes leírás.")+'</section></section></article>';
 }
 load().catch(e=>{document.getElementById("content").textContent="A termékadatok betöltése nem sikerült: "+e.message});
 </script></body></html>
