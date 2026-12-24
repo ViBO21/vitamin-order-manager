@@ -83,7 +83,7 @@ body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Blin
 const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const headers={"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY};
-async function rest(path){const res=await fetch(SUPABASE_URL+"/rest/v1/"+path,{headers});const body=await res.text();if(!res.ok)throw new Error("Adatlekérési hiba ("+res.status+"): "+body.slice(0,240));return body?JSON.parse(body):[];}
+async function rest(path){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const res=await fetch(SUPABASE_URL+"/rest/v1/"+path,{headers,signal:controller.signal,cache:"no-store"});const body=await res.text();if(!res.ok)throw new Error("Adatlekérési hiba ("+res.status+"): "+body.slice(0,240));return body?JSON.parse(body):[]}catch(e){if(e.name==="AbortError")throw new Error("A szerver 12 másodpercen belül nem válaszolt. Ellenőrizd a kapcsolatot, majd próbáld újra.");throw e}finally{clearTimeout(timer)}}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
 function addProductToCart(id){
@@ -109,6 +109,7 @@ function renderDescription(raw){
  return before+'<h3>Tápanyag-összetétel</h3>'+table+renderText(data.slice(start));
 }
 async function load(){
+ const content=document.getElementById("content");content.textContent="Kapcsolódás a termékadatokhoz…";
  const id=new URLSearchParams(location.search).get("id");
  if(!id){document.getElementById("content").textContent="Hiányzó termékazonosító.";return}
  const products=await rest("vom_shop_products?select=id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier&id=eq."+encodeURIComponent(id)+"&active=eq.true&limit=1");
