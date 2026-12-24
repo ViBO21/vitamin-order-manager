@@ -207,6 +207,7 @@ Deno.serve(async (req) => {
       robotsSitemapCount: robotsSitemaps.length,
       sitemapSourceCount: Math.min(sitemapSources.length, MAX_CHILD_SITEMAPS),
       sitemapStatus,
+      sitemapErrors,
       sitemapType,
       sitemapUrlCount: sitemapUrls.length,
       productCandidateCount: uniqueCandidates.length,
