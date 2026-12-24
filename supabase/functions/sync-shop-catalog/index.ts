@@ -1,0 +1,127 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SHOP = "https://www.termeszetes.com";
+const SHOP_HOST = "www.termeszetes.com";
+const VNS = "https://vitaminsandshakes.com";
+const BATCH = 30;
+const PAGE_SIZE = 250;
+const cors = { "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" };
+const json = (v: unknown, status=200) => new Response(JSON.stringify(v), {status,headers:{...cors,"Content-Type":"application/json"}});
+const now = () => new Date().toISOString();
+function allowedShopUrl(v:string){try{const u=new URL(v);return u.protocol==="https:"&&u.hostname===SHOP_HOST&&!u.username&&!u.password}catch{return false}}
+function xmlDecode(v:string){return v.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'")}
+async function readLimited(url:string,max:number,accept:string){
+ const r=await fetch(url,{headers:{"User-Agent":"VOM-Catalog-Monitor/1.0",Accept:accept},redirect:"error",signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw new Error("HTTP "+r.status+" "+url);
+ const b=new Uint8Array(await r.arrayBuffer());if(b.byteLength>max)throw new Error("Source too large");
+ if(url.endsWith(".gz")||/application\/(x-)?gzip/i.test(r.headers.get("content-type")||"")){
+  const out=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  if(out.byteLength>max)throw new Error("Decompressed source too large");return new TextDecoder().decode(out);
+ }
+ return new TextDecoder().decode(b);
+}
+async function allProductUrls(){
+ const robots=await readLimited(SHOP+"/robots.txt",1_000_000,"text/plain,*/*").catch(()=>"");
+ const maps=[...robots.matchAll(/^\s*Sitemap:\s*(https:\/\/[^\s]+)\s*$/gim)].map(x=>x[1]).filter(allowedShopUrl);
+ if(!maps.length)maps.push(SHOP+"/sitemap.xml",SHOP+"/sitemap_index.xml",SHOP+"/sitemap-index.xml");
+ const queue=maps.slice(0,10),seen=new Set<string>(),found:string[]=[];
+ while(queue.length&&seen.size<30){
+  const u=queue.shift()!;if(seen.has(u))continue;seen.add(u);
+  const xml=await readLimited(u,5_000_000,"application/xml,text/xml,*/*");
+  const locs=[...xml.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)].map(m=>xmlDecode(m[1].trim())).filter(allowedShopUrl);
+  if(/<urlset\b/i.test(xml))found.push(...locs);
+  else if(/<sitemapindex\b/i.test(xml))for(const x of locs)if(!seen.has(x)&&queue.length<30)queue.push(x);
+ }
+ return [...new Set(found)];
+}
+function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
+const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
+function imageUrl(v:unknown){const x=Array.isArray(v)?v[0]:v;const s=typeof x==="string"?x:x&&typeof x==="object"?(x as Record<string,unknown>).url:null;if(typeof s!=="string")return null;try{const u=new URL(s,SHOP);return u.protocol==="https:"?u.href:null}catch{return null}}
+async function inspectTerme(url:string){
+ const html=await readLimited(url,1_500_000,"text/html"),nodes:Record<string,unknown>[]=[];
+ for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{productNodes(JSON.parse(m[1].trim()),nodes)}catch{}}
+ const out:Record<string,unknown>[]=[];
+ for(const p of nodes){
+  const ov=p.offers,offer=(Array.isArray(ov)?ov[0]:ov)||{} as Record<string,unknown>;
+  const o=offer as Record<string,unknown>,price=Number(o.price??o.lowPrice??NaN),currency=String(o.priceCurrency??"").toUpperCase();
+  const brand=p.brand&&typeof p.brand==="object"?plain((p.brand as Record<string,unknown>).name):plain(p.brand);
+  const sku=plain(p.sku)??plain(p.productID)??plain(p.mpn)??new URL(url).pathname.split("/").filter(Boolean).pop()??null;
+  const name=plain(p.name);if(!name||!sku)continue;
+  const src=plain(o.url)??url,valid=Number.isFinite(price)&&price>0&&currency==="HUF";
+  const safeSource=(()=>{try{const u=new URL(src,SHOP);return allowedShopUrl(u.href)?u.href:url}catch{return url}})();
+  out.push({supplier:"termeszetes",supplier_product_id:sku,source_url:safeSource,name,brand,description:plain(p.description),image_url:imageUrl(p.image),category:plain(o.category)??plain(p.category),variant:"",supplier_price:valid?price:0,supplier_currency:"HUF",customer_price:valid?Math.round(price*.9*100)/100:0,customer_currency:"HUF",settlement_type:"commission",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó, nulla vagy nem HUF forrásár",last_synced_at:now(),updated_at:now()});
+ }
+ return out;
+}
+async function scanTerme(admin:any,cursor:number){
+ const urls=await allProductUrls(),slice=urls.slice(cursor,cursor+BATCH),all:Record<string,unknown>[]=[];let errors=0;
+ for(let i=0;i<slice.length;i+=4){
+  const chunk=slice.slice(i,i+4),res=await Promise.all(chunk.map(async u=>{try{return await inspectTerme(u)}catch(e){errors++;return []}}));
+  all.push(...res.flat());
+ }
+ const next=cursor+slice.length,done=next>=urls.length;
+ await upsertProducts(admin,all);
+ await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,last_error:errors?errors+" product pages failed":null,updated_at:now()}).eq("supplier","termeszetes");
+ return {supplier:"termeszetes",scanned:slice.length,products:all.length,nextCursor:done?0:next,done,errors};
+}
+async function scanVns(admin:any,cursor:number){
+ const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
+ for(let i=0;i<5;i++,next++){
+  const u=new URL("/products.json",VNS);u.searchParams.set("limit",String(PAGE_SIZE));u.searchParams.set("page",String(next));
+  const r=await fetch(u,{headers:{Accept:"application/json","User-Agent":"VOM-Catalog-Monitor/1.0"},redirect:"error",signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error("V&S feed HTTP "+r.status);
+  const data=await r.json();if(!Array.isArray(data?.products))throw new Error("Shopify products feed unavailable");
+  const source=data.products as Record<string,unknown>[];if(!source.length){done=true;break}
+  for(const p of source){
+   const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
+   const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
+   const image=typeof images[0]?.src==="string"?images[0].src:null;
+   const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
+   if(!title||!handle)continue;
+   for(const v of variants){
+    const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0;
+    const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
+    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:typeof p.body_html==="string"?p.body_html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim():null,image_url:image,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
+   }
+  }
+  if(source.length<PAGE_SIZE){done=true;next++;break}
+ }
+ await upsertProducts(admin,all);
+ await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,last_error:null,updated_at:now()}).eq("supplier","vitaminsandshakes");
+ return {supplier:"vitaminsandshakes",scannedPages:next-page,products:all.length,nextCursor:done?0:next,done};
+}
+async function upsertProducts(admin:any,products:Record<string,unknown>[]){
+ if(!products.length)return;
+ const ids=[...new Set(products.map(p=>String(p.supplier_product_id)))],supplier=String(products[0].supplier),existing=new Set<string>();
+ for(let i=0;i<ids.length;i+=500){
+  const {data,error}=await admin.from("vom_shop_products").select("supplier_product_id,variant").eq("supplier",supplier).in("supplier_product_id",ids.slice(i,i+500));
+  if(error)throw error;
+  for(const p of data||[])existing.add(String(p.supplier_product_id)+"|"+String(p.variant||""));
+ }
+ const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
+ for(let i=0;i<products.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(products.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
+ if(fresh.length){
+  const unique=new Map<string,Record<string,unknown>>();
+  for(const p of fresh)unique.set(String(p.supplier_product_id),{supplier:p.supplier,supplier_product_id:p.supplier_product_id,product_name:p.name,source_url:p.source_url});
+  const {error}=await admin.from("vom_shop_product_notifications").upsert([...unique.values()],{onConflict:"supplier,supplier_product_id",ignoreDuplicates:true});
+  if(error)throw error;
+ }
+}
+Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ const secret=Deno.env.get("PUSH_CRON_SECRET");
+ if(!secret||req.headers.get("Authorization")!==`Bearer ${secret}`)return json({error:"Unauthorized"},401);
+ const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!url||!key)return json({error:"Missing Supabase environment"},500);
+ const admin=createClient(url,key);
+ try{
+  const {data:states,error}=await admin.from("vom_shop_catalog_sync_state").select("supplier,cursor_value");
+  if(error)throw error;
+  const state=new Map((states||[]).map((s:any)=>[s.supplier,s.cursor_value]));
+  const results=[];
+  results.push(await scanTerme(admin,Number(state.get("termeszetes")||0)));
+  results.push(await scanVns(admin,Number(state.get("vitaminsandshakes")||1)));
+  return json({ok:true,results,checked_at:now()});
+ }catch(e){console.error("sync-shop-catalog",e);return json({ok:false,error:e instanceof Error?e.message:"Catalog sync failed"},500)}
+});
