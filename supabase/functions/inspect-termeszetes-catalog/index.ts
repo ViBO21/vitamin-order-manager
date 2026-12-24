@@ -4,8 +4,8 @@ const MAX_SITEMAP_BYTES = 5_000_000;
 const MAX_ROBOTS_BYTES = 1_000_000;
 const MAX_HTML_BYTES = 2_000_000;
 const MAX_CHILD_SITEMAPS = 10;
-const MAX_PAGE_ATTEMPTS = 10;
-const MAX_REPORTED_PAGES = 5;
+const MAX_PAGE_ATTEMPTS = 20;
+const MAX_REPORTED_PAGES = 10;
 
 function decodeXml(value: string) {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
@@ -225,10 +225,15 @@ Deno.serve(async (req) => {
 
     const uniqueCandidates = [...new Set(productCandidates)].filter(isAllowedUrl);
     const nonProductPath = /(?:shop_contact|shop_info|shop_cart|shop_search|shop_order|shop_login|shop_register|privacy|adatvedelem|aszf|impresszum|\/$)/i;
-    const prioritizedCandidates = [
-      ...uniqueCandidates.filter((url) => !nonProductPath.test(new URL(url).pathname)),
-      ...uniqueCandidates.filter((url) => nonProductPath.test(new URL(url).pathname)),
-    ];
+    const preferredCandidates = uniqueCandidates.filter((url) => !nonProductPath.test(new URL(url).pathname));
+    const fallbackCandidates = uniqueCandidates.filter((url) => nonProductPath.test(new URL(url).pathname));
+    // UNAS SEF URLs are merchant-configurable, so product URLs have no reliable fixed path pattern.
+    // Sample evenly across the sitemap instead of inspecting only its alphabetically early entries.
+    const sourceCandidates = preferredCandidates.length ? preferredCandidates : fallbackCandidates;
+    const prioritizedCandidates = Array.from({ length: Math.min(MAX_PAGE_ATTEMPTS, sourceCandidates.length) }, (_, index) => {
+      const sampleIndex = Math.floor(index * sourceCandidates.length / Math.min(MAX_PAGE_ATTEMPTS, sourceCandidates.length));
+      return sourceCandidates[sampleIndex];
+    });
     const pageResults: Record<string, unknown>[] = [];
     let attemptedPages = 0;
 
