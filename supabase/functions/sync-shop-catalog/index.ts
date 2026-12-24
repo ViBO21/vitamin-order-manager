@@ -32,7 +32,20 @@ async function allProductUrls(){
   if(/<urlset\b/i.test(xml))found.push(...locs);
   else if(/<sitemapindex\b/i.test(xml))for(const x of locs)if(!seen.has(x)&&queue.length<30)queue.push(x);
  }
- return [...new Set(found)];
+ const unique=[...new Set(found)];
+ // UNAS sitemap ordering is not guaranteed to put product pages first.
+ // Interleave equal-sized slices so each batch samples across the full sitemap,
+ // while the cursor still guarantees that every URL is eventually visited.
+ const bucketCount=Math.min(BATCH,unique.length);
+ const buckets=Array.from({length:bucketCount},(_,i)=>{
+  const start=Math.floor(i*unique.length/bucketCount);
+  const end=Math.floor((i+1)*unique.length/bucketCount);
+  return unique.slice(start,end);
+ });
+ const ordered:string[]=[];
+ const maxBucket=Math.max(0,...buckets.map(x=>x.length));
+ for(let row=0;row<maxBucket;row++) for(const bucket of buckets) if(row<bucket.length) ordered.push(bucket[row]);
+ return ordered;
 }
 function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
 const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
@@ -62,7 +75,7 @@ async function scanTerme(admin:any,cursor:number){
  const next=cursor+slice.length,done=next>=urls.length;
  await upsertProducts(admin,all);
  await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,last_error:errors?errors+" product pages failed":null,updated_at:now()}).eq("supplier","termeszetes");
- return {supplier:"termeszetes",scanned:slice.length,products:all.length,nextCursor:done?0:next,done,errors};
+ return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:next,done,errors};
 }
 async function scanVns(admin:any,cursor:number){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
