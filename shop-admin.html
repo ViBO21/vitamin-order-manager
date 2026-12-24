@@ -97,8 +97,8 @@ $("scanTermeszetes").addEventListener("click",async()=>{
   for(const p of all){const key=p.supplier_product_id;if(unique.has(key))duplicateIds.push(key);unique.set(key,p)}
   const valid=[...unique.values()].filter(p=>Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF");
   const categoryCounts={};for(const p of unique.values()){const c=p.category||"Kategória nélkül";categoryCounts[c]=(categoryCounts[c]||0)+1}
-  termeszetesPreview=valid;
-  importBtn.disabled=!valid.length;
+  termeszetesPreview=[...unique.values()];
+  importBtn.disabled=!termeszetesPreview.length;
   const cats=Object.entries(categoryCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+": "+v).join(" · ");
   status.innerHTML="<strong>Előnézet kész.</strong><br>Feldolgozott URL: "+total+"<br>Talált termékrekord: "+all.length+"<br>Importálható, árral rendelkező egyedi termék: "+valid.length+"<br>Ár nélküli/hibás árú termék: "+unpriced.length+"<br>Duplikált cikkszám: "+duplicateIds.length+"<br>Oldalhiba: "+errors.length+"<br><br><strong>Kategóriák:</strong> "+esc(cats||"Nem érkezett kategóriaadat.")+"<br><br>Az ár nélküli termékeket nem tesszük foglalhatóvá. Ezek külön ellenőrzést igényelnek.";
  }catch(e){status.textContent="Beolvasási hiba: "+(e.message||"Ismeretlen hiba");}
@@ -110,11 +110,14 @@ $("importTermeszetes").addEventListener("click",async()=>{
  try{
   if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
   for(let i=0;i<termeszetesPreview.length;i+=400){
-   const payload=termeszetesPreview.slice(i,i+400).map(p=>({...p,active:true,last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+   const payload=termeszetesPreview.slice(i,i+400).map(p=>{
+    const ready=Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF";
+    return {...p,supplier_price:ready?Number(p.supplier_price):0,customer_price:ready?Math.round(Number(p.supplier_price)*0.9*100)/100:0,active:ready,catalog_status:ready?"ready":"needs_review",catalog_issue:ready?null:(p.catalog_issue||"Hiányzó vagy hibás forrásár"),last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   });
    const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
    if(error)throw error;done+=payload.length;status.textContent="Importálás: "+done+" / "+termeszetesPreview.length+" termék…";
   }
-  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. A vevői ár minden esetben a forrásár 90%-a; elszámolás: commission.";
+  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
   termeszetesPreview=null;
  }catch(e){status.textContent="Importhiba "+done+" termék után: "+(e.message||"Ismeretlen hiba");}
  finally{btn.disabled=!termeszetesPreview?.length;}
