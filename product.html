@@ -43,6 +43,37 @@ body{background:#f5f7f5;color:var(--text)}
 .add-cart{border:0;border-radius:11px;padding:14px 24px;background:#43bd78;color:#082313;font-size:16px;font-weight:800;cursor:pointer;min-height:48px}
 .add-cart:disabled{opacity:.55;cursor:not-allowed}
 .cart-feedback{font-size:14px;color:#176b3a;min-height:22px}
+
+/* VOM product detail redesign */
+:root{color-scheme:light;--bg:#f6f8f6;--panel:#fff;--panel2:#edf4ef;--line:#e1e8e2;--text:#1d2921;--muted:#718076;--green:#42a96b}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:1320px;padding:24px 28px 72px}
+.top{padding:10px 0 20px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.brand{font-size:23px;letter-spacing:-.5px}.brand span{color:var(--green)}
+.back{background:#fff;border:1px solid var(--line);color:#29372d;border-radius:8px;padding:12px 16px;font-size:14px}
+.detail{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px;padding:34px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 20px rgba(25,45,30,.045)}
+.photo{height:560px;min-height:560px;padding:28px;background:#fff;border:1px solid #f0f3f0;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.photo img{width:100%;height:100%;max-height:100%;object-fit:contain;transform:none}
+.brand-name{font-size:14px;color:var(--green);font-weight:750;margin:2px 0 12px}
+.name{font-size:clamp(27px,3.2vw,39px);line-height:1.16;letter-spacing:-1px;font-weight:800;margin:0 0 14px;color:#1c2921}
+.categories{font-size:13px;line-height:1.6;color:#78857b;margin:14px 0 24px}
+.price{font-size:32px;font-weight:850;letter-spacing:-.7px;margin:0 0 4px;color:#1b2820}
+.sub{font-size:13px;color:#78857b}
+.product-actions{display:flex;align-items:center;gap:12px;margin:22px 0 4px}
+.add-cart{background:#202923;color:#fff;border:0;border-radius:8px;padding:15px 30px;min-height:50px;font-size:14px;font-weight:800;letter-spacing:.3px}
+.add-cart:hover{background:#287e4a}
+.product-actions .back{min-height:50px;display:inline-flex;align-items:center}
+.cart-feedback{font-size:13px;color:#287e4a;min-height:22px;margin-top:8px}
+.description{border-top:1px solid var(--line);margin-top:22px;padding-top:22px;color:#46534a;font-size:15px;line-height:1.8;white-space:normal}
+.description h2{font-size:20px;color:#26342b;margin:0 0 16px}
+.description h3{font-size:17px;color:#26342b;margin:22px 0 12px}
+.desc-paragraph{margin:0 0 12px;line-height:1.8}
+.nutrition{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.nutrition th,.nutrition td{padding:12px 14px}
+.nutrition th{background:#f3f7f3;color:#34443a}
+.nutrition tr:nth-child(even) td{background:#fbfcfb}
+@media(max-width:850px){.wrap{padding:18px 14px 48px}.detail{grid-template-columns:1fr;gap:26px;padding:18px}.photo{height:400px;min-height:400px}.name{font-size:30px}}
+@media(max-width:480px){.photo{height:300px;min-height:300px;padding:14px}.product-actions{flex-direction:column;align-items:stretch}.product-actions>*{justify-content:center;width:100%;text-align:center}.name{font-size:26px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">VOM <span>· ELÉRHETŐ EGÉSZSÉG</span></div><a class="back" href="./shop.html">← Vissza a webshopba</a></header>
