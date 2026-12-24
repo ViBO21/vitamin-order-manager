@@ -26,17 +26,17 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(15000),
     });
     const responseText = await response.text();
-    const faultMatch = responseText.match(/<faultstring>([\\s\\S]*?)<\\/faultstring>/i);
+    const faultMatch = responseText.match(/<faultstring>([\s\S]*?)<\/faultstring>/i);
     if (faultMatch) throw new Error(`MNB SOAP hiba: ${decodeXml(faultMatch[1])}`);
     if (!response.ok) throw new Error(`MNB HTTP ${response.status}`);
-    const resultMatch = responseText.match(/<GetCurrentExchangeRatesResult>([\\s\\S]*?)<\\/GetCurrentExchangeRatesResult>/i);
+    const resultMatch = responseText.match(/<GetCurrentExchangeRatesResult>([\s\S]*?)<\/GetCurrentExchangeRatesResult>/i);
     if (!resultMatch) throw new Error("Az MNB válaszából hiányzik az árfolyam-adat.");
     let xml = decodeXml(resultMatch[1].trim());
-    xml = xml.replace(/^<!\\[CDATA\\[/i, "").replace(/\\]\\]>$/i, "").trim();
-    const dayMatch = xml.match(/<Day\\b[^>]*\\bdate=["'](\\d{4}-\\d{2}-\\d{2})["'][^>]*>/i);
+    xml = xml.replace(/^<!\[CDATA\[/i, "").replace(/\]\]>$/i, "").trim();
+    const dayMatch = xml.match(/<Day\b[^>]*\bdate=["'](\d{4}-\d{2}-\d{2})["'][^>]*>/i);
     if (!dayMatch) throw new Error("Az MNB válaszából hiányzik a jegyzés dátuma.");
     const rateDate = dayMatch[1];
-    const rateMatch = xml.match(/<Rate\\b[^>]*\\bcurr=["']EUR["'][^>]*>([\\d,\\.]+)<\\/Rate>/i);
+    const rateMatch = xml.match(/<Rate\b[^>]*\bcurr=["']EUR["'][^>]*>([\d,\.]+)<\/Rate>/i);
     if (!rateMatch) throw new Error("Az MNB nem adott vissza EUR árfolyamot.");
     const rate = Number(rateMatch[1].replace(",", "."));
     if (!Number.isFinite(rate) || rate <= 0) throw new Error("Érvénytelen MNB EUR/HUF árfolyam.");
