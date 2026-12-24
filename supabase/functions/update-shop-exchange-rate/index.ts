@@ -7,12 +7,6 @@ function decodeXml(value: string) {
   return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 
-function budapestDate() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Budapest", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const secret = Deno.env.get("SHOP_FX_CRON_SECRET");
@@ -31,12 +25,18 @@ Deno.serve(async (req) => {
       body: soap,
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error(`MNB HTTP ${response.status}`);
     const responseText = await response.text();
-    const resultMatch = responseText.match(/<GetCurrentExchangeRatesResult>([\s\S]*?)<\/GetCurrentExchangeRatesResult>/i);
+    const faultMatch = responseText.match(/<faultstring>([\\s\\S]*?)<\\/faultstring>/i);
+    if (faultMatch) throw new Error(`MNB SOAP hiba: ${decodeXml(faultMatch[1])}`);
+    if (!response.ok) throw new Error(`MNB HTTP ${response.status}`);
+    const resultMatch = responseText.match(/<GetCurrentExchangeRatesResult>([\\s\\S]*?)<\\/GetCurrentExchangeRatesResult>/i);
     if (!resultMatch) throw new Error("Az MNB válaszából hiányzik az árfolyam-adat.");
-    const xml = decodeXml(resultMatch[1]);
-    const rateMatch = xml.match(/<Rate\b[^>]*\bcurr=["']EUR["'][^>]*>([\d,\.]+)<\/Rate>/i);
+    let xml = decodeXml(resultMatch[1].trim());
+    xml = xml.replace(/^<!\\[CDATA\\[/i, "").replace(/\\]\\]>$/i, "").trim();
+    const dayMatch = xml.match(/<Day\\b[^>]*\\bdate=["'](\\d{4}-\\d{2}-\\d{2})["'][^>]*>/i);
+    if (!dayMatch) throw new Error("Az MNB válaszából hiányzik a jegyzés dátuma.");
+    const rateDate = dayMatch[1];
+    const rateMatch = xml.match(/<Rate\\b[^>]*\\bcurr=["']EUR["'][^>]*>([\\d,\\.]+)<\\/Rate>/i);
     if (!rateMatch) throw new Error("Az MNB nem adott vissza EUR árfolyamot.");
     const rate = Number(rateMatch[1].replace(",", "."));
     if (!Number.isFinite(rate) || rate <= 0) throw new Error("Érvénytelen MNB EUR/HUF árfolyam.");
@@ -45,7 +45,6 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) throw new Error("Hiányzó Supabase környezeti változó.");
     const admin = createClient(supabaseUrl, serviceKey);
-    const rateDate = budapestDate();
     const { error: rateError } = await admin.from("vom_shop_exchange_rates").upsert({
       base_currency: "EUR", quote_currency: "HUF", rate_date: rateDate,
       mid_rate: rate, provider: "MNB",
