@@ -41,7 +41,7 @@ function parseCSV(text){
  const headers=rows.shift().map(x=>x.trim().replace(/^\uFEFF/,"").toLowerCase());
  if(headers.some(h=>!h))throw new Error("A CSV fejlécében üres oszlopnév található.");
  if(new Set(headers).size!==headers.length)throw new Error("A CSV fejlécében ismétlődő oszlopnév található.");
- return rows.map((r,index)=>{const o={};headers.forEach((k,i)=>o[k]=(r[i]??"").trim());o.__line=index+2;return o});
+ return rows.map((r,index)=>{if(r.length!==headers.length)throw new Error("A(z) "+(index+2)+". sor oszlopszáma eltér a fejlécétől.");const o={};headers.forEach((k,i)=>o[k]=(r[i]??"").trim());o.__line=index+2;return o});
 }
 
 $("importCatalog").addEventListener("click",async()=>{
@@ -60,7 +60,7 @@ $("importCatalog").addEventListener("click",async()=>{
    if(!r.supplier_product_id||!r.source_url||!r.name)throw new Error("Hiányzó termékazonosító, URL vagy név a(z) "+r.__line+". sorban.");
    let sourceUrl;try{sourceUrl=new URL(r.source_url)}catch{throw new Error("Hibás forrás URL a(z) "+r.__line+". sorban.")}
    const allowedHost=supplier==="vitaminsandshakes"?"vitaminsandshakes.com":"termeszetes.com";
-   if(sourceUrl.protocol!=="https:"||!(sourceUrl.hostname===allowedHost||sourceUrl.hostname.endsWith("."+allowedHost)))throw new Error("A(z) "+r.__line+". sor forrás URL-je nem a megfelelő HTTPS beszállítói domainre mutat.");
+   if(sourceUrl.protocol!=="https:"||sourceUrl.username||sourceUrl.password||!(sourceUrl.hostname===allowedHost||sourceUrl.hostname.endsWith("."+allowedHost)))throw new Error("A(z) "+r.__line+". sor forrás URL-je nem a megfelelő HTTPS beszállítói domainre mutat.");
    if(r.image_url){let imageUrl;try{imageUrl=new URL(r.image_url)}catch{throw new Error("Hibás kép URL a(z) "+r.__line+". sorban.")}if(imageUrl.protocol!=="https:")throw new Error("A termékképek URL-je csak HTTPS lehet (sor: "+r.__line+").")}
    const expected=supplier==="vitaminsandshakes"?"EUR":"HUF";
    if(currency!==expected)throw new Error("A(z) "+r.__line+". sor pénzneme nem megfelelő. Elvárt: "+expected+".");
