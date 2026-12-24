@@ -1,5 +1,5 @@
-const SHOP_DOMAIN = "https://termeszetes.com";
-const SHOP_HOST = "termeszetes.com";
+const SHOP_DOMAIN = "https://www.termeszetes.com";
+const SHOP_HOST = "www.termeszetes.com";
 const MAX_SITEMAP_BYTES = 5_000_000;
 const MAX_ROBOTS_BYTES = 1_000_000;
 const MAX_HTML_BYTES = 2_000_000;
