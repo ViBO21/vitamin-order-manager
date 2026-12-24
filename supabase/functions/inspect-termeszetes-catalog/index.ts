@@ -98,26 +98,61 @@ Deno.serve(async (req) => {
   try {
     const robots = await fetchText(`${SHOP_DOMAIN}/robots.txt`, "text/plain,*/*", MAX_ROBOTS_BYTES, 8000);
     const robotsSitemaps = robots.response.ok ? extractRobotsSitemaps(robots.text) : [];
-    const sitemapSources = robotsSitemaps.length ? robotsSitemaps : [`${SHOP_DOMAIN}/sitemap.xml`];
+    const sitemapFallbacks = [
+      `${SHOP_DOMAIN}/sitemap.xml`,
+      `${SHOP_DOMAIN}/sitemap_index.xml`,
+      `${SHOP_DOMAIN}/sitemap-index.xml`,
+    ];
+    const sitemapSources = robotsSitemaps.length ? robotsSitemaps : sitemapFallbacks;
     const sitemapUrls: string[] = [];
-    let sitemapType = "urlset";
+    const sitemapErrors: { url: string; status: number | null; error?: string }[] = [];
+    let sitemapType = "unknown";
     let sitemapStatus: number | null = null;
     const productCandidates: string[] = [];
+    let validSitemapFound = false;
 
     for (const sitemapUrl of sitemapSources.slice(0, MAX_CHILD_SITEMAPS)) {
-      const { response, text } = await fetchText(sitemapUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 12000);
-      sitemapStatus ??= response.status;
-      if (!response.ok) continue;
-      const locs = extractLocs(text);
-      sitemapUrls.push(...locs);
-      if (/<sitemapindex\b/i.test(text)) {
-        sitemapType = "index";
-        for (const childUrl of locs.slice(0, MAX_CHILD_SITEMAPS)) {
-          const child = await fetchText(childUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 10000);
-          if (child.response.ok) productCandidates.push(...extractLocs(child.text));
+      try {
+        const { response, text } = await fetchText(sitemapUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 12000);
+        sitemapStatus ??= response.status;
+        if (!response.ok) {
+          sitemapErrors.push({ url: sitemapUrl, status: response.status });
+          continue;
         }
-      } else {
-        productCandidates.push(...locs);
+        const isIndex = /<sitemapindex\\b/i.test(text);
+        const isUrlset = /<urlset\\b/i.test(text);
+        if (!isIndex && !isUrlset) {
+          sitemapErrors.push({ url: sitemapUrl, status: response.status, error: "A válasz nem XML sitemap index vagy urlset." });
+          continue;
+        }
+        validSitemapFound = true;
+        const locs = extractLocs(text);
+        sitemapUrls.push(...locs);
+        if (isIndex) {
+          sitemapType = "index";
+          for (const childUrl of locs.slice(0, MAX_CHILD_SITEMAPS)) {
+            try {
+              const child = await fetchText(childUrl, "application/xml,text/xml,*/*", MAX_SITEMAP_BYTES, 10000);
+              if (!child.response.ok) {
+                sitemapErrors.push({ url: childUrl, status: child.response.status });
+                continue;
+              }
+              if (!/<urlset\\b/i.test(child.text)) {
+                sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap nem urlset." });
+                continue;
+              }
+              productCandidates.push(...extractLocs(child.text));
+            } catch (error) {
+              sitemapErrors.push({ url: childUrl, status: null, error: error instanceof Error ? error.message : "Sitemap fetch failed" });
+            }
+          }
+        } else {
+          sitemapType = "urlset";
+          productCandidates.push(...locs);
+        }
+        if (!robotsSitemaps.length && validSitemapFound) break;
+      } catch (error) {
+        sitemapErrors.push({ url: sitemapUrl, status: null, error: error instanceof Error ? error.message : "Sitemap fetch failed" });
       }
     }
 
