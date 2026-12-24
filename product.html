@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101812"><title>Termékadatlap – VOM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:28px 16px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:28px}.brand{font-size:20px;font-weight:800}.brand span{color:var(--green)}a{color:var(--green)}.back{display:inline-block;text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--text);font-weight:700}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px}.photo{min-height:360px;background:#fff;border-radius:14px;display:grid;place-items:center;padding:18px}.photo img{width:100%;height:100%;max-height:460px;object-fit:contain}.brand-name{color:var(--green);font-weight:750;margin:0 0 8px}.name{font-size:clamp(25px,4vw,36px);line-height:1.2;margin:0 0 14px}.categories{color:var(--muted);font-size:13px;line-height:1.6;margin:14px 0}.price{font-size:28px;font-weight:850;margin:22px 0 4px}.sub{color:var(--muted);font-size:13px;line-height:1.5}.description{border-top:1px solid var(--line);margin-top:24px;padding-top:20px;line-height:1.75;color:#e0e9e1;white-space:pre-wrap;overflow-wrap:anywhere}.description h2{font-size:18px;margin:0 0 10px}.empty{padding:35px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:14px}
+@media(max-width:720px){.detail{grid-template-columns:1fr;padding:14px;gap:20px}.photo{min-height:240px}.wrap{padding:20px 12px 45px}.top{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">VOM <span>· ELÉRHETŐ EGÉSZSÉG</span></div><a class="back" href="./shop.html">← Vissza a webshopba</a></header>
+<div id="content" class="empty">Termékadatok betöltése…</div>
+</main>
+<script>
+const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
+async function load(){
+ const id=new URLSearchParams(location.search).get("id");
+ if(!id){document.getElementById("content").textContent="Hiányzó termékazonosító.";return}
+ const {data:p,error}=await sb.from("vom_shop_products").select("id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier").eq("id",id).eq("active",true).maybeSingle();
+ if(error)throw error;if(!p){document.getElementById("content").textContent="A termék nem található vagy már nem elérhető.";return}
+ const [{data:cats,error:ce},{data:fx,error:fe}]=await Promise.all([
+  sb.from("vom_shop_product_categories").select("category:vom_shop_categories(name)").eq("product_id",id),
+  sb.from("vom_shop_exchange_rates").select("mid_rate,rate_date").eq("base_currency","EUR").eq("quote_currency","HUF").order("rate_date",{ascending:false}).limit(1)
+ ]);
+ if(ce)throw ce;if(fe)throw fe;
+ const rate=fx?.[0]?.mid_rate||null,eur=p.customer_currency==="EUR",sub=eur?(rate?money(Number(p.customer_price)*Number(rate))+" · napi EUR/HUF: "+Number(rate).toFixed(2):"Az árfolyam jelenleg nem érhető el"):(p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"");
+ document.title=esc(p.name)+" – VOM";
+ document.getElementById("content").className="";
+ document.getElementById("content").innerHTML='<article class="detail"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'Nincs termékkép')+'</div><section>'+(p.brand?'<p class="brand-name">'+esc(p.brand)+'</p>':'')+'<h1 class="name">'+esc(p.name)+'</h1>'+(p.variant?'<p class="sub">'+esc(p.variant)+'</p>':'')+'<div class="categories">'+(cats||[]).map(x=>esc(x.category?.name)).filter(Boolean).join(" · ")+'</div><div class="price">'+money(p.customer_price,p.customer_currency||"HUF")+'</div><div class="sub">'+esc(sub)+'</div><section class="description"><h2>Termékleírás</h2>'+(p.description?esc(p.description):"Ehhez a termékhez jelenleg nincs részletes leírás.")+'</section></section></article>';
+}
+load().catch(e=>{document.getElementById("content").textContent="A termékadatok betöltése nem sikerült: "+e.message});
+</script></body></html>
