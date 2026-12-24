@@ -51,10 +51,21 @@ Deno.serve(async (req) => {
     if (sitemapText.length > MAX_SITEMAP_BYTES) throw new Error("A sitemap mérete meghaladja az 5 MB-os biztonsági korlátot.");
     const sitemapUrls = extractLocs(sitemapText);
     const isIndex = /<sitemapindex\b/i.test(sitemapText);
-    const productCandidates = isIndex
-      ? sitemapUrls.filter((url) => /product|termek|products/i.test(url))
-      : sitemapUrls;
-    const samples = productCandidates.slice(0, 25);
+    let productCandidates = sitemapUrls;
+    if (isIndex) {
+      productCandidates = [];
+      for (const childUrl of sitemapUrls.slice(0, 10)) {
+        const childResponse = await fetch(childUrl, {
+          headers: { "User-Agent": "VOM-Catalog-Inspector/1.0 (+catalog sync contact)", "Accept": "application/xml,text/xml,*/*" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!childResponse.ok) continue;
+        const childText = await childResponse.text();
+        if (childText.length > MAX_SITEMAP_BYTES) continue;
+        productCandidates.push(...extractLocs(childText));
+      }
+    }
+    const samples = productCandidates.slice(0, 50);
     const pageResults = [];
 
     for (const url of samples) {
