@@ -8,6 +8,7 @@
 <p class="muted">CSV UTF-8 formátumban, fejlécsorral. Kötelező oszlopok: supplier, supplier_product_id, source_url, name, supplier_price, supplier_currency. Opcionális: brand, description, image_url, category, variant. A Vitamins &amp; Shakes EUR áron, purchase elszámolással kerül be; a Természetes.com HUF árán 10% kedvezmény és commission elszámolás érvényesül.</p>
 <div class="toolbar"><input id="catalogFile" type="file" accept=".csv,text/csv"><button class="btn" id="importCatalog">CSV importálása</button></div>
 <div id="importStatus" class="muted" style="margin-top:12px">A CSV feltöltése csak bejelentkezett VOM-felhasználóként érhető el.</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Természetes.com teljes katalógus</h3><p class="muted">Minden termékkategóriát feldolgozunk. Először teljes előnézet készül, adatbázis-módosítás csak külön importálási kattintásra történik.</p><div class="toolbar"><button class="btn secondary" id="scanTermeszetes">Teljes katalógus beolvasása</button><button class="btn" id="importTermeszetes" disabled>Előnézet importálása</button></div><div id="termeszetesStatus" class="muted" style="margin-top:12px">Még nincs beolvasás.</div>
 </section>
 <h1>Beérkezett foglalások</h1><p class="muted">A foglalás nem végleges rendelés. Itt ellenőrizheted a vevői adatokat, a tételeket és a beszállítói forrásokat.</p>
 <section class="panel"><div class="toolbar"><input id="search" placeholder="Keresés név, e-mail vagy foglalási kód alapján"><select id="filter"><option value="">Minden státusz</option><option>Új</option><option>Ellenőrzés alatt</option><option>Beszerzés alatt</option><option>Megrendelve</option><option>Teljesítve</option><option>Elutasítva</option></select><button class="btn secondary" id="refresh">Frissítés</button></div><div id="status" class="muted" style="margin-top:12px">Betöltés…</div></section>
@@ -73,6 +74,50 @@ $("importCatalog").addEventListener("click",async()=>{
   $("importStatus").textContent="Sikeres import: "+payload.length+" termék. A meglévő azonosítók frissültek, az új termékek bekerültek.";
  }catch(e){$("importStatus").textContent="Importhiba: "+(e.message||"Ismeretlen hiba")}
  finally{btn.disabled=false;btn.textContent="CSV importálása"}
+});
+
+
+let termeszetesPreview=null;
+$("scanTermeszetes").addEventListener("click",async()=>{
+ const scanBtn=$("scanTermeszetes"),importBtn=$("importTermeszetes"),status=$("termeszetesStatus");
+ scanBtn.disabled=true;importBtn.disabled=true;termeszetesPreview=null;
+ const all=[],unpriced=[],errors=[];let offset=0,total=0;
+ try{
+  if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
+  while(true){
+   const {data,error}=await sb.functions.invoke("sync-termeszetes-catalog",{body:{offset,limit:30}});
+   if(error)throw error;
+   if(!data?.ok)throw new Error(data?.error||"A katalógus beolvasása sikertelen.");
+   all.push(...(data.products||[]));unpriced.push(...(data.unpricedProducts||[]));errors.push(...(data.pageErrors||[]));
+   total=data.totalUrls||0;offset=data.nextOffset||0;
+   status.textContent="Beolvasás: "+Math.min(offset,total)+" / "+total+" oldal · "+all.length+" termékadat · "+unpriced.length+" ár nélküli/hibás árú termék · "+errors.length+" oldalhiba";
+   if(data.done)break;
+  }
+  const unique=new Map();const duplicateIds=[];
+  for(const p of all){const key=p.supplier_product_id;if(unique.has(key))duplicateIds.push(key);unique.set(key,p)}
+  const valid=[...unique.values()].filter(p=>Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF");
+  const categoryCounts={};for(const p of unique.values()){const c=p.category||"Kategória nélkül";categoryCounts[c]=(categoryCounts[c]||0)+1}
+  termeszetesPreview=valid;
+  importBtn.disabled=!valid.length;
+  const cats=Object.entries(categoryCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+": "+v).join(" · ");
+  status.innerHTML="<strong>Előnézet kész.</strong><br>Feldolgozott URL: "+total+"<br>Talált termékrekord: "+all.length+"<br>Importálható, árral rendelkező egyedi termék: "+valid.length+"<br>Ár nélküli/hibás árú termék: "+unpriced.length+"<br>Duplikált cikkszám: "+duplicateIds.length+"<br>Oldalhiba: "+errors.length+"<br><br><strong>Kategóriák:</strong> "+esc(cats||"Nem érkezett kategóriaadat.")+"<br><br>Az ár nélküli termékeket nem tesszük foglalhatóvá. Ezek külön ellenőrzést igényelnek.";
+ }catch(e){status.textContent="Beolvasási hiba: "+(e.message||"Ismeretlen hiba");}
+ finally{scanBtn.disabled=false;}
+});
+$("importTermeszetes").addEventListener("click",async()=>{
+ if(!termeszetesPreview?.length)return;
+ const btn=$("importTermeszetes"),status=$("termeszetesStatus");btn.disabled=true;let done=0;
+ try{
+  if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
+  for(let i=0;i<termeszetesPreview.length;i+=400){
+   const payload=termeszetesPreview.slice(i,i+400).map(p=>({...p,active:true,last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+   const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
+   if(error)throw error;done+=payload.length;status.textContent="Importálás: "+done+" / "+termeszetesPreview.length+" termék…";
+  }
+  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. A vevői ár minden esetben a forrásár 90%-a; elszámolás: commission.";
+  termeszetesPreview=null;
+ }catch(e){status.textContent="Importhiba "+done+" termék után: "+(e.message||"Ismeretlen hiba");}
+ finally{btn.disabled=!termeszetesPreview?.length;}
 });
 
 </script></body></html>
