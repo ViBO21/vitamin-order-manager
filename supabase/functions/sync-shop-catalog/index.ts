@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 const SHOP = "https://www.termeszetes.com";
 const SHOP_HOST = "www.termeszetes.com";
 const VNS = "https://vitaminsandshakes.com";
-const BATCH = 30;
+const BATCH = 100;
 const PAGE_SIZE = 250;
 const cors = { "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" };
 const json = (v: unknown, status=200) => new Response(JSON.stringify(v), {status,headers:{...cors,"Content-Type":"application/json"}});
@@ -75,6 +75,7 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  }
  const next=cursor+slice.length,done=next>=urls.length;
  await upsertProducts(admin,all,baselineComplete);
+ if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
  await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed":null,updated_at:now()}).eq("supplier","termeszetes");
  return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:next,done,errors};
 }
