@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const MNB_URL = "https://www.mnb.hu/arfolyamok.asmx";
+const MNB_URL = "http://www.mnb.hu/arfolyamok.asmx";
 const SOAP_ACTION = "http://www.mnb.hu/webservices/MNBArfolyamServiceSoap/GetCurrentExchangeRates";
 
 function decodeXml(value: string) {
