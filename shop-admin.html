@@ -130,6 +130,14 @@ $("importTermeszetes").addEventListener("click",async()=>{
  const btn=$("importTermeszetes"),status=$("termeszetesStatus");btn.disabled=true;let done=0;
  try{
   if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
+  const candidateIds=[...new Set(termeszetesPreview.map(p=>p.supplier_product_id))];
+  const existingIds=new Set();
+  for(let i=0;i<candidateIds.length;i+=500){
+   const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
+   if(error)throw error;
+   for(const row of data||[])existingIds.add(row.supplier_product_id);
+  }
+  const newlyDiscovered=termeszetesPreview.filter(p=>!existingIds.has(p.supplier_product_id));
   for(let i=0;i<termeszetesPreview.length;i+=400){
    const payload=termeszetesPreview.slice(i,i+400).map(p=>{
     const ready=Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF";
@@ -138,7 +146,13 @@ $("importTermeszetes").addEventListener("click",async()=>{
    const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
    if(error)throw error;done+=payload.length;status.textContent="Importálás: "+done+" / "+termeszetesPreview.length+" termék…";
   }
-  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
+  if(newlyDiscovered.length){
+   const notifications=newlyDiscovered.map(p=>({supplier:"termeszetes",supplier_product_id:p.supplier_product_id,product_name:p.name,source_url:p.source_url}));
+   const {error:notificationError}=await sb.from("vom_shop_product_notifications").upsert(notifications,{onConflict:"supplier,supplier_product_id",ignoreDuplicates:true});
+   if(notificationError)throw notificationError;
+  }
+  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Újonnan felismert termék: "+newlyDiscovered.length+". Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
+  if(newlyDiscovered.length)await loadProductNotifications();
   termeszetesPreview=null;
  }catch(e){status.textContent="Importhiba "+done+" termék után: "+(e.message||"Ismeretlen hiba");}
  finally{btn.disabled=!termeszetesPreview?.length;}
