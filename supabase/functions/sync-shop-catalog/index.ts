@@ -4,7 +4,8 @@ import webpush from "npm:web-push@3.6.7";
 const SHOP = "https://www.termeszetes.com";
 const SHOP_HOST = "www.termeszetes.com";
 const VNS = "https://vitaminsandshakes.com";
-const BATCH = 100;
+const BATCH = 250;
+const INTERLEAVE_BUCKETS = 100;
 const PAGE_SIZE = 250;
 const cors = { "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" };
 const json = (v: unknown, status=200) => new Response(JSON.stringify(v), {status,headers:{...cors,"Content-Type":"application/json"}});
@@ -37,7 +38,7 @@ async function allProductUrls(){
  // UNAS sitemap ordering is not guaranteed to put product pages first.
  // Interleave equal-sized slices so each batch samples across the full sitemap,
  // while the cursor still guarantees that every URL is eventually visited.
- const bucketCount=Math.min(BATCH,unique.length);
+ const bucketCount=Math.min(INTERLEAVE_BUCKETS,unique.length);
  const buckets=Array.from({length:bucketCount},(_,i)=>{
   const start=Math.floor(i*unique.length/bucketCount);
   const end=Math.floor((i+1)*unique.length/bucketCount);
@@ -69,8 +70,8 @@ async function inspectTerme(url:string){
 }
 async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  const urls=await allProductUrls(),slice=urls.slice(cursor,cursor+BATCH),all:Record<string,unknown>[]=[];let errors=0;
- for(let i=0;i<slice.length;i+=4){
-  const chunk=slice.slice(i,i+4),res=await Promise.all(chunk.map(async u=>{try{return await inspectTerme(u)}catch(e){errors++;return []}}));
+ for(let i=0;i<slice.length;i+=8){
+  const chunk=slice.slice(i,i+8),res=await Promise.all(chunk.map(async u=>{try{return await inspectTerme(u)}catch(e){errors++;return []}}));
   all.push(...res.flat());
  }
  const next=cursor+slice.length,done=next>=urls.length;
