@@ -32,6 +32,27 @@ body{background:#f5f7f5;color:var(--text)}
 .cart{color:var(--text)}
 .line{border-color:#e4ebe5}
 .total{gap:12px}
+
+:root{color-scheme:light;--bg:#f5f7f5;--panel:#fff;--panel2:#eef3ef;--line:#dce5de;--text:#17231b;--muted:#66756a;--green:#43bd78;--red:#b42318}
+body{background:#f5f7f5;color:var(--text)}
+.card,.cart{background:#fff;border-color:#dce5de;box-shadow:0 3px 14px rgba(20,40,25,.05)}
+.product-link .body{background:#fff}
+.filters input,.filters select,.field input,.field textarea{background:#fff;color:var(--text);border-color:#d4dfd6}
+.btn{background:#43bd78;color:#082313}
+.btn.secondary,.qty button{background:#eef3ef;color:#26382c;border-color:#dce5de}
+.qty button{color:#26382c}
+.notice,.subprice,.intro p,.muted,.field label{color:#66756a}
+.empty{background:#fff;color:#66756a;border-color:#dce5de}
+.message.ok{background:#e8f7ed;color:#176b3a}
+.message.err{background:#fff0f0;color:#a32121}
+.card{display:flex;flex-direction:column;height:100%}
+.card>.body:last-child{display:flex;flex:1;flex-direction:column;padding-top:0}
+.card .name{min-height:66px}
+.card .body:last-child .subprice:first-child{min-height:38px}
+.card .btn{margin-top:auto;min-height:44px}
+.cart{color:var(--text)}
+.line{border-color:#e4ebe5}
+.total{gap:12px}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">VOM <span>· ELÉRHETŐ EGÉSZSÉG</span></div><div class="muted" id="rateInfo">Árak betöltése…</div></header>
