@@ -74,11 +74,17 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
   const chunk=slice.slice(i,i+8),res=await Promise.all(chunk.map(async u=>{try{return await inspectTerme(u)}catch(e){errors++;return []}}));
   all.push(...res.flat());
  }
- const next=cursor+slice.length,done=next>=urls.length;
+ // If any page failed, keep the cursor at the start of this batch so the
+ // next scheduled run retries the entire batch. Successful upserts are idempotent.
+ const next=cursor+slice.length;
+ const retryBatch=errors>0;
+ const nextCursor=retryBatch?cursor:next;
+ const done=!retryBatch&&next>=urls.length;
  await upsertProducts(admin,all,baselineComplete);
  if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
- await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed":null,updated_at:now()}).eq("supplier","termeszetes");
- return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:next,done,errors};
+ const {error:stateError}=await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:nextCursor,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed; batch will retry":null,updated_at:now()}).eq("supplier","termeszetes");
+ if(stateError)throw stateError;
+ return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch};
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
