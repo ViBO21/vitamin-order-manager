@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101812"><title>Termékadatlap – VOM</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -82,7 +82,8 @@ body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Blin
 <script>
 const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
-let sb=null;
+const headers={"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY};
+async function rest(path){const res=await fetch(SUPABASE_URL+"/rest/v1/"+path,{headers});const body=await res.text();if(!res.ok)throw new Error("Adatlekérési hiba ("+res.status+"): "+body.slice(0,240));return body?JSON.parse(body):[];}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
 function addProductToCart(id){
@@ -108,15 +109,13 @@ function renderDescription(raw){
  return before+'<h3>Tápanyag-összetétel</h3>'+table+renderText(data.slice(start));
 }
 async function load(){
- if(!window.supabase?.createClient)throw new Error("A termékadatokhoz szükséges kapcsolat nem töltődött be. Frissítsd az oldalt, vagy próbáld meg később.");
- sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  const id=new URLSearchParams(location.search).get("id");
  if(!id){document.getElementById("content").textContent="Hiányzó termékazonosító.";return}
- const {data:p,error}=await sb.from("vom_shop_products").select("id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier").eq("id",id).eq("active",true).maybeSingle();
- if(error)throw error;if(!p){document.getElementById("content").textContent="A termék nem található vagy már nem elérhető.";return}
- const [{data:cats},{data:fx}]=await Promise.all([
-  sb.from("vom_shop_product_categories").select("category:vom_shop_categories(name)").eq("product_id",id),
-  sb.from("vom_shop_exchange_rates").select("mid_rate,rate_date").eq("base_currency","EUR").eq("quote_currency","HUF").order("rate_date",{ascending:false}).limit(1)
+ const products=await rest("vom_shop_products?select=id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier&id=eq."+encodeURIComponent(id)+"&active=eq.true&limit=1");
+ const p=products[0];if(!p){document.getElementById("content").textContent="A termék nem található vagy már nem elérhető.";return}
+ const [cats,fx]=await Promise.all([
+  rest("vom_shop_product_categories?select=category:vom_shop_categories(name)&product_id=eq."+encodeURIComponent(id)),
+  rest("vom_shop_exchange_rates?select=mid_rate,rate_date&base_currency=eq.EUR&quote_currency=eq.HUF&order=rate_date.desc&limit=1")
  ]);
  const rate=fx?.[0]?.mid_rate||null,eur=p.customer_currency==="EUR",sub=eur?(rate?money(Number(p.customer_price)*Number(rate))+" · napi EUR/HUF: "+Number(rate).toFixed(2):"Az árfolyam jelenleg nem érhető el"):(p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"");
  document.title=esc(p.name)+" – VOM";
