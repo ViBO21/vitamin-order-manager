@@ -1,0 +1,176 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const DOMAIN = "https://www.termeszetes.com";
+const HOST = "www.termeszetes.com";
+const MAX_XML = 5_000_000;
+const MAX_HTML = 1_500_000;
+const MAX_LIMIT = 30;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+function allowedUrl(value: string) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname === HOST && !u.username && !u.password;
+  } catch { return false; }
+}
+function decodeXml(value: string) {
+  return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+function locs(xml: string) {
+  return [...xml.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)]
+    .map(m => decodeXml(m[1].trim())).filter(allowedUrl);
+}
+async function limitedText(url: string, max: number, accept: string) {
+  if (!allowedUrl(url)) throw new Error("Blocked external URL");
+  const res = await fetch(url, {
+    headers: { "User-Agent": "VOM-Catalog-Sync/1.0", Accept: accept },
+    redirect: "error", signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > max) throw new Error("Source exceeded size limit");
+  const gz = url.endsWith(".gz") || /application\/(x-)?gzip/i.test(res.headers.get("content-type") || "");
+  if (!gz) return new TextDecoder().decode(bytes);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const out = await new Response(stream).arrayBuffer();
+  if (out.byteLength > max) throw new Error("Decompressed source exceeded size limit");
+  return new TextDecoder().decode(out);
+}
+async function getAllUrls(): Promise<string[]> {
+  const robots = await limitedText(DOMAIN + "/robots.txt", 1_000_000, "text/plain,*/*").catch(() => "");
+  const sources = [...robots.matchAll(/^\s*Sitemap:\s*(https:\/\/[^\s]+)\s*$/gim)]
+    .map(m => m[1]).filter(allowedUrl);
+  if (!sources.length) sources.push(DOMAIN + "/sitemap.xml", DOMAIN + "/sitemap_index.xml", DOMAIN + "/sitemap-index.xml");
+  const found: string[] = [];
+  const seenMaps = new Set<string>();
+  const queue = sources.slice(0, 10);
+  while (queue.length && seenMaps.size < 30) {
+    const url = queue.shift()!;
+    if (seenMaps.has(url)) continue;
+    seenMaps.add(url);
+    const xml = await limitedText(url, MAX_XML, "application/xml,text/xml,*/*");
+    if (/<urlset\b/i.test(xml)) found.push(...locs(xml));
+    else if (/<sitemapindex\b/i.test(xml)) {
+      for (const child of locs(xml)) if (!seenMaps.has(child) && queue.length < 30) queue.push(child);
+    }
+  }
+  return [...new Set(found)].filter(allowedUrl);
+}
+function productNodes(value: unknown, out: Record<string, unknown>[]) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) { for (const x of value) productNodes(x, out); return; }
+  const obj = value as Record<string, unknown>;
+  const t = Array.isArray(obj["@type"]) ? obj["@type"] : [obj["@type"]];
+  if (t.some(x => String(x).toLowerCase() === "product")) out.push(obj);
+  for (const x of Object.values(obj)) productNodes(x, out);
+}
+function plain(v: unknown): string | null {
+  if (typeof v === "string" && v.trim()) return v.trim();
+  if (typeof v === "number") return String(v);
+  return null;
+}
+function firstImage(v: unknown): string | null {
+  const raw = Array.isArray(v) ? v[0] : v;
+  const value = typeof raw === "string" ? raw : raw && typeof raw === "object" ? (raw as Record<string, unknown>).url : null;
+  if (typeof value !== "string") return null;
+  try { const u = new URL(value, DOMAIN); return u.protocol === "https:" ? u.href : null; } catch { return null; }
+}
+async function inspectPage(url: string) {
+  try {
+    const html = await limitedText(url, MAX_HTML, "text/html");
+    const nodes: Record<string, unknown>[] = [];
+    for (const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try { productNodes(JSON.parse(m[1].trim()), nodes); } catch { /* malformed structured data */ }
+    }
+    const result = [];
+    for (const p of nodes) {
+      const offerValue = p.offers;
+      const offers = Array.isArray(offerValue) ? offerValue[0] : offerValue;
+      const offer = offers && typeof offers === "object" ? offers as Record<string, unknown> : {};
+      const brandValue = p.brand;
+      const brand = brandValue && typeof brandValue === "object" ? plain((brandValue as Record<string, unknown>).name) : plain(brandValue);
+      const price = Number(offer.price ?? offer.lowPrice ?? NaN);
+      const currency = String(offer.priceCurrency ?? "").toUpperCase();
+      const sku = plain(p.sku) ?? plain(p.productID) ?? plain(p.mpn);
+      const name = plain(p.name);
+      if (!name || !sku) continue;
+      const source = plain(offer.url) ?? url;
+      result.push({
+        supplier: "termeszetes",
+        supplier_product_id: sku,
+        source_url: allowedUrl(new URL(source, DOMAIN).href) ? new URL(source, DOMAIN).href : url,
+        name, brand, description: plain(p.description),
+        image_url: firstImage(p.image),
+        category: plain(offer.category) ?? plain(p.category),
+        variant: "",
+        supplier_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? price : null,
+        supplier_currency: currency || "HUF",
+        customer_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? Math.round(price * 0.9 * 100) / 100 : null,
+        customer_currency: "HUF",
+        settlement_type: "commission",
+      });
+    }
+    return { url, products: result, error: null };
+  } catch (e) {
+    return { url, products: [], error: e instanceof Error ? e.message : "Page fetch failed" };
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  if (!token || token === authHeader) return json({ error: "Authentication required" }, 401);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: userData, error: userError } = await userClient.auth.getUser(token);
+  if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+  const { data: ownerRows, error: ownerError } = await userClient.from("vom_products").select("id").limit(1);
+  if (ownerError || !ownerRows?.length) return json({ error: "VOM owner access required" }, 403);
+
+  try {
+    const body = await req.json();
+    const offset = Math.max(0, Math.floor(Number(body.offset) || 0));
+    const limit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number(body.limit) || 20)));
+    const urls = await getAllUrls();
+    const slice = urls.slice(offset, offset + limit);
+    const results: Awaited<ReturnType<typeof inspectPage>>[] = [];
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(4, slice.length) }, async () => {
+      while (cursor < slice.length) {
+        const index = cursor++;
+        results[index] = await inspectPage(slice[index]);
+      }
+    });
+    await Promise.all(workers);
+    const products = results.flatMap(r => r.products);
+    const priced = products.filter(p => p.supplier_price !== null);
+    const unpriced = products.filter(p => p.supplier_price === null);
+    return json({
+      ok: true, offset, nextOffset: offset + slice.length, totalUrls: urls.length,
+      done: offset + slice.length >= urls.length,
+      scannedPages: slice.length, productRecords: products.length,
+      pricedProductCount: priced.length, unpricedProductCount: unpriced.length,
+      pageErrorCount: results.filter(r => r.error).length,
+      products, unpricedProducts: unpriced.map(p => ({ name: p.name, supplier_product_id: p.supplier_product_id, source_url: p.source_url })),
+      pageErrors: results.filter(r => r.error).map(r => ({ url: r.url, error: r.error })),
+    });
+  } catch (e) {
+    return json({ ok: false, error: e instanceof Error ? e.message : "Catalog scan failed" }, 500);
+  }
+});
