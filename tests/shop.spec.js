@@ -5,13 +5,13 @@ const products = [
     id: 'p-vitamin', name: 'C-vitamin 1000 mg', brand: 'Teszt Natur',
     supplier: 'termeszetes', customer_price: 4500, customer_currency: 'HUF',
     image_url: null, variant: null,
-    shop_categories: [{ slug: 'vitamins-minerals', name: 'Vitaminok és ásványi anyagok' }]
+    shop_categories: [{ category: { slug: 'vitamins-minerals', name: 'Vitaminok és ásványi anyagok' } }]
   },
   {
     id: 'p-sport', name: 'Whey Protein', brand: 'Fit Brand',
     supplier: 'vitaminsandshakes', customer_price: 19, customer_currency: 'EUR',
     image_url: null, variant: 'Vanília',
-    shop_categories: [{ slug: 'sports-supplements', name: 'Sport és táplálékkiegészítők' }]
+    shop_categories: [{ category: { slug: 'sports-supplements', name: 'Sport és táplálékkiegészítők' } }]
   }
 ];
 
