@@ -22,4 +22,45 @@ async function load(){if(!await auth())return; $("status").textContent="Foglalá
 function render(){const q=$("search").value.toLowerCase(),f=$("filter").value;const list=rows.filter(r=>(!f||r.status===f)&&(!q||[r.reservation_code,r.customer_name,r.customer_email].join(" ").toLowerCase().includes(q)));$("reservations").innerHTML=list.length?list.map(r=>'<article class="reservation"><div class="head"><div><div class="code">'+esc(r.reservation_code)+'</div><strong>'+esc(r.customer_name)+'</strong><div class="meta">'+esc(r.customer_email)+(r.customer_phone?' · '+esc(r.customer_phone):'')+'<br>Érkezett: '+new Date(r.submitted_at).toLocaleString("hu-HU")+'</div></div><div><strong>'+money(r.total_amount,r.currency)+'</strong><div class="meta">'+esc(r.status)+'</div></div></div><div class="items">'+(r.vom_shop_reservation_items||[]).map(i=>'<div class="item"><span>'+esc(i.product_name)+(i.variant?' · '+esc(i.variant):'')+' × '+i.quantity+'<br><span class="muted">'+(i.supplier==="termeszetes"?"Természetes.com":"Vitamins & Shakes")+' · Beszerzési ár: '+money(i.supplier_unit_price,i.supplier_currency)+' / db · '+esc(i.settlement_type)+'</span><br><a href="'+esc(i.source_url||'#')+'" target="_blank" rel="noopener" style="color:#63d38b">Beszállítói termékoldal</a></span><strong>'+money(i.unit_customer_price*i.quantity,i.customer_currency)+'</strong></div>').join("")+'</div>'+(r.customer_note?'<div class="meta">Megjegyzés: '+esc(r.customer_note)+'</div>':'')+'<div class="controls"><select data-status="'+r.id+'">'+statuses.map(s=>'<option '+(s===r.status?'selected':'')+'>'+s+'</option>').join("")+'</select><button class="btn" data-save="'+r.id+'">Státusz mentése</button></div></article>').join(""):'<div class="empty">Nincs a szűrésnek megfelelő foglalás.</div>'}
 $("reservations").addEventListener("click",async e=>{const b=e.target.closest("[data-save]");if(!b)return;const id=b.dataset.save,select=document.querySelector('[data-status="'+id+'"]'),value=select.value;b.disabled=true;b.textContent="Mentés…";const {error}=await sb.from("vom_shop_reservations").update({status:value,processed_at:value==="Új"?null:new Date().toISOString()}).eq("id",id);if(error){alert("Nem sikerült menteni: "+error.message);b.disabled=false;b.textContent="Státusz mentése";return}const row=rows.find(x=>x.id===id);if(row)row.status=value;render()});
 $("search").addEventListener("input",render);$("filter").addEventListener("change",render);$("refresh").addEventListener("click",load);$("logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload()});load();
+
+function parseCSV(text){
+ const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+  if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}
+  else if(ch==='"'){quoted=!quoted}
+  else if(ch===','&&!quoted){row.push(cell);cell=""}
+  else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=""}
+  else cell+=ch;
+ }
+ if(cell.length||row.length){row.push(cell);if(row.some(v=>v.trim()))rows.push(row)}
+ if(quoted)throw new Error("A CSV idézőjelezése hibás.");
+ if(!rows.length)throw new Error("A CSV üres.");
+ const headers=rows.shift().map(x=>x.trim().replace(/^\\uFEFF/,"").toLowerCase());
+ return rows.map((r,index)=>{const o={};headers.forEach((k,i)=>o[k]=(r[i]??"").trim());o.__line=index+2;return o});
+}
+$("importCatalog").addEventListener("click",async()=>{
+ const file=$("catalogFile").files[0];if(!file){$("importStatus").textContent="Válassz ki egy CSV-fájlt.";return}
+ const btn=$("importCatalog");btn.disabled=true;btn.textContent="Importálás…";$("importStatus").textContent="CSV ellenőrzése…";
+ try{
+  if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
+  const raw=parseCSV(await file.text()),required=["supplier","supplier_product_id","source_url","name","supplier_price","supplier_currency"];
+  if(!required.every(k=>Object.keys(raw[0]||{}).includes(k)))throw new Error("Hiányzó kötelező oszlop. Szükséges: "+required.join(", "));
+  if(raw.length>2000)throw new Error("Egyszerre legfeljebb 2000 termék importálható.");
+  const seen=new Set(),payload=raw.map(r=>{
+   const supplier=r.supplier.toLowerCase(),currency=r.supplier_currency.toUpperCase(),price=Number(r.supplier_price.replace(",","."));
+   if(!["vitaminsandshakes","termeszetes"].includes(supplier))throw new Error("Hibás beszállító a(z) "+r.__line+". sorban.");
+   if(!r.supplier_product_id||!r.source_url||!/^https?:\\/\\//i.test(r.source_url)||!r.name)throw new Error("Hiányzó termékazonosító, URL vagy név a(z) "+r.__line+". sorban.");
+   const expected=supplier==="vitaminsandshakes"?"EUR":"HUF";
+   if(currency!==expected)throw new Error("A(z) "+r.__line+". sor pénzneme nem megfelelő. Elvárt: "+expected+".");
+   if(!Number.isFinite(price)||price<0)throw new Error("Hibás beszállítói ár a(z) "+r.__line+". sorban.");
+   const key=[supplier,r.supplier_product_id,r.variant||""].join("|");if(seen.has(key))throw new Error("Duplikált termékazonosító: "+r.supplier_product_id);seen.add(key);
+   return {supplier,supplier_product_id:r.supplier_product_id,source_url:r.source_url,name:r.name,brand:r.brand||null,description:r.description||null,image_url:r.image_url||null,category:r.category||null,variant:r.variant||"",supplier_price:price,supplier_currency:currency,customer_price:supplier==="termeszetes"?Math.round(price*.9*100)/100:price,customer_currency:currency,eur_huf_rate:null,settlement_type:supplier==="termeszetes"?"commission":"purchase",active:true,last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+  });
+  const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
+  if(error)throw error;
+  $("importStatus").textContent="Sikeres import: "+payload.length+" termék. A meglévő azonosítók frissültek, az új termékek bekerültek.";
+ }catch(e){$("importStatus").textContent="Importhiba: "+(e.message||"Ismeretlen hiba")}
+ finally{btn.disabled=false;btn.textContent="CSV importálása"}
+});
+
 </script></body></html>
