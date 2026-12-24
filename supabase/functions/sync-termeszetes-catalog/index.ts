@@ -118,7 +118,9 @@ async function inspectPage(url: string) {
         supplier_currency: "HUF",
         customer_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? Math.round(price * 0.9 * 100) / 100 : null,
         customer_currency: "HUF",
-        settlement_type: "commission",\n        catalog_status: Number.isFinite(price) && price > 0 && currency === "HUF" ? "ready" : "needs_review",\n        catalog_issue: Number.isFinite(price) && price > 0 && currency === "HUF" ? null : "Hiányzó, nulla vagy nem HUF pénznemű forrásár",
+        settlement_type: "commission",
+        catalog_status: Number.isFinite(price) && price > 0 && currency === "HUF" ? "ready" : "needs_review",
+        catalog_issue: Number.isFinite(price) && price > 0 && currency === "HUF" ? null : "Hiányzó, nulla vagy nem HUF pénznemű forrásár",
       });
     }
     return { url, products: result, error: null };
