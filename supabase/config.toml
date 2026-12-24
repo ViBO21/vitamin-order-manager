@@ -8,3 +8,5 @@ verify_jwt = true
 
 [functions.update-shop-exchange-rate]
 verify_jwt = false
+[functions.inspect-termeszetes-catalog]
+verify_jwt = false
