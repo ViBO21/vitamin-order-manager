@@ -39,11 +39,14 @@ function parseCSV(text){
  if(quoted)throw new Error("A CSV idézőjelezése hibás.");
  if(!rows.length)throw new Error("A CSV üres.");
  const headers=rows.shift().map(x=>x.trim().replace(/^\uFEFF/,"").toLowerCase());
+ if(headers.some(h=>!h))throw new Error("A CSV fejlécében üres oszlopnév található.");
+ if(new Set(headers).size!==headers.length)throw new Error("A CSV fejlécében ismétlődő oszlopnév található.");
  return rows.map((r,index)=>{const o={};headers.forEach((k,i)=>o[k]=(r[i]??"").trim());o.__line=index+2;return o});
 }
 
 $("importCatalog").addEventListener("click",async()=>{
  const file=$("catalogFile").files[0];if(!file){$("importStatus").textContent="Válassz ki egy CSV-fájlt.";return}
+ if(file.size>5*1024*1024){$("importStatus").textContent="A CSV-fájl legfeljebb 5 MB lehet.";return}
  const btn=$("importCatalog");btn.disabled=true;btn.textContent="Importálás…";$("importStatus").textContent="CSV ellenőrzése…";
  try{
   if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
