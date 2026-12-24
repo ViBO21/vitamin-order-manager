@@ -24,20 +24,24 @@ $("reservations").addEventListener("click",async e=>{const b=e.target.closest("[
 $("search").addEventListener("input",render);$("filter").addEventListener("change",render);$("refresh").addEventListener("click",load);$("logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload()});load();
 
 function parseCSV(text){
+ const firstLine=(text.replace(/^\uFEFF/,"").split(/\r\n|\n|\r/,1)[0]||"");
+ const count=(line,delimiter)=>{let n=0,quoted=false;for(let i=0;i<line.length;i++){if(line[i]==='"'&&quoted&&line[i+1]==='"'){i++}else if(line[i]==='"'){quoted=!quoted}else if(line[i]===delimiter&&!quoted)n++}return n};
+ const delimiter=count(firstLine,";")>count(firstLine,",")?";":",";
  const rows=[];let row=[],cell="",quoted=false;
  for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
   if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}
   else if(ch==='"'){quoted=!quoted}
-  else if(ch===','&&!quoted){row.push(cell);cell=""}
-  else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=""}
+  else if(ch===delimiter&&!quoted){row.push(cell);cell=""}
+  else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=""}
   else cell+=ch;
  }
  if(cell.length||row.length){row.push(cell);if(row.some(v=>v.trim()))rows.push(row)}
  if(quoted)throw new Error("A CSV idézőjelezése hibás.");
  if(!rows.length)throw new Error("A CSV üres.");
- const headers=rows.shift().map(x=>x.trim().replace(/^\\uFEFF/,"").toLowerCase());
+ const headers=rows.shift().map(x=>x.trim().replace(/^\uFEFF/,"").toLowerCase());
  return rows.map((r,index)=>{const o={};headers.forEach((k,i)=>o[k]=(r[i]??"").trim());o.__line=index+2;return o});
 }
+
 $("importCatalog").addEventListener("click",async()=>{
  const file=$("catalogFile").files[0];if(!file){$("importStatus").textContent="Válassz ki egy CSV-fájlt.";return}
  const btn=$("importCatalog");btn.disabled=true;btn.textContent="Importálás…";$("importStatus").textContent="CSV ellenőrzése…";
