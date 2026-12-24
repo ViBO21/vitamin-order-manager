@@ -141,10 +141,8 @@ $("categoryProducts").addEventListener("click",async e=>{
  const b=e.target.closest("[data-save-categories]");if(!b)return;const id=b.dataset.saveCategories,select=document.querySelector('[data-product-categories="'+id+'"]'),chosen=[...select.selectedOptions].map(x=>x.value);
  if(!chosen.length){alert("Legalább egy kategóriát válassz ki.");return}
  b.disabled=true;b.textContent="Mentés…";
- const {error:delError}=await sb.from("vom_shop_product_categories").delete().eq("product_id",id);
- if(delError){alert("Nem sikerült frissíteni: "+delError.message);b.disabled=false;b.textContent="Kategóriák mentése";return}
- const {error:insertError}=await sb.from("vom_shop_product_categories").insert(chosen.map(category_id=>({product_id:id,category_id,assigned_by:"manual",confidence:1})));
- if(insertError){alert("A kategóriák törlése megtörtént, de a mentés nem sikerült: "+insertError.message);await loadCategoryProducts();return}
+ const {error}=await sb.rpc("set_vom_shop_product_categories",{p_product_id:id,p_category_ids:chosen});
+ if(error){alert("Nem sikerült menteni: "+error.message);b.disabled=false;b.textContent="Kategóriák mentése";return}
  const product=categoryProducts.find(x=>x.id===id);if(product)product.assigned=chosen.map(cid=>({id:cid,by:"manual",name:shopCategories.find(x=>x.id===cid)?.name}));renderCategoryProducts();
 });
 
