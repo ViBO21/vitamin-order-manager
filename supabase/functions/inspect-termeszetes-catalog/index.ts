@@ -224,49 +224,62 @@ Deno.serve(async (req) => {
     }
 
     const uniqueCandidates = [...new Set(productCandidates)].filter(isAllowedUrl);
+    const nonProductPath = /(?:shop_contact|shop_info|shop_cart|shop_search|shop_order|shop_login|shop_register|privacy|adatvedelem|aszf|impresszum|\/$)/i;
+    const prioritizedCandidates = [
+      ...uniqueCandidates.filter((url) => !nonProductPath.test(new URL(url).pathname)),
+      ...uniqueCandidates.filter((url) => nonProductPath.test(new URL(url).pathname)),
+    ];
     const pageResults: Record<string, unknown>[] = [];
     let attemptedPages = 0;
 
-    for (const url of uniqueCandidates) {
+    for (const url of prioritizedCandidates) {
       if (attemptedPages >= MAX_PAGE_ATTEMPTS || pageResults.length >= MAX_REPORTED_PAGES) break;
       attemptedPages++;
       try {
         const { response, text: html } = await fetchText(url, "text/html", MAX_HTML_BYTES, 10000);
         const jsonLdProducts: Record<string, unknown>[] = [];
-        for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        for (const match of html.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
           try {
             collectProductNodes(JSON.parse(match[1].trim()), jsonLdProducts);
           } catch {
             // Ignore malformed JSON-LD blocks.
           }
         }
-        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
-        const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
-        if (jsonLdProducts.length || pageResults.length < 2) {
-          pageResults.push({
-            url,
-            status: response.status,
-            title,
-            canonical,
-            jsonLdProductCount: jsonLdProducts.length,
-            products: jsonLdProducts.slice(0, 2).map((product) => ({
-              name: product.name ?? null,
-              sku: product.sku ?? null,
-              image: product.image ?? null,
-              offers: product.offers ?? null,
-              brand: product.brand ?? null,
-            })),
-          });
-        }
-      } catch (error) {
-        if (pageResults.length < 2) pageResults.push({
+        const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
+        const h1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
+        const meta = (property: string) => {
+          const escaped = property.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+          return html.match(new RegExp(`<meta\\\\b[^>]*(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["']|<meta\\\\b[^>]*content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["']`, "i"))?.slice(1).find(Boolean) ?? null;
+        };
+        const canonical = html.match(/<link\\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
+        const priceMatch = html.match(/(?:itemprop=["']price["'][^>]*content=["']|property=["']product:price:amount["'][^>]*content=["'])([0-9.,]+)/i);
+        const skuMatch = html.match(/(?:itemprop=["']sku["'][^>]*content=["']|(?:Cikkszám|Termékkód|SKU)\\s*[:#]?\\s*<[^>]*>\\s*)([A-Za-z0-9._/-]+)/i);
+        const isProduct = jsonLdProducts.length > 0 || /product/i.test(meta("og:type") ?? "") || !!priceMatch;
+        pageResults.push({
           url,
-          error: error instanceof Error ? error.message : "Page fetch failed",
+          status: response.status,
+          isProduct,
+          title,
+          h1,
+          canonical,
+          ogTitle: meta("og:title"),
+          ogType: meta("og:type"),
+          price: priceMatch?.[1] ?? null,
+          sku: skuMatch?.[1] ?? null,
+          jsonLdProductCount: jsonLdProducts.length,
+          products: jsonLdProducts.slice(0, 2).map((product) => ({
+            name: product.name ?? null,
+            sku: product.sku ?? null,
+            image: product.image ?? null,
+            offers: product.offers ?? null,
+            brand: product.brand ?? null,
+          })),
         });
+      } catch (error) {
+        pageResults.push({ url, error: error instanceof Error ? error.message : "Page fetch failed" });
       }
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
-
     return Response.json({
       ok: true,
       domain: SHOP_DOMAIN,
