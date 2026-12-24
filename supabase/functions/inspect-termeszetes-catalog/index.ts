@@ -91,14 +91,14 @@ function collectProductNodes(value: unknown, found: Record<string, unknown>[]) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const secret = Deno.env.get("SHOP_FX_CRON_SECRET");
-  if (!secret || req.headers.get("Authorization") !== \`Bearer \${secret}\`) {
+  if (!secret || req.headers.get("Authorization") !== `Bearer ${secret}`) {
     return new Response("Unauthorized", { status: 401 });
   }
 
   try {
-    const robots = await fetchText(\`\${SHOP_DOMAIN}/robots.txt\`, "text/plain,*/*", MAX_ROBOTS_BYTES, 8000);
+    const robots = await fetchText(`${SHOP_DOMAIN}/robots.txt`, "text/plain,*/*", MAX_ROBOTS_BYTES, 8000);
     const robotsSitemaps = robots.response.ok ? extractRobotsSitemaps(robots.text) : [];
-    const sitemapSources = robotsSitemaps.length ? robotsSitemaps : [\`\${SHOP_DOMAIN}/sitemap.xml\`];
+    const sitemapSources = robotsSitemaps.length ? robotsSitemaps : [`${SHOP_DOMAIN}/sitemap.xml`];
     const sitemapUrls: string[] = [];
     let sitemapType = "urlset";
     let sitemapStatus: number | null = null;
