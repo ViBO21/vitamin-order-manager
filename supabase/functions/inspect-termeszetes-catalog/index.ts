@@ -238,22 +238,27 @@ Deno.serve(async (req) => {
       try {
         const { response, text: html } = await fetchText(url, "text/html", MAX_HTML_BYTES, 10000);
         const jsonLdProducts: Record<string, unknown>[] = [];
-        for (const match of html.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+        for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
           try {
             collectProductNodes(JSON.parse(match[1].trim()), jsonLdProducts);
           } catch {
             // Ignore malformed JSON-LD blocks.
           }
         }
-        const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
-        const h1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
+        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
+        const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? null;
         const meta = (property: string) => {
-          const escaped = property.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-          return html.match(new RegExp(`<meta\\\\b[^>]*(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["']|<meta\\\\b[^>]*content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["']`, "i"))?.slice(1).find(Boolean) ?? null;
+          for (const tag of html.matchAll(/<meta\b[^>]*>/gi)) {
+            const tagText = tag[0];
+            const key = tagText.match(/(?:property|name)=["']([^"']+)["']/i)?.[1];
+            if (key?.toLowerCase() !== property.toLowerCase()) continue;
+            return tagText.match(/content=["']([^"']*)["']/i)?.[1] ?? null;
+          }
+          return null;
         };
-        const canonical = html.match(/<link\\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
+        const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1] ?? null;
         const priceMatch = html.match(/(?:itemprop=["']price["'][^>]*content=["']|property=["']product:price:amount["'][^>]*content=["'])([0-9.,]+)/i);
-        const skuMatch = html.match(/(?:itemprop=["']sku["'][^>]*content=["']|(?:Cikkszám|Termékkód|SKU)\\s*[:#]?\\s*<[^>]*>\\s*)([A-Za-z0-9._/-]+)/i);
+        const skuMatch = html.match(/(?:itemprop=["']sku["'][^>]*content=["']|(?:Cikkszám|Termékkód|SKU)\s*[:#]?\s*<[^>]*>\s*)([A-Za-z0-9._/-]+)/i);
         const isProduct = jsonLdProducts.length > 0 || /product/i.test(meta("og:type") ?? "") || !!priceMatch;
         pageResults.push({
           url,
