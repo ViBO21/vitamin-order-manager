@@ -38,6 +38,15 @@ begin
     and rate_date between current_date - 2 and current_date
   order by rate_date desc limit 1;
 
+  if exists (
+    select 1
+    from jsonb_array_elements(p_items) as j(value)
+    group by j.value->>'product_id'
+    having count(*) > 1
+  ) then
+    raise exception 'Ugyanaz a termék csak egyszer szerepelhet a kosárban.';
+  end if;
+
   for v_item in
     select (j.value->>'product_id')::uuid as product_id,
            (j.value->>'quantity')::integer as quantity
