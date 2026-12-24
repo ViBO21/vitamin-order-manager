@@ -119,8 +119,8 @@ Deno.serve(async (req) => {
           sitemapErrors.push({ url: sitemapUrl, status: response.status });
           continue;
         }
-        const isIndex = /<sitemapindex\\b/i.test(text);
-        const isUrlset = /<urlset\\b/i.test(text);
+        const isIndex = /<sitemapindex\b/i.test(text);
+        const isUrlset = /<urlset\b/i.test(text);
         if (!isIndex && !isUrlset) {
           sitemapErrors.push({ url: sitemapUrl, status: response.status, error: "A válasz nem XML sitemap index vagy urlset." });
           continue;
@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
                 sitemapErrors.push({ url: childUrl, status: child.response.status });
                 continue;
               }
-              if (!/<urlset\\b/i.test(child.text)) {
+              if (!/<urlset\b/i.test(child.text)) {
                 sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap nem urlset." });
                 continue;
               }
