@@ -38,6 +38,11 @@ body{background:#f5f7f5;color:var(--text)}
 .desc-paragraph{margin:0 0 12px;line-height:1.75}
 .desc-list{margin:0 0 16px;padding-left:22px;line-height:1.7}
 @media(max-width:720px){.photo{height:340px;min-height:340px}.photo img{transform:scale(1.05)}}
+
+.product-actions{display:flex;align-items:center;gap:12px;margin:18px 0 8px;flex-wrap:wrap}
+.add-cart{border:0;border-radius:11px;padding:14px 24px;background:#43bd78;color:#082313;font-size:16px;font-weight:800;cursor:pointer;min-height:48px}
+.add-cart:disabled{opacity:.55;cursor:not-allowed}
+.cart-feedback{font-size:14px;color:#176b3a;min-height:22px}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">VOM <span>· ELÉRHETŐ EGÉSZSÉG</span></div><a class="back" href="./shop.html">← Vissza a webshopba</a></header>
@@ -49,6 +54,12 @@ const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
+function addProductToCart(id){
+ let cart={};try{cart=JSON.parse(localStorage.getItem("vom_shop_cart")||"{}")}catch{}
+ if(!Object.prototype.hasOwnProperty.call(cart,id)&&Object.keys(cart).length>=50){document.getElementById("cartFeedback").textContent="A kosár legfeljebb 50 különböző terméket tartalmazhat.";return}
+ cart[id]=Math.min(100,(Number(cart[id])||0)+1);
+ try{localStorage.setItem("vom_shop_cart",JSON.stringify(cart));document.getElementById("cartFeedback").textContent="A termék bekerült a kosárba ("+cart[id]+" db).";document.getElementById("addCart").textContent="Kosárba téve ✓"}catch{document.getElementById("cartFeedback").textContent="A böngésző nem engedte a kosár mentését."}
+}
 function renderDescription(raw){
  const lines=String(raw||"").replace(/\r/g,"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
  const idx=lines.findIndex(x=>/tápanyag[- ]összetétel/i.test(x));
@@ -77,7 +88,8 @@ async function load(){
  const rate=fx?.[0]?.mid_rate||null,eur=p.customer_currency==="EUR",sub=eur?(rate?money(Number(p.customer_price)*Number(rate))+" · napi EUR/HUF: "+Number(rate).toFixed(2):"Az árfolyam jelenleg nem érhető el"):(p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"");
  document.title=esc(p.name)+" – VOM";
  document.getElementById("content").className="";
- document.getElementById("content").innerHTML='<article class="detail"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'Nincs termékkép')+'</div><section>'+(p.brand?'<p class="brand-name">'+esc(p.brand)+'</p>':'')+'<h1 class="name">'+esc(p.name)+'</h1>'+(p.variant?'<p class="sub">'+esc(p.variant)+'</p>':'')+'<div class="categories">'+(cats||[]).map(x=>x.category?.name).filter(Boolean).slice(0,2).map(esc).join(" · ")+'</div><div class="price">'+money(p.customer_price,p.customer_currency||"HUF")+'</div><div class="sub">'+esc(sub)+'</div><section class="description"><h2>Termékleírás</h2>'+(p.description?renderDescription(p.description):"Ehhez a termékhez jelenleg nincs részletes leírás.")+'</section></section></article>';
+ document.getElementById("content").innerHTML='<article class="detail"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'Nincs termékkép')+'</div><section>'+(p.brand?'<p class="brand-name">'+esc(p.brand)+'</p>':'')+'<h1 class="name">'+esc(p.name)+'</h1>'+(p.variant?'<p class="sub">'+esc(p.variant)+'</p>':'')+'<div class="categories">'+(cats||[]).map(x=>x.category?.name).filter(Boolean).slice(0,2).map(esc).join(" · ")+'</div><div class="price">'+money(p.customer_price,p.customer_currency||"HUF")+'</div><div class="sub">'+esc(sub)+'</div><div class="product-actions"><button id="addCart" class="add-cart" '+(eur&&!rate?'disabled title="Az árfolyam jelenleg nem érhető el"':'')+'>Kosárba</button><a class="back" href="./shop.html">Kosár megtekintése</a></div><div id="cartFeedback" class="cart-feedback" aria-live="polite"></div><section class="description"><h2>Termékleírás</h2>'+(p.description?renderDescription(p.description):"Ehhez a termékhez jelenleg nincs részletes leírás.")+'</section></section></article>';
+ document.getElementById("addCart").addEventListener("click",()=>addProductToCart(p.id));
 }
 load().catch(e=>{document.getElementById("content").textContent="A termékadatok betöltése nem sikerült: "+e.message});
 </script></body></html>
