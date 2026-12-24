@@ -33,3 +33,12 @@ create policy vom_shop_product_notifications_owner_update
   with check (exists (select 1 from public.vom_products));
 
 grant select, update on public.vom_shop_product_notifications to authenticated;
+
+drop policy if exists vom_shop_product_notifications_owner_insert
+  on public.vom_shop_product_notifications;
+create policy vom_shop_product_notifications_owner_insert
+  on public.vom_shop_product_notifications
+  for insert to authenticated
+  with check (exists (select 1 from public.vom_products));
+
+grant insert on public.vom_shop_product_notifications to authenticated;
