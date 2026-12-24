@@ -164,7 +164,16 @@ Deno.serve(async (req) => {
                 if (!nestedUrlsetFound) sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap index, de nem tartalmazott feldolgozható urlsetet." });
                 continue;
               }
-              sitemapErrors.push({ url: childUrl, status: child.response.status, error: "A gyermek sitemap nem urlset vagy sitemap index." });
+              const rootTag = child.text.match(/<\s*([A-Za-z_][\w:.-]*)\b/)?.[1] ?? null;
+              sitemapErrors.push({
+                url: childUrl,
+                status: child.response.status,
+                error: "A gyermek sitemap nem urlset vagy sitemap index.",
+                contentType: child.response.headers.get("content-type"),
+                contentEncoding: child.response.headers.get("content-encoding"),
+                rootTag,
+                responsePreview: child.text.slice(0, 1200),
+              });
             } catch (error) {
               sitemapErrors.push({ url: childUrl, status: null, error: error instanceof Error ? error.message : "Sitemap fetch failed" });
             }
