@@ -102,7 +102,7 @@ function addProductToCart(id){
  let cart={};try{cart=JSON.parse(localStorage.getItem("vom_shop_cart")||"{}")}catch{}
  if(!Object.prototype.hasOwnProperty.call(cart,id)&&Object.keys(cart).length>=50){document.getElementById("cartFeedback").textContent="A kosár legfeljebb 50 különböző terméket tartalmazhat.";return}
  cart[id]=Math.min(100,(Number(cart[id])||0)+1);
- try{localStorage.setItem("vom_shop_cart",JSON.stringify(cart));document.getElementById("cartFeedback").textContent="A termék bekerült a kosárba ("+cart[id]+" db).";document.getElementById("addCart").textContent="Kosárba téve ✓"}catch{document.getElementById("cartFeedback").textContent="A böngésző nem engedte a kosár mentését."}
+ try{localStorage.setItem("vom_shop_cart",JSON.stringify(cart));updateHeaderCart();document.getElementById("cartFeedback").textContent="A termék bekerült a kosárba ("+cart[id]+" db).";document.getElementById("addCart").textContent="Kosárba téve ✓"}catch{document.getElementById("cartFeedback").textContent="A böngésző nem engedte a kosár mentését."}
 }
 function toggleFavorite(id){let f=[];try{f=JSON.parse(localStorage.getItem("vom_shop_favorites")||"[]")}catch{}const on=f.includes(id);f=on?f.filter(x=>x!==id):[...f,id];localStorage.setItem("vom_shop_favorites",JSON.stringify(f));const b=document.getElementById("favoriteAction");b.classList.toggle("active",!on);b.textContent=(!on?"♥ Kedvencekhez":"♡ Kedvencekből eltávolítva")}
 function renderDescription(raw){
