@@ -54,6 +54,7 @@ function normalize(product: Record<string, unknown>) {
     const sku = typeof v.sku === "string" && v.sku.trim() ? v.sku.trim() : variantId;
     const price = Number(v.price);
     const valid = Number.isFinite(price) && price > 0;
+    const internalPriceTier = /(?:-|_)(?:DE|MG)$/i.test(sku || variantId);
     const optionValues = [v.option1, v.option2, v.option3].filter(x => typeof x === "string" && x.trim() && x !== "Default Title");
     const variant = optionValues.join(" / ");
     return {
@@ -73,9 +74,9 @@ function normalize(product: Record<string, unknown>) {
       customer_currency: "EUR",
       eur_huf_rate: null,
       settlement_type: "purchase",
-      active: valid,
+      active: valid && !internalPriceTier,
       catalog_status: valid ? "ready" : "needs_review",
-      catalog_issue: valid ? null : "Hiányzó vagy nulla EUR forrásár",
+      catalog_issue: internalPriceTier ? "Belső DE/MG árkód – nem jeleníthető meg a webshopban" : valid ? null : "Hiányzó vagy nulla EUR forrásár",
       last_synced_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
