@@ -14,8 +14,9 @@ function textOnly(value: string): string {
   return decode(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 function attr(tag: string, name: string): string | null {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\\"])(.*?)\\1", "i"));
-  return match?.[2] ?? null;
+  const doubleQuoted = tag.match(new RegExp("\\b" + name + "\\s*=\\s*\"([^\"]*)\"", "i"));
+  const singleQuoted = tag.match(new RegExp("\\b" + name + "\\s*=\\s*'([^']*)'", "i"));
+  return doubleQuoted?.[1] ?? singleQuoted?.[1] ?? null;
 }
 function elementAt(html: string, id: string): string | null {
   if (!/^[\w:-]+$/.test(id)) return null;
