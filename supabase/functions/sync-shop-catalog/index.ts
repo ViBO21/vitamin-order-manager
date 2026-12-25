@@ -199,7 +199,7 @@ async function enrichVnsDescriptions(admin:any){
  const targets=entries.length
   ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
   :[];
- let updated=0,failed=0,unrecognized=0;
+ let updated=0,cleared=0,failed=0,unrecognized=0;
  for(let i=0;i<targets.length;i+=concurrency){
   const chunk=targets.slice(i,i+concurrency);
   const outcomes=await Promise.all(chunk.map(async([url,shortDescription])=>{
@@ -211,12 +211,17 @@ async function enrichVnsDescriptions(admin:any){
      if(updateError)throw updateError;
      return "updated";
     }
+    if(isRejectedSupplierContent(shortDescription)){
+     const {error:clearError}=await admin.from("vom_shop_products").update({description:null,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
+     if(clearError)throw clearError;
+     return "cleared";
+    }
     return "unrecognized";
    }catch(e){console.error("V&S description enrichment failed",url,e);return "failed"}
   }));
-  for(const outcome of outcomes){if(outcome==="updated")updated++;else if(outcome==="unrecognized")unrecognized++;else failed++}
+  for(const outcome of outcomes){if(outcome==="updated")updated++;else if(outcome==="cleared")cleared++;else if(outcome==="unrecognized")unrecognized++;else failed++}
  }
- return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,concurrency,updated,unrecognized,failed};
+ return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,concurrency,updated,cleared,unrecognized,failed};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
 
@@ -246,7 +251,7 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
   for(const p of data||[]){const key=String(p.supplier_product_id)+"|"+String(p.variant||"");existing.add(key);if(p.description)existingDescriptions.set(key,String(p.description))}
  }
  const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=isValidSupplierDescription(old);const incomingIsStructured=isValidSupplierDescription(incoming);return old&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
+ const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=isValidSupplierDescription(old);const incomingIsStructured=isValidSupplierDescription(incoming);return old&&!isRejectedSupplierContent(old)&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
  for(let i=0;i<enriched.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
