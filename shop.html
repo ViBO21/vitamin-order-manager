@@ -137,7 +137,7 @@ body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Blin
 .brand span{display:block;color:#718076;font-size:11px;letter-spacing:.1px;font-weight:550;margin-top:1px}
 .header-search{display:flex;align-items:center;gap:10px;max-width:650px;position:relative}
 .header-search{z-index:80}
-.search-suggestions{position:absolute;z-index:1000;top:calc(100% + 9px);left:0;right:0;max-height:min(480px,65vh);overflow:auto;background:#fff;border:1px solid #dfe7e2;border-radius:15px;box-shadow:0 16px 42px #142b1c24;padding:7px}
+.search-suggestions{position:absolute;z-index:1000;top:calc(100% + 9px);left:0;right:0;max-height:min(72vh,720px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;background:#fff;border:1px solid #dfe7e2;border-radius:15px;box-shadow:0 16px 42px #142b1c24;padding:7px}
 .search-suggestions[hidden]{display:none}
 .search-suggestion{display:flex;align-items:center;gap:12px;width:100%;padding:9px;border:0;border-radius:10px;background:#fff;text-align:left;color:#1f3028;cursor:pointer}
 .search-suggestion:hover,.search-suggestion:focus{background:#eff7f1;outline:none}
@@ -542,7 +542,7 @@ function searchSuggestionProducts(query){
   const qualifies=matched.length===tokens.length;
   const score=nameHits*10+descHits;
   return {p,score,qualifies};
- }).filter(x=>x.qualifies).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu")).slice(0,7).map(x=>x.p);
+ }).filter(x=>x.qualifies).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu")).map(x=>x.p);
 }
 function renderSearchSuggestions(query){
  const panel=$("searchSuggestions"),q=String(query||"").trim();
