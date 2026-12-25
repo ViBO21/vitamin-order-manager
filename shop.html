@@ -352,7 +352,7 @@ const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co";
 const PREVIEW_MODE=location.hostname.endsWith(".vercel.app");
 const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const $=id=>document.getElementById(id);let products=[],rate=null,lastChatProducts=[],cart=new Map(),favorites=new Set(JSON.parse(localStorage.getItem("vom_shop_favorites")||"[]")),compareIds=new Set();
+const $=id=>document.getElementById(id);let products=[],rate=null,lastChatProducts=[],chatHistory=[],chatRestored=false,cart=new Map(),favorites=new Set(JSON.parse(localStorage.getItem("vom_shop_favorites")||"[]")),compareIds=new Set();
 try{cart=new Map(Object.entries(JSON.parse(localStorage.getItem("vom_shop_cart")||"{}")).map(([id,q])=>[id,Math.max(1,Math.min(100,Number(q)||1))]));}catch{cart=new Map()}
 function persistCart(){try{localStorage.setItem("vom_shop_cart",JSON.stringify(Object.fromEntries(cart)))}catch{}}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -385,7 +385,26 @@ updateHeaderCart();
 
 function message(t,ok=false){$("message").textContent=t;$("message").className="message "+(ok?"ok":"err")}
 function categoryNames(p){return (p.shop_categories||[]).map(x=>x.name)}
-function chatSay(text,who="bot"){const box=$("vomChatMessages"),node=document.createElement("div");node.className="vom-chat-message "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight}
+const CHAT_MEMORY_KEY="vom_shop_chat_memory_v1";
+function saveChatMemory(){try{localStorage.setItem(CHAT_MEMORY_KEY,JSON.stringify({updatedAt:Date.now(),items:chatHistory.slice(-60)}))}catch{}}
+function chatSay(text,who="bot",restore=false){const box=$("vomChatMessages"),node=document.createElement("div");node.className="vom-chat-message "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight;if(!restore){chatHistory.push({type:"text",text,who});saveChatMemory()}}
+function chatRestoreMemory(){
+ if(chatRestored)return;chatRestored=true;
+ try{
+  const saved=JSON.parse(localStorage.getItem(CHAT_MEMORY_KEY)||"null");
+  if(!saved||Date.now()-Number(saved.updatedAt)>7*24*60*60*1000||!Array.isArray(saved.items))return;
+  chatHistory=saved.items.slice(-60);
+  for(const item of chatHistory){
+   if(item.type==="text")chatSay(item.text,item.who,true);
+   else if(item.type==="products"){
+    const restored=(item.ids||[]).map(id=>products.find(p=>p.id===id)).filter(Boolean);
+    if(restored.length)chatRenderProducts(restored,item.matched||[],true,true);
+   }
+  }
+  const lastProductEvent=[...chatHistory].reverse().find(x=>x.type==="products");
+  if(lastProductEvent)lastChatProducts=(lastProductEvent.ids||[]).map(id=>products.find(p=>p.id===id)).filter(Boolean);
+ }catch{}
+}
 function chatPlainText(value){return String(value||"").replace(/<\/?[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;/g,"'").replace(/\s+/g," ").trim()}
 function chatTokens(value){return chatPlainText(value).toLocaleLowerCase("hu").normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^\p{L}\p{N}]+/u).filter(Boolean)}
 function chatAnswer(question){
@@ -436,8 +455,9 @@ function chatAnswer(question){
  if(/adagol|d[oó]zis|mell[eé]khat[aá]s|gy[oó]gyszer|terhess|szoptat|diagn[oó]zis|kezel[eé]s|autoimmun|cukorbeteg|v[eé]rnyom[aá]s/.test(q))return {type:"contact",text:"A katalógusban nem találtam olyan termékleírást, amely ezt a kérdést megbízhatóan megválaszolná. Egészségügyi állapothoz, gyógyszerszedéshez vagy adagoláshoz kapcsolódó tanácsot nem adok találgatás alapján. Ilyen kérdésben kezelőorvossal egyeztess."};
  return {type:"text",text:"A katalógusban most nem találtam egyértelmű egyezést a termékek nevében vagy leírásában. Próbálj meg egy konkrét összetevőt, márkát vagy terméktulajdonságot megadni."};
 }
-function chatRenderProducts(items,matched=[],preserveContext=false){
+function chatRenderProducts(items,matched=[],preserveContext=false,restore=false){
  if(!preserveContext)lastChatProducts=items.slice();
+ if(!restore){chatHistory.push({type:"products",ids:items.map(p=>p.id),matched});saveChatMemory()}
  const box=$("vomChatMessages"),intro=document.createElement("div");intro.className="vom-chat-message bot";intro.textContent="Ezeket a termékeket találtam a katalógus nevében vagy leírásában"+(matched.length?" (egyező kifejezés: "+matched.join(", ")+")":"")+":";box.appendChild(intro);
  items.forEach(p=>{const a=document.createElement("a");a.className="vom-chat-product-link";a.href="product.html?id="+encodeURIComponent(p.id);a.textContent=p.name+" – "+priceInfo(p).main;a.setAttribute("aria-label",p.name+" termék részletei");box.appendChild(a);const description=chatPlainText(p.description);if(description){const snippet=document.createElement("div");snippet.className="vom-chat-message bot";snippet.textContent=description.length>420?description.slice(0,417)+"…":description;box.appendChild(snippet)}});
  box.scrollTop=box.scrollHeight;
@@ -469,7 +489,7 @@ async function load(){const {data:cats,error:ce}=await sb.from("vom_shop_categor
   const isSuffixed=/-\\d+$/.test(handle);
   if(!current||((/-\\d+$/.test((()=>{try{return new URL(current.source_url||"").pathname.split("/").filter(Boolean).pop()||""}catch{return ""}})()))&&!isSuffixed))duplicateGroups.set(key,item);
  }
- products=[...duplicateGroups.values()];rate=r?.[0]?.mid_rate||null;const brands=[...new Set(products.map(p=>p.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hu"));$("brand").innerHTML='<option value="">Minden gyártó</option>'+brands.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");if($("rateInfo"))$("rateInfo").textContent=rate?"Napi EUR/HUF középárfolyam: "+Number(rate).toFixed(2):"EUR/HUF árfolyam nem elérhető";renderProducts();renderCart()}
+ products=[...duplicateGroups.values()];rate=r?.[0]?.mid_rate||null;const brands=[...new Set(products.map(p=>p.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hu"));$("brand").innerHTML='<option value="">Minden gyártó</option>'+brands.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");if($("rateInfo"))$("rateInfo").textContent=rate?"Napi EUR/HUF középárfolyam: "+Number(rate).toFixed(2):"EUR/HUF árfolyam nem elérhető";renderProducts();renderCart();chatRestoreMemory()}
 $("headerSearch").addEventListener("input",()=>{$("search").value=$("headerSearch").value;renderProducts()});$("search").addEventListener("input",()=>{$("headerSearch").value=$("search").value;renderProducts()});$("categoryChips").addEventListener("click",e=>{const chip=e.target.closest("[data-category]");if(!chip)return;$("category").value=chip.dataset.category;document.querySelectorAll(".category-chip").forEach(x=>x.classList.toggle("active",x===chip));renderProducts();document.querySelector("#catalog")?.scrollIntoView({behavior:"smooth",block:"start"})});$("category").addEventListener("change",()=>{document.querySelectorAll(".category-chip").forEach(x=>x.classList.toggle("active",x.dataset.category===$("category").value));renderProducts()});$("brand").addEventListener("change",renderProducts);$("sort").addEventListener("change",renderProducts);$("clearCompare").addEventListener("click",()=>{compareIds.clear();renderProducts()});
 $("products").addEventListener("click",e=>{const fav=e.target.closest("[data-fav]"),cmp=e.target.closest("[data-compare]");if(fav){const id=fav.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);localStorage.setItem("vom_shop_favorites",JSON.stringify([...favorites]));renderProducts();return}if(cmp){const id=cmp.dataset.compare;if(compareIds.has(id))compareIds.delete(id);else if(compareIds.size<4)compareIds.add(id);else message("Egyszerre legfeljebb 4 terméket hasonlíthatsz össze.");renderProducts();return}const brandLink=e.target.closest(".brand-link");if(brandLink)return;const b=e.target.closest("[data-add]");if(!b||b.disabled)return;const id=b.dataset.add;if(!cart.has(id)&&cart.size>=50){message("A kosár legfeljebb 50 különböző terméket tartalmazhat.");return}cart.set(id,Math.min(100,(cart.get(id)||0)+1));persistCart();renderProducts();renderCart();updateHeaderCart()});
 $("cartLines").addEventListener("click",e=>{const inc=e.target.closest("[data-inc]"),dec=e.target.closest("[data-dec]");if(inc){const id=inc.dataset.inc;cart.set(id,Math.min(100,(cart.get(id)||0)+1))}if(dec){const id=dec.dataset.dec,n=(cart.get(id)||0)-1;if(n<=0)cart.delete(id);else cart.set(id,n)}persistCart();renderProducts();renderCart()});
