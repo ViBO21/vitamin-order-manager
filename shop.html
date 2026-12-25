@@ -392,9 +392,17 @@ function chatAnswer(question){
  const q=question.toLocaleLowerCase("hu");
  // Follow-up questions must stay within the product set returned by the
  // immediately preceding catalogue search; never run a fresh broad search.
+ if(lastChatProducts.length&&/(legolcs[oó]bb|legdr[aá]g[aá]bb|olcs[oó]bb|dr[aá]g[aá]bb|[aá]r szerint|mennyibe kerül|melyik kerül kevesebbe)/.test(q)){
+  const ranked=lastChatProducts.slice().sort((a,b)=>{
+   const price=p=>{const x=priceInfo(p);return Number.isFinite(Number(x.huf))?Number(x.huf):Infinity};
+   return price(a)-price(b);
+  });
+  const cheapest=ranked[0],amount=priceInfo(cheapest).main;
+  return {type:"recommendation",product:cheapest,products:ranked,text:"Az előzőleg megjelenített találatok közül a legolcsóbb: "+cheapest.name+" – "+amount+". Az összehasonlítást az aktuális, forintban megjelenített tájékoztató ár alapján végeztem."};
+ }
  if(lastChatProducts.length&&/melyiket|melyik a jobb|melyik jobb|mit ajanlasz|mit ajánlasz|mely(i|ik) ajanl|melyik val[oó]|melyik vegyem|melyik lenne|ajanlasz ezek|aj[aá]nlan[aá]l/.test(q)){
   const chosen=lastChatProducts[0];
-  return {type:"recommendation",product:chosen,text:"A korábban keresett termékek közül ezt emelném ki elsőként, mert a találati listában ez illeszkedett legjobban a kérdésedhez. A részletes leírását a termékre kattintva tudod megnézni. Ha megírod, mi a legfontosabb szempontod (például ár, kapacitás vagy szűrési funkció), pontosabban is össze tudom hasonlítani őket."};
+  return {type:"recommendation",product:chosen,products:lastChatProducts,text:"A korábban keresett termékek közül ezt emelném ki elsőként. A részletes leírását a termékre kattintva tudod megnézni. Ha megírod, mi a legfontosabb szempontod, pontosabban is össze tudom hasonlítani őket."};
  }
  if(/szia|hell[oó]|j[oó] napot/.test(q))return {type:"text",text:"Szia! A termékkatalógus nevében és leírásában tudok keresni. Kérdezhetsz összetevőkről, kiszerelésről, márkákról vagy a termékek leírásában szereplő tulajdonságokról."};
  if(/foglal|rendel|kos[aá]r|v[aá]s[aá]rol/.test(q))return {type:"text",text:PREVIEW_MODE?"Az előnézeti oldalon a foglalásküldés tesztelési okból le van tiltva. A működő webshopban a kosárból tudod elküldeni a foglalást; ez még nem végleges megrendelés.":"A termékeket tedd a kosárba, majd add meg az elérhetőségeidet és küldd el a foglalást. Ez még nem végleges megrendelés."};
@@ -428,15 +436,15 @@ function chatAnswer(question){
  if(/adagol|d[oó]zis|mell[eé]khat[aá]s|gy[oó]gyszer|terhess|szoptat|diagn[oó]zis|kezel[eé]s|autoimmun|cukorbeteg|v[eé]rnyom[aá]s/.test(q))return {type:"contact",text:"A katalógusban nem találtam olyan termékleírást, amely ezt a kérdést megbízhatóan megválaszolná. Egészségügyi állapothoz, gyógyszerszedéshez vagy adagoláshoz kapcsolódó tanácsot nem adok találgatás alapján. Ilyen kérdésben kezelőorvossal egyeztess."};
  return {type:"text",text:"A katalógusban most nem találtam egyértelmű egyezést a termékek nevében vagy leírásában. Próbálj meg egy konkrét összetevőt, márkát vagy terméktulajdonságot megadni."};
 }
-function chatRenderProducts(items,matched=[]){
- lastChatProducts=items.slice();
+function chatRenderProducts(items,matched=[],preserveContext=false){
+ if(!preserveContext)lastChatProducts=items.slice();
  const box=$("vomChatMessages"),intro=document.createElement("div");intro.className="vom-chat-message bot";intro.textContent="Ezeket a termékeket találtam a katalógus nevében vagy leírásában"+(matched.length?" (egyező kifejezés: "+matched.join(", ")+")":"")+":";box.appendChild(intro);
  items.forEach(p=>{const a=document.createElement("a");a.className="vom-chat-product-link";a.href="product.html?id="+encodeURIComponent(p.id);a.textContent=p.name+" – "+priceInfo(p).main;a.setAttribute("aria-label",p.name+" termék részletei");box.appendChild(a);const description=chatPlainText(p.description);if(description){const snippet=document.createElement("div");snippet.className="vom-chat-message bot";snippet.textContent=description.length>420?description.slice(0,417)+"…":description;box.appendChild(snippet)}});
  box.scrollTop=box.scrollHeight;
 }
 $("vomChatLauncher").addEventListener("click",()=>{$("vomChatPanel").classList.toggle("open");$("vomChatLauncher").setAttribute("aria-expanded",String($("vomChatPanel").classList.contains("open")));if($("vomChatPanel").classList.contains("open"))$("vomChatInput").focus()});
 $("vomChatClose").addEventListener("click",()=>{$("vomChatPanel").classList.remove("open");$("vomChatLauncher").setAttribute("aria-expanded","false")});
-$("vomChatForm").addEventListener("submit",e=>{e.preventDefault();const q=$("vomChatInput").value.trim();if(!q)return;chatSay(q,"user");$("vomChatInput").value="";const result=chatAnswer(q);if(result.type==="products"){chatRenderProducts(result.products,result.matched)}else if(result.type==="recommendation"){chatSay(result.text,"bot");chatRenderProducts([result.product],["az előző keresésed találatai közül"])}else if(result.type==="contact"){chatSay(result.text);const link=document.createElement("a");link.href="https://m.me/nemes.adam.9";link.target="_blank";link.rel="noopener noreferrer";link.className="vom-chat-contact-link";link.textContent="Üzenet küldése Ádámnak Messengerben";$("vomChatMessages").appendChild(link);$("vomChatMessages").scrollTop=$("vomChatMessages").scrollHeight}else{chatSay(result.text,"bot")}});
+$("vomChatForm").addEventListener("submit",e=>{e.preventDefault();const q=$("vomChatInput").value.trim();if(!q)return;chatSay(q,"user");$("vomChatInput").value="";const result=chatAnswer(q);if(result.type==="products"){chatRenderProducts(result.products,result.matched)}else if(result.type==="recommendation"){chatSay(result.text,"bot");chatRenderProducts(result.products||[result.product],["az előző keresésed találatai közül"],true)}else if(result.type==="contact"){chatSay(result.text);const link=document.createElement("a");link.href="https://m.me/nemes.adam.9";link.target="_blank";link.rel="noopener noreferrer";link.className="vom-chat-contact-link";link.textContent="Üzenet küldése Ádámnak Messengerben";$("vomChatMessages").appendChild(link);$("vomChatMessages").scrollTop=$("vomChatMessages").scrollHeight}else{chatSay(result.text,"bot")}});
 function priceInfo(p){if(p.customer_currency==="EUR"){const r=Number(rate||0),h=r?Number(p.customer_price)*r:null;return {main:h!==null?money(h):"Árfolyamra vár",sub:money(p.customer_price,"EUR")+" · EUR",huf:h}}return {main:money(p.customer_price,p.customer_currency),sub:p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"",huf:Number(p.customer_price)}}
 function renderCompare(){const dock=$("compareDock");dock.hidden=compareIds.size===0;$("compareItems").innerHTML=[...compareIds].map(id=>{const p=products.find(x=>x.id===id);return p?'<span class="compare-item">'+esc(p.name)+'</span>':''}).join("")}
 function renderProducts(){
