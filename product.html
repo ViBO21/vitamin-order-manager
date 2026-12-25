@@ -195,7 +195,7 @@ async function showSearchSuggestions(value){
  panel.innerHTML='<div class="search-suggestion-empty">Keresés a termékkatalógusban…</div>';panel.hidden=false;
  try{
   const term=encodeURIComponent(q.replace(/[,*()]/g," ").trim());
-  const rows=await rest("vom_shop_products?select=id,name,brand,variant,image_url,customer_price,customer_currency&active=eq.true&or=(name.ilike.*"+term+"*,brand.ilike.*"+term+"*,description.ilike.*"+term+"*)&order=name.asc&limit=100");
+  const rows=await rest("vom_shop_products?select=id,name,brand,variant,image_url,customer_price,customer_currency&active=eq.true&or=(name.ilike.*"+term+"*,brand.ilike.*"+term+"*,description.ilike.*"+term+"*)&order=name.asc&limit=500");
   if(request!==searchRequest)return;
   const nq=normalizeSearch(q),tokens=nq.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const matches=(rows||[]).map(p=>{const name=normalizeSearch([p.name,p.brand,p.variant].filter(Boolean).join(" "));const score=(name.includes(nq)?20:0)+tokens.filter(t=>name.includes(t)).length*5;return {p,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu"));
@@ -205,7 +205,7 @@ async function showSearchSuggestions(value){
 const headerSearch=$("headerSearch"),suggestions=$("searchSuggestions");
 headerSearch.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>showSearchSuggestions(headerSearch.value),140)});
 headerSearch.addEventListener("focus",()=>{if(headerSearch.value.trim().length>=2)showSearchSuggestions(headerSearch.value)});
-headerSearch.addEventListener("keydown",e=>{if(e.key==="Escape")suggestions.hidden=true;if(e.key==="Enter"){const first=suggestions.querySelector("[data-suggestion-product]");if(first){e.preventDefault();first.click()}else location.href="./shop.html?search="+encodeURIComponent(headerSearch.value)}});
+headerSearch.addEventListener("keydown",e=>{if(e.key==="Escape"){suggestions.hidden=true;return}if(e.key==="Enter"){e.preventDefault();e.stopPropagation();location.href="./shop.html?search="+encodeURIComponent(headerSearch.value.trim())}});
 suggestions.addEventListener("click",e=>{const item=e.target.closest("[data-suggestion-product]");if(item)location.href="./product.html?id="+encodeURIComponent(item.dataset.suggestionProduct)});
 document.addEventListener("click",e=>{if(!e.target.closest(".header-search"))suggestions.hidden=true});
 function shortDescription(raw){const text=String(raw||"").replace(/\r/g," ").replace(/\s+/g," ").trim();if(!text)return "";const cut=text.search(/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:|Tápanyag[- ]összetétel|Product Details|Ingredients\\s*(?:&|and)\\s*Allergens|How to use)/i);const summary=(cut>30?text.slice(0,cut):text).trim();return summary.length>420?summary.slice(0,417).replace(/\s+\S*$/,"")+"…":summary}
