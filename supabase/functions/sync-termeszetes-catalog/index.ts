@@ -122,6 +122,7 @@ async function inspectPage(url: string) {
     for (const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
       try { productNodes(JSON.parse(m[1].trim()), nodes); } catch { /* malformed structured data */ }
     }
+    if (nodes.length === 0) throw new Error("No Product structured data found on the publicly listed product page; refusing an incomplete catalog scan.");
     const result = [];
     for (const p of nodes) {
       const offerValue = p.offers;
