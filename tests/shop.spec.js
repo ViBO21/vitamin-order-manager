@@ -27,6 +27,9 @@ async function mockShopBackend(page) {
             const query = {
               select() { return this; }, eq() { return this; }, order() { return this; },
               gte() { return this; }, limit() { return this; },
+              // The production catalog loader pages through all active products.
+              // Keep the mock chain compatible with Supabase's range() query.
+              range() { return this; },
               then(resolve, reject) {
                 const data = table === 'vom_shop_categories'
                   ? [
