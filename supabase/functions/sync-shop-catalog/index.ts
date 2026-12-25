@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { extractSupplierSections, isValidSupplierDescription } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
 import webpush from "npm:web-push@3.6.7";
 
 const SHOP = "https://www.termeszetes.com";
@@ -144,7 +144,10 @@ function htmlText(v:string){return v.replace(/<script\b[\s\S]*?<\/script>/gi," "
 function extractVnsDescription(html:string,shortDescription:string|null){
  // Keep the supplier's original HTML structure so product.html can render real tabs,
  // lists and tables. Never flatten headings or invent missing sections.
- return extractSupplierSections(html) ?? (shortDescription?.trim() || null);
+ const extracted=extractSupplierSections(html);
+ if(extracted)return extracted;
+ if(isRejectedSupplierContent(html)||isRejectedSupplierContent(shortDescription))return null;
+ return shortDescription?.trim()||null;
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false,detailFetches=0;
