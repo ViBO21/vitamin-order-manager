@@ -1,5 +1,5 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { extractSupplierSections } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isValidSupplierDescription } from "../_shared/supplier-details.ts";
 
 Deno.test("extracts linked product information panels and excludes page chrome", () => {
   const html = `
@@ -175,4 +175,28 @@ All Blend Oil -- 32 oz<br />Niacin 100 mg -- 100 capsules<br />Niacin 500 mg -- 
   assert(!result.includes("Shipping"));
   assert(!result.includes("Get insured"));
   assert(!result.includes("You may also like"));
+});
+
+
+Deno.test("rejects protected or login-gated supplier responses", () => {
+  const protectedHtml = `
+    <collapsible-row>
+      <details>
+        <summary>Product Details</summary>
+        <div class="collapsible__content accordion__content rte">
+          <p>This content is protected. Please log in with your customer account to continue.</p>
+        </div>
+      </details>
+    </collapsible-row>
+  `;
+  assert(extractSupplierSections(protectedHtml) === null);
+  assert(!isValidSupplierDescription("<h2>Product Details</h2><p>This content is protected. Please log in with your customer account to continue.</p>"));
+});
+
+Deno.test("accepts substantive structured product information and rejects generic page headings", () => {
+  const valid = "<h2>Product Details</h2><ul><li>Vitamin C 1000 mg, 100 capsules</li><li>Magnesium 200 mg, 60 tablets</li></ul>";
+  assert(isValidSupplierDescription(valid));
+  assert(!isValidSupplierDescription("<h2>Skip to content</h2><p>Home Shop Account</p>"));
+  assert(!isValidSupplierDescription("<p>Vitamin C 1000 mg, 100 capsules</p>"));
+  assert(!isValidSupplierDescription(null));
 });
