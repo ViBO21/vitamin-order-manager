@@ -52,7 +52,16 @@ function canonicalTitle(label: string): string {
  * tab control patterns while deliberately refusing to guess when a label has no panel.
  */
 export function extractSupplierSections(html: string): string | null {
-  const controls = html.match(/<(?:button|a|div|li|span)\b[^>]*>[\s\S]*?<\/(?:button|a|div|li|span)>/gi) ?? [];
+  const controls: string[] = [];
+  for (const match of html.matchAll(/<(button|a|div|li|span)\\b[^>]*>/gi)) {
+    const opening = match[0];
+    const tagName = match[1];
+    const start = match.index ?? 0;
+    const closing = new RegExp("</" + tagName + "\\s*>", "ig");
+    closing.lastIndex = start + opening.length;
+    const end = closing.exec(html);
+    if (end) controls.push(html.slice(start, closing.lastIndex));
+  }
   const sections: string[] = [];
   const seen = new Set<string>();
   for (const control of controls) {
