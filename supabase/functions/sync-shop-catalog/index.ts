@@ -167,7 +167,7 @@ async function enrichVnsDescriptions(admin:any){
  const {data:rows,error}=await admin.from("vom_shop_products").select("supplier_product_id,source_url,description").eq("supplier","vitaminsandshakes").eq("active",true).order("last_synced_at",{ascending:false}).limit(2000);
  if(error)throw error;
  const byUrl=new Map<string,string>();
- for(const row of rows||[]){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:)/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ for(const row of rows||[]){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/<h2\\b/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
  const targets=[...byUrl.entries()].slice(0,8);let updated=0,failed=0;
  for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&/<h2\\b/i.test(full)){const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
  return {checked:targets.length,updated,failed};
@@ -200,7 +200,7 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
   for(const p of data||[]){const key=String(p.supplier_product_id)+"|"+String(p.variant||"");existing.add(key);if(p.description)existingDescriptions.set(key,String(p.description))}
  }
  const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");return old&&old.length>incoming.length?{...p,description:old}:p});
+ const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");return old&&old.length>incoming.length&&!/<h2\\b/i.test(incoming)?{...p,description:old}:p});
  for(let i=0;i<enriched.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
