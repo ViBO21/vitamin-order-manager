@@ -113,3 +113,90 @@ test('reservation form validates customer details and submits selected product s
   await expect(page.locator('#count')).toBeEmpty();
   await expect(page.locator('#submit')).toBeDisabled();
 });
+
+test('Vitamins & Shakes product detail renders supplier sections as working tabs', async ({ page }) => {
+  const supplierDescription = `
+    <h2>Product Details</h2>
+    <p>This personal vitamin kit is a 30 day supply.</p>
+    <ul><li>All Blend Oil -- 32 oz</li><li>Niacin 100 mg -- 100 capsules</li></ul>
+    <h2>Ingredients &amp; Allergens</h2>
+    <p>Calcium Gluconate 9% – 16 oz.</p>
+    <table><tbody><tr><th>Ingredient</th><th>Amount</th></tr><tr><td>Vitamin C</td><td>1000 mg</td></tr></tbody></table>
+    <h2>How to use</h2>
+    <p>Take this product under doctor's instructions.</p>
+    <h2>Shipping &amp; Returns</h2><p>NOT PRODUCT CONTENT</p>
+  `;
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        window.supabase = { createClient: () => ({
+          auth: {
+            async getSession() { return { data: { session: null }, error: null }; },
+            onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
+            async signUp() { return { data: { session: null }, error: null }; },
+            async signInWithPassword() { return { data: { session: null }, error: null }; },
+            async signOut() { return { error: null }; }
+          }
+        }) };
+      `
+    })
+  );
+  await page.route('**/rest/v1/**', async route => {
+    const url = new URL(route.request().url());
+    const table = url.pathname.split('/').pop();
+    let data = [];
+    if (table === 'vom_shop_products' && url.searchParams.has('id')) {
+      data = [{
+        id: 'vns-personal-kit', name: 'Personal Vitamin Kit 30 Days',
+        brand: 'Vitamins and Shakes', description: supplierDescription,
+        image_url: null, image_urls: [], variant: null,
+        customer_price: 245, customer_currency: 'EUR',
+        supplier: 'vitaminsandshakes',
+        source_url: 'https://vitaminsandshakes.com/products/personal-vitamin-kit-30-days',
+        supplier_product_id: 'personal-vitamin-kit-30-days'
+      }];
+    } else if (table === 'vom_shop_products') {
+      data = [{
+        id: 'vns-personal-kit', name: 'Personal Vitamin Kit 30 Days',
+        brand: 'Vitamins and Shakes', description: supplierDescription,
+        image_url: null, image_urls: [], variant: null,
+        customer_price: 245, customer_currency: 'EUR',
+        supplier: 'vitaminsandshakes',
+        source_url: 'https://vitaminsandshakes.com/products/personal-vitamin-kit-30-days',
+        supplier_product_id: 'personal-vitamin-kit-30-days'
+      }];
+    } else if (table === 'vom_shop_product_categories') {
+      data = [];
+    } else if (table === 'vom_shop_exchange_rates') {
+      data = [{ mid_rate: 400, rate_date: '2026-12-24' }];
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+  });
+
+  await page.goto('../product.html?id=vns-personal-kit');
+  await expect(page.locator('h1.name')).toContainText('Personal Vitamin Kit 30 Days');
+
+  const tabs = page.locator('.supplier-detail-tab');
+  await expect(tabs).toHaveCount(3);
+  await expect(tabs.nth(0)).toHaveText('Product Details');
+  await expect(tabs.nth(1)).toHaveText('Ingredients & Allergens');
+  await expect(tabs.nth(2)).toHaveText('How to use');
+
+  const panels = page.locator('.supplier-detail-panel');
+  await expect(panels.nth(0)).toBeVisible();
+  await expect(panels.nth(0).locator('li')).toHaveCount(2);
+  await expect(panels.nth(1)).toBeHidden();
+  await tabs.nth(1).click();
+  await expect(panels.nth(1)).toBeVisible();
+  await expect(panels.nth(1)).toContainText('Calcium Gluconate 9% – 16 oz.');
+  await expect(panels.nth(1).locator('table')).toBeVisible();
+  await expect(panels.nth(0)).toBeHidden();
+
+  await tabs.nth(2).click();
+  await expect(panels.nth(2)).toBeVisible();
+  await expect(panels.nth(2)).toContainText("doctor's instructions");
+  await expect(page.locator('.description')).not.toContainText('Shipping & Returns');
+  await expect(page.locator('.description')).not.toContainText('NOT PRODUCT CONTENT');
+});
