@@ -98,12 +98,13 @@ async function inspectTerme(url:string){
   const brand=p.brand&&typeof p.brand==="object"?plain((p.brand as Record<string,unknown>).name):plain(p.brand);
   // Vitalbulk is sourced exclusively from Vitamins & Shakes, never from Természetes.com.
   if((brand||"").trim().toLocaleLowerCase("en-US")==="vitalbulk")continue;
-  const sku=plain(p.sku)??plain(p.productID)??plain(p.mpn)??new URL(url).pathname.split("/").filter(Boolean).pop()??null;
-  const name=plain(p.name);if(!name||!sku)continue;
+  const sku=plain(p.sku)??plain(p.productID)??plain(p.mpn);
+  const name=plain(p.name);if(!name||!sku)throw new Error("A publicly listed product has no valid SKU/productID/MPN; refusing an incomplete catalog scan.");
   const src=plain(o.url)??url,valid=Number.isFinite(price)&&price>0&&currency==="HUF";
   const safeSource=(()=>{try{const u=new URL(src,SHOP);return allowedShopUrl(u.href)?u.href:url}catch{return url}})();
   out.push({supplier:"termeszetes",supplier_product_id:sku,source_url:safeSource,name,brand,description:plain(p.description),image_url:imageUrl(p.image),image_urls:imageUrls(p.image),category:plain(o.category)??plain(p.category),variant:"",supplier_price:valid?price:0,supplier_currency:"HUF",customer_price:valid?Math.round(price*.9*100)/100:0,customer_currency:"HUF",settlement_type:"commission",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó, nulla vagy nem HUF forrásár",last_synced_at:now(),updated_at:now()});
  }
+ if(out.length===0)throw new Error("No importable product records were extracted from the publicly listed product page; refusing an incomplete catalog scan.");
  return out;
 }
 async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
