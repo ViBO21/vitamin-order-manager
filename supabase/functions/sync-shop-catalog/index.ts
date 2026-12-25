@@ -50,7 +50,9 @@ async function publicListedProductUrls(sitemapUrls:string[]){
    }
   }
  }
+ if(queue.length>0)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
  if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing to treat unverified sitemap URLs as active.");
+ if(products.size===0)throw new Error("No products were found in public category listings; refusing to treat an empty scan as a valid catalog.");
  return [...products];
 }
 async function allProductUrls(){
