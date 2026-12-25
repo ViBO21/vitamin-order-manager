@@ -38,16 +38,9 @@ async function publicListedProductUrls(sitemapUrls:string[]){
   for(const page of pages){
    if(!page)continue;
    if(!page.html){failed++;continue}
-   for(const match of page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>/gi)){
-    const raw=match[1].replace(/&amp;/g,"&");
-    try{
-     const linked=new URL(raw,page.url).href;
-     if(!allowedShopUrl(linked))continue;
-     const pathname=new URL(linked).pathname;
-     if(/\/spd\//i.test(pathname))products.add(linked);
-     else if(/\/sct\//i.test(pathname)&&!seen.has(linked)){if(queue.length<1000)queue.push(linked);else truncated=true;}
-    }catch{}
-   }
+   const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(match=>({raw:match[1].replace(/&amp;/g,"&"),hasImage:/<img\b/i.test(match[2])}));
+   for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url).href;if(!allowedShopUrl(linked))continue;const pathname=new URL(linked).pathname;if(/\/spd\//i.test(pathname)||anchor.hasImage&&pathname!=="/")products.add(linked)}catch{}}
+   for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url).href;if(!allowedShopUrl(linked)||products.has(linked))continue;const pathname=new URL(linked).pathname;if(pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(pathname)||/\/(?:shop_|cart|login|register|account|checkout|search)(?:\/|$)/i.test(pathname))continue;if(!seen.has(linked)){if(queue.length<1000)queue.push(linked);else truncated=true}}catch{}}
   }
  }
  if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
