@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/public-product-reservations
+      - fix/termeszetes-public-listing-validation
   pull_request:
     branches:
       - main
