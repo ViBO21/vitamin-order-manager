@@ -151,10 +151,10 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
    const title=typeof p.title==="string"?p.title.trim():"";
    if(!title||!handle)continue;
    for(const v of variants){
-    const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0;
+    const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG)$/i.test(id);
     const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
     const fixedHufPrice=id==="VT-30DP"?115000:null;
-    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:fullDescription?fullDescription.trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:fixedHufPrice??(valid?price:0),customer_currency:fixedHufPrice!==null?"HUF":"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
+    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:fullDescription?fullDescription.trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:fixedHufPrice??(valid?price:0),customer_currency:fixedHufPrice!==null?"HUF":"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
    }
   }
   if(source.length<PAGE_SIZE){done=true;next++;break}
