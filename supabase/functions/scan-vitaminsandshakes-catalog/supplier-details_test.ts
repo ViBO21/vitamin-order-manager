@@ -1,5 +1,5 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { extractSupplierSections, isValidSupplierDescription } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
 
 Deno.test("extracts linked product information panels and excludes page chrome", () => {
   const html = `
@@ -199,4 +199,11 @@ Deno.test("accepts substantive structured product information and rejects generi
   assert(!isValidSupplierDescription("<h2>Skip to content</h2><p>Home Shop Account</p>"));
   assert(!isValidSupplierDescription("<p>Vitamin C 1000 mg, 100 capsules</p>"));
   assert(!isValidSupplierDescription(null));
+});
+
+Deno.test("detects protected supplier responses before feed-description fallback", () => {
+  const blocked = "<h2>Skip to content</h2><p>This content is protected. Please log in with your customer account to continue.</p>";
+  assert(isRejectedSupplierContent(blocked));
+  assert(isRejectedSupplierContent("This content is protected. Please log in with your customer account to continue."));
+  assert(!isRejectedSupplierContent("<h2>Product Details</h2><p>Vitamin C 1000 mg, 100 capsules.</p>"));
 });
