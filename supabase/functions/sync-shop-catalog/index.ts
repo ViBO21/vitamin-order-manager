@@ -26,7 +26,7 @@ async function publicListedProductUrls(sitemapUrls:string[]){
  const categoryUrls=[...new Set([...sitemapUrls.filter(u=>/\/sct\//i.test(new URL(u).pathname)),"https://www.termeszetes.com/en/sct/0/","https://www.termeszetes.com/sct/0/"])];
  if(!categoryUrls.length)throw new Error("No public category listing pages were found; refusing to import sitemap-only product URLs.");
  const queue=[...new Set(categoryUrls)],seen=new Set<string>(),products=new Set<string>();
- let failed=0;
+ let failed=0,truncated=false;
  while(queue.length&&seen.size<1000){
   const batch=queue.splice(0,8);
   const pages=await Promise.all(batch.map(async url=>{
@@ -45,12 +45,12 @@ async function publicListedProductUrls(sitemapUrls:string[]){
      if(!allowedShopUrl(linked))continue;
      const pathname=new URL(linked).pathname;
      if(/\/spd\//i.test(pathname))products.add(linked);
-     else if(/\/sct\//i.test(pathname)&&!seen.has(linked)&&queue.length<1000)queue.push(linked);
+     else if(/\/sct\//i.test(pathname)&&!seen.has(linked)){if(queue.length<1000)queue.push(linked);else truncated=true;}
     }catch{}
    }
   }
  }
- if(queue.length>0)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
+ if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
  if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing to treat unverified sitemap URLs as active.");
  if(products.size===0)throw new Error("No products were found in public category listings; refusing to treat an empty scan as a valid catalog.");
  return [...products];
