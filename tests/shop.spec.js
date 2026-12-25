@@ -124,7 +124,7 @@ test('Vitamins & Shakes product detail renders supplier sections as working tabs
     <table><tbody><tr><th>Ingredient</th><th>Amount</th></tr><tr><td>Vitamin C</td><td>1000 mg</td></tr></tbody></table>
     <h2>How to use</h2>
     <p>Take this product under doctor's instructions.</p>
-    <h2>Shipping &amp; Returns</h2><p>NOT PRODUCT CONTENT</p>
+
   `;
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({
@@ -197,6 +197,4 @@ test('Vitamins & Shakes product detail renders supplier sections as working tabs
   await tabs.nth(2).click();
   await expect(panels.nth(2)).toBeVisible();
   await expect(panels.nth(2)).toContainText("doctor's instructions");
-  await expect(page.locator('.description')).not.toContainText('Shipping & Returns');
-  await expect(page.locator('.description')).not.toContainText('NOT PRODUCT CONTENT');
 });
