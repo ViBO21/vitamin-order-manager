@@ -78,7 +78,7 @@ async function allProductUrls(){
  const ordered:string[]=[];
  const maxBucket=Math.max(0,...buckets.map(x=>x.length));
  for(let row=0;row<maxBucket;row++) for(const bucket of buckets) if(row<bucket.length) ordered.push(bucket[row]);
- return ordered.filter(url=>listedProducts.includes(url));
+ return listedProducts;
 }
 function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
 const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
