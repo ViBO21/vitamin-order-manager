@@ -19,7 +19,7 @@ function attr(tag: string, name: string): string | null {
 }
 function elementAt(html: string, id: string): string | null {
   if (!/^[\w:-]+$/.test(id)) return null;
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
   const open = new RegExp("<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*['\\"]" + escaped + "['\\"])[^>]*>", "i");
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
@@ -28,18 +28,18 @@ function elementAt(html: string, id: string): string | null {
   token.lastIndex = start;
   let depth = 0, tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = token.exec(html))) {
-    if (/^<\\//.test(tokenMatch[0])) depth--;
-    else if (!/\\/>$/.test(tokenMatch[0])) depth++;
+    if (/^<\//.test(tokenMatch[0])) depth--;
+    else if (!/\/>$/.test(tokenMatch[0])) depth++;
     if (depth === 0) return html.slice(start, token.lastIndex);
   }
   return null;
 }
 function cleanPanel(value: string): string {
   return value
-    .replace(/<(script|style|iframe|object|embed|form|noscript|template)\\b[\\s\\S]*?<\\/\\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\\b[^>]*\\/?\s*>/gi, "")
-    .replace(/\\s(?:on\\w+|style)\\s*=\\s*(['"]).*?\\1/gi, "")
+    .replace(/<(script|style|iframe|object|embed|form|noscript|template)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\b[^>]*\/?\s*>/gi, "")
+    .replace(/\s(?:on\w+|style)\s*=\s*(['"]).*?\1/gi, "")
     .trim();
 }
 function canonicalTitle(label: string): string {
@@ -51,7 +51,7 @@ function canonicalTitle(label: string): string {
  * tab control patterns while deliberately refusing to guess when a label has no panel.
  */
 export function extractSupplierSections(html: string): string | null {
-  const controls = html.match(/<(?:button|a|div|li|span)\\b[^>]*>[\\s\\S]*?<\\/(?:button|a|div|li|span)>/gi) ?? [];
+  const controls = html.match(/<(?:button|a|div|li|span)\b[^>]*>[\s\S]*?<\/(?:button|a|div|li|span)>/gi) ?? [];
   const sections: string[] = [];
   const seen = new Set<string>();
   for (const control of controls) {
@@ -63,7 +63,7 @@ export function extractSupplierSections(html: string): string | null {
       ?? attr(opening, "data-tab-target")
       ?? attr(opening, "href");
     if (!targetRaw) continue;
-    if (role !== "tab" && !/^(?:#|[\\w:-]+$)/.test(targetRaw.trim())) continue;
+    if (role !== "tab" && !/^(?:#|[\w:-]+$)/.test(targetRaw.trim())) continue;
     const label = textOnly(control);
     if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
     const target = targetRaw.trim().replace(/^#/, "");
@@ -74,5 +74,5 @@ export function extractSupplierSections(html: string): string | null {
     seen.add(target);
     sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
-  return sections.length ? sections.join("\\n") : null;
+  return sections.length ? sections.join("\n") : null;
 }
