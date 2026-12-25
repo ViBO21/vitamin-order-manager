@@ -48,10 +48,42 @@ function canonicalTitle(label: string): string {
   return known?.[1] ?? label;
 }
 /**
- * Extracts only explicitly linked product-information tabs. It supports common Shopify
- * tab control patterns while deliberately refusing to guess when a label has no panel.
+ * Shopify product templates on Vitamins & Shakes use <collapsible-row>
+ * wrappers with a <details><summary>label</summary> and a separate
+ * .accordion__content.rte panel. Extract those panels directly so the
+ * accordion's unrelated side panels, recommendations and footer never leak in.
+ */
+function extractShopifyAccordionSections(html: string): string[] {
+  const sections: string[] = [];
+  const seen = new Set<string>();
+  for (const match of html.matchAll(/<collapsible-row\b[^>]*>([\s\S]*?)<\/collapsible-row>/gi)) {
+    const block = match[1];
+    const summary = block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1];
+    const panelOpening = block.match(/<div\b(?=[^>]*\bclass\s*=\s*["'][^"']*(?:accordion__content|collapsible__content)[^"']*["'])[^>]*>/i)?.[0];
+    if (!summary || !panelOpening) continue;
+    const label = textOnly(summary);
+    if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
+    const panelId = attr(panelOpening, "id");
+    if (!panelId || seen.has(panelId)) continue;
+    const panel = elementAt(html, panelId);
+    if (!panel) continue;
+    const cleaned = cleanPanel(panel);
+    if (!textOnly(cleaned)) continue;
+    seen.add(panelId);
+    sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
+  }
+  return sections;
+}
+
+/**
+ * Extracts product information from Shopify accordion panels first, then
+ * falls back to explicitly linked tab implementations used by other themes.
+ * It deliberately refuses to guess when a label has no corresponding panel.
  */
 export function extractSupplierSections(html: string): string | null {
+  const shopifySections = extractShopifyAccordionSections(html);
+  if (shopifySections.length) return shopifySections.join("\n");
+
   const controls: string[] = [];
   for (const match of html.matchAll(/<(button|a|div|li|span)\b[^>]*>/gi)) {
     const opening = match[0];
