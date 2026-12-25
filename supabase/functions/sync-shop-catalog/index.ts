@@ -104,22 +104,6 @@ async function inspectTerme(url:string){
  }
  return out;
 }
-async function deactivateMissingTerme(admin:any,listedUrls:string[]){
- const listedIds=new Set(listedUrls.map(url=>{try{return new URL(url).pathname.split("/").filter(Boolean).pop()||""}catch{return ""}}).filter(Boolean));
- const activeRows:any[]=[];
- for(let offset=0;;offset+=1000){
-  const {data,error}=await admin.from("vom_shop_products").select("id,supplier_product_id").eq("supplier","termeszetes").eq("active",true).range(offset,offset+999);
-  if(error)throw error;
-  activeRows.push(...(data||[]));
-  if(!data||data.length<1000)break;
- }
- const missing=[...new Set(activeRows.filter(row=>!listedIds.has(String(row.supplier_product_id))).map(row=>row.id))];
- for(let i=0;i<missing.length;i+=400){
-  const {error}=await admin.from("vom_shop_products").update({active:false,catalog_status:"needs_review",catalog_issue:"A termék már nem szerepel a Természetes.com teljes nyilvános kategóriakatalógusában.",updated_at:now()}).in("id",missing.slice(i,i+400));
-  if(error)throw error;
- }
- return missing.length;
-}
 async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  const urls=await allProductUrls(),slice=urls.slice(cursor,cursor+BATCH),all:Record<string,unknown>[]=[];let errors=0;
  for(let i=0;i<slice.length;i+=8){
@@ -133,16 +117,13 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  const nextCursor=retryBatch?cursor:next;
  const done=!retryBatch&&next>=urls.length;
  await upsertProducts(admin,all,baselineComplete);
- let deactivatedMissing=0;
- // Only a fully successful final batch may reconcile the old catalog against the complete public listing.
- if(done)deactivatedMissing=await deactivateMissingTerme(admin,urls);
  // Hide previously imported Természetes Vitalbulk rows; V&S remains the sole source.
  const {error:vitalbulkError}=await admin.from("vom_shop_products").update({active:false,catalog_status:"needs_review",catalog_issue:"Vitalbulk termék – kizárólag a Vitamins & Shakes forrásból jeleníthető meg",updated_at:now()}).eq("supplier","termeszetes").ilike("brand","vitalbulk");
  if(vitalbulkError)throw vitalbulkError;
  if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now(),read_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
  const {error:stateError}=await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:nextCursor,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed; batch will retry":null,updated_at:now()}).eq("supplier","termeszetes");
  if(stateError)throw stateError;
- return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch,deactivatedMissing};
+ return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch};
 }
 function htmlText(v:string){return v.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|li|tr|h[1-6])\s*>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim()}
 function extractVnsDescription(html:string,shortDescription:string|null){
