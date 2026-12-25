@@ -66,7 +66,7 @@ async function getAllUrls(): Promise<string[]> {
     }
   }
   const unique=[...new Set(found)].filter(allowedUrl);
-  const categoryUrls=unique.filter(url=>/\/sct\//i.test(new URL(url).pathname));
+  const categoryUrls=[...new Set([...unique.filter(url=>/\/sct\//i.test(new URL(url).pathname)),"https://www.termeszetes.com/en/sct/0/","https://www.termeszetes.com/sct/0/"])];
   if(!categoryUrls.length)throw new Error("No public Természetes.com category pages found; refusing sitemap-only product import.");
   const queue=[...categoryUrls],seen=new Set<string>(),listed=new Set<string>();
   let failed=0;
