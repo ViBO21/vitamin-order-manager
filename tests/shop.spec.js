@@ -82,8 +82,8 @@ test('shop loads products and provides category and brand filters without exposi
 
   await page.locator('#brand').selectOption('');
   await page.locator('#headerSearch').fill('c-vitamin');
-  await expect(page.locator('.card')).toHaveCount(1);
-  await expect(page.locator('.card')).toContainText('C-vitamin 1000 mg');
+  await expect(page.locator('#searchSuggestions [data-suggestion-product="p-vitamin"]')).toBeVisible();
+  await expect(page.locator('#searchSuggestions')).toContainText('C-vitamin 1000 mg');
 });
 
 test('reservation form validates customer details and submits selected product snapshot request', async ({ page }) => {
