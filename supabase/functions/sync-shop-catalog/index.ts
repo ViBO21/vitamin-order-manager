@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { extractSupplierSections } from "../scan-vitaminsandshakes-catalog/supplier-details.ts";
+import { extractSupplierSections } from "../_shared/supplier-details.ts";
 import webpush from "npm:web-push@3.6.7";
 
 const SHOP = "https://www.termeszetes.com";
