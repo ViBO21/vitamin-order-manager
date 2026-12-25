@@ -90,6 +90,7 @@ function imageUrl(v:unknown){return imageUrls(v)[0]??null}
 async function inspectTerme(url:string){
  const html=await readLimited(url,1_500_000,"text/html"),nodes:Record<string,unknown>[]=[];
  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{productNodes(JSON.parse(m[1].trim()),nodes)}catch{}}
+ if(nodes.length===0)throw new Error("No Product structured data found on the publicly listed product page; refusing an incomplete catalog scan.");
  const out:Record<string,unknown>[]=[];
  for(const p of nodes){
   const ov=p.offers,offer=(Array.isArray(ov)?ov[0]:ov)||{} as Record<string,unknown>;
