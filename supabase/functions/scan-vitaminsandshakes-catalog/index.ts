@@ -61,6 +61,8 @@ function extractSupplierSections(html: string): string | null {
     body = body.replace(/<(script|style|iframe|form)\b[\s\S]*?<\/\1>/gi, "")
       .replace(/<button\b[\s\S]*?<\/button>/gi, "")
       .replace(/<input\b[^>]*>/gi, "")
+      .replace(/<button\b[^>]*>\s*(?:Shipping\s*(?:&amp;|&)\s*Returns|Get insured)\s*<\/button>[\s\S]*$/i, "")
+      .replace(/<h[1-6]\b[^>]*>\s*(?:Shipping\s*(?:&amp;|&)\s*Returns|Product information|Brand story)[\s\S]*$/i, "")
       .trim();
     // Stop before shipping, returns, brand stories or other unrelated page sections.
     body = body.replace(/<(h[1-6])\b[^>]*>[\s\S]*$/i, (tail) => {
