@@ -124,7 +124,7 @@ async function load(){
  const content=document.getElementById("content");content.textContent="Kapcsolódás a termékadatokhoz…";
  const id=new URLSearchParams(location.search).get("id");
  if(!id){document.getElementById("content").textContent="Hiányzó termékazonosító.";return}
- const products=await rest("vom_shop_products?select=id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier&id=eq."+encodeURIComponent(id)+"&active=eq.true&limit=1");
+ const products=await rest("vom_shop_products?select=id,name,brand,description,image_url,variant,customer_price,customer_currency,supplier,source_url,supplier_product_id&id=eq."+encodeURIComponent(id)+"&active=eq.true&limit=1");
  let p=products[0];if(!p){document.getElementById("content").textContent="A termék nem található vagy már nem elérhető.";return}
  let variants=[p];
  if(p.supplier==="vitaminsandshakes"&&p.source_url){
