@@ -187,27 +187,33 @@ async function enrichVnsDescriptions(admin:any){
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
- // Advance on every two-minute cron invocation so failed pages do not
- // cause the same batch to be fetched repeatedly for fifteen minutes.
+ // Process eight URLs per two-minute cron tick, with bounded concurrency
+ // of four. This halves backlog time without unbounded supplier requests.
  const slot=Math.floor(Date.now()/(2*60*1000));
- const batchSize=4;
+ const batchSize=8;
+ const concurrency=4;
  const start=entries.length?slot*batchSize%entries.length:0;
  const targets=entries.length
   ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
   :[];
  let updated=0,failed=0,unrecognized=0;
- for(const [url,shortDescription] of targets){
-  try{
-   const page=await readVnsProductPage(url,2_500_000);
-   const full=extractVnsDescription(page,shortDescription);
-   if(full&&/<h2\b/i.test(full)){
-    const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
-    if(updateError)throw updateError;
-    updated++;
-   }else unrecognized++;
-  }catch(e){failed++;console.error("V&S description enrichment failed",url,e)}
+ for(let i=0;i<targets.length;i+=concurrency){
+  const chunk=targets.slice(i,i+concurrency);
+  const outcomes=await Promise.all(chunk.map(async([url,shortDescription])=>{
+   try{
+    const page=await readVnsProductPage(url,2_500_000);
+    const full=extractVnsDescription(page,shortDescription);
+    if(full&&/<h2\\b/i.test(full)){
+     const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
+     if(updateError)throw updateError;
+     return "updated";
+    }
+    return "unrecognized";
+   }catch(e){console.error("V&S description enrichment failed",url,e);return "failed"}
+  }));
+  for(const outcome of outcomes){if(outcome==="updated")updated++;else if(outcome==="unrecognized")unrecognized++;else failed++}
  }
- return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,updated,unrecognized,failed};
+ return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,concurrency,updated,unrecognized,failed};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
 
