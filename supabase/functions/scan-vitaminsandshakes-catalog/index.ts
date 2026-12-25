@@ -30,6 +30,34 @@ async function fetchPage(page: number) {
   if (!data || !Array.isArray(data.products)) throw new Error("A Vitamins & Shakes oldal nem adott Shopify products JSON feedet.");
   return data.products as Record<string, unknown>[];
 }
+function htmlText(value: string): string {
+  return value.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
+}
+function extractSupplierSections(html: string): string | null {
+  const headings = [...html.matchAll(/<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)];
+  const wanted = new Set(["product details", "ingredients & allergens", "how to use"]);
+  const found: string[] = [];
+  for (let i = 0; i < headings.length; i++) {
+    const title = htmlText(headings[i][2]).toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
+    if (!wanted.has(title)) continue;
+    const start = (headings[i].index ?? 0) + headings[i][0].length;
+    let end = html.length;
+    for (let j = i + 1; j < headings.length; j++) {
+      const nextTitle = htmlText(headings[j][2]).toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
+      if (wanted.has(nextTitle) || /shipping|returns|product information/.test(nextTitle)) { end = headings[j].index ?? end; break; }
+    }
+    let body = html.slice(start, end);
+    body = body.replace(/<(script|style|iframe|form)\b[\s\S]*?<\/\1>/gi, "").replace(/<button\b[\s\S]*?<\/button>/gi, "").trim();
+    if (htmlText(body).length > 0) found.push("<h2>" + htmlText(headings[i][2]) + "</h2>" + body);
+  }
+  return found.length ? found.join("\n") : null;
+}
+async function fetchSupplierDetails(handle: string): Promise<string | null> {
+  const url = DOMAIN + "/products/" + encodeURIComponent(handle);
+  const response = await fetch(url, { headers: { "Accept": "text/html", "User-Agent": "VOM-Catalog-Monitor/1.0" }, redirect: "follow", signal: AbortSignal.timeout(18000) });
+  if (!response.ok) throw new Error("Supplier product page HTTP " + response.status + " for " + handle);
+  return extractSupplierSections(await response.text());
+}
 function normalize(product: Record<string, unknown>) {
   const variants = Array.isArray(product.variants) ? product.variants as Record<string, unknown>[] : [];
   const images = Array.isArray(product.images) ? product.images as Record<string, unknown>[] : [];
@@ -96,7 +124,25 @@ Deno.serve(async (req) => {
     for (let i = 0; i < PAGES_PER_CALL; i++, page++) {
       const source = await fetchPage(page);
       if (source.length === 0) { done = true; break; }
-      for (const p of source) products.push(...normalize(p));
+      const normalized = source.flatMap((p) => normalize(p));
+      const byHandle = new Map<string, Record<string, unknown>[]>();
+      for (const item of normalized) {
+        const handle = String(item.source_url || "").split("/products/")[1] || "";
+        const list = byHandle.get(handle) || []; list.push(item); byHandle.set(handle, list);
+      }
+      const handles = [...byHandle.keys()].filter(Boolean);
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(8, handles.length) }, async () => {
+        while (cursor < handles.length) {
+          const handle = handles[cursor++];
+          try {
+            const details = await fetchSupplierDetails(handle);
+            if (details) for (const item of byHandle.get(handle) || []) item.description = details;
+          } catch (error) { console.warn("Could not enrich supplier details for", handle, error); }
+        }
+      });
+      await Promise.all(workers);
+      products.push(...normalized);
       if (source.length < PAGE_SIZE) { done = true; page++; break; }
     }
     return json({ ok: true, products, nextPage: page, done, scannedPages: page - startPage });
