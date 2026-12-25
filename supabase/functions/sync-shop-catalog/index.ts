@@ -67,7 +67,8 @@ async function allProductUrls(){
   if(/<urlset\b/i.test(xml))found.push(...locs);
   else if(/<sitemapindex\b/i.test(xml))for(const x of locs)if(!seen.has(x)&&queue.length<30)queue.push(x);
  }
- const unique=[...new Set(found)];\n const listedProducts=await publicListedProductUrls(unique);
+ const unique=[...new Set(found)];
+ const listedProducts=await publicListedProductUrls(unique);
  // UNAS sitemap ordering is not guaranteed to put product pages first.
  // Interleave equal-sized slices so each batch samples across the full sitemap,
  // while the cursor still guarantees that every URL is eventually visited.
