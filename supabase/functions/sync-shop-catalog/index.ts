@@ -107,7 +107,7 @@ function extractVnsDescription(html:string,shortDescription:string|null){
  return [...new Set([main,...chunks].filter(Boolean))].join("\n\n").slice(0,20000)||null;
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
- const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
+ const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false,detailFetches=0;
  for(let i=0;i<5;i++,next++){
   const u=new URL("/products.json",VNS);u.searchParams.set("limit",String(PAGE_SIZE));u.searchParams.set("page",String(next));
   const r=await fetch(u,{headers:{Accept:"application/json","User-Agent":"VOM-Catalog-Monitor/1.0"},redirect:"error",signal:AbortSignal.timeout(15000)});
@@ -117,7 +117,7 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
   for(const p of source){
    const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
    const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
-   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle){try{const page=await readLimited(VNS+"/products/"+encodeURIComponent(handle),2_500_000,"text/html");fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
+   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle&&detailFetches<8){detailFetches++;try{const page=await readLimited(VNS+"/products/"+encodeURIComponent(handle),2_500_000,"text/html");fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
    const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
    if(!title||!handle)continue;
    for(const v of variants){
