@@ -187,11 +187,11 @@ async function enrichVnsDescriptions(admin:any){
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
- // Process eight URLs per two-minute cron tick, with bounded concurrency
- // of four. This halves backlog time without unbounded supplier requests.
+ // Process twelve URLs per two-minute cron tick, with bounded concurrency
+ // of six. Keep requests capped to avoid overwhelming the supplier or edge worker.
  const slot=Math.floor(Date.now()/(2*60*1000));
- const batchSize=8;
- const concurrency=4;
+ const batchSize=12;
+ const concurrency=6;
  const start=entries.length?slot*batchSize%entries.length:0;
  const targets=entries.length
   ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
