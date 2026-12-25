@@ -96,7 +96,7 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
           <details id="Details-ingredients">
             <summary>Ingredients &amp; Allergens <span></span></summary>
             <div class="collapsible__content accordion__content rte" id="ProductAccordion-ingredients">
-              <p>All Blend Oil – 32 oz, Niacin 100 mg – 100 capsules</p>
+              <p>All Blend Oil – 32 oz, Niacin 100 mg – 100 capsules, Niacin 500 mg – 60 capsules, Niacin 1000 mg – 75 capsules, B-50 Complex – 150 Capsules, B-1 100 mg – 50 capsules, B-1 250 mg – 100 capsules, C 1000 mg – 100 capsules, E-400 IU – 150 softgels, Evening Primrose Oil 500 mg – 100 softgels, Vitamin A&D 10,000 IU/400 IU – 100 softgels, Multi Minerals – 200 tablets, Salt – 200 tablets, Potassium 99 mg – 125 tablets, Plasma Electrolytes – 4 oz., Lecithin Granules – 16 oz., Magnesium Carbonate – 2.0 oz., Calcium Gluconate 9% – 16 oz.</p>
             </div>
           </details>
         </collapsible-row>
@@ -122,6 +122,7 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
   assertStringIncludes(result, "Calcium Gluconate 9% -- 16 oz.");
   assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
   assertStringIncludes(result, "All Blend Oil – 32 oz, Niacin 100 mg");
+  assertStringIncludes(result, "Calcium Gluconate 9% – 16 oz.");
   assertStringIncludes(result, "<h2>How to use</h2>");
   assertStringIncludes(result, "doctor’s instructions");
   assert(!result.includes("Shipping"));
