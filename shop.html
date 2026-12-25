@@ -393,6 +393,20 @@ function chatAnswer(question){
  if(/szia|hell[oó]|j[oó] napot/.test(q))return {type:"text",text:"Szia! A termékkatalógus nevében és leírásában tudok keresni. Kérdezhetsz összetevőkről, kiszerelésről, márkákról vagy a termékek leírásában szereplő tulajdonságokról."};
  if(/foglal|rendel|kos[aá]r|v[aá]s[aá]rol/.test(q))return {type:"text",text:PREVIEW_MODE?"Az előnézeti oldalon a foglalásküldés tesztelési okból le van tiltva. A működő webshopban a kosárból tudod elküldeni a foglalást; ez még nem végleges megrendelés.":"A termékeket tedd a kosárba, majd add meg az elérhetőségeidet és küldd el a foglalást. Ez még nem végleges megrendelés."};
  if(/kateg[oó]ri/.test(q))return {type:"text",text:"A kategóriák között a kereső alatti gombokkal vagy a kategóriaszűrővel tudsz böngészni. Terméknévre, márkára és a termékleírásban szereplő kifejezésekre is rákereshetek."};
+ // Product-type intent: keep device searches inside the matching supplier subcategory.
+ // A mention of a related word in an unrelated description must never qualify a product.
+ if(/v[ií]z\s*[- ]?tiszt[ií]t[oó]|v[ií]z\s*[- ]?sz[uű]r[oő]|water\s*(?:purifier|filter)/i.test(q)){
+  const deviceTerms=/v[ií]z\s*[- ]?tiszt[ií]t[oó]|water\s*purifier/i.test(q);
+  const candidates=products.filter(p=>{
+   const category=chatPlainText(p.category).toLocaleLowerCase("hu");
+   const name=chatPlainText(p.name).toLocaleLowerCase("hu");
+   const isDevice=/(^|>)\s*(víztisztítók|irodai víztisztítók)\s*($|>)/i.test(category)||/víztisztító készülék|vízszűrő készülék|water purifier/i.test(name);
+   const isFilter=/szűrőbetét|membrán|cserebetét|utószűrő/i.test(category+" "+name);
+   return deviceTerms?isDevice:((isDevice||/vízszűrő/i.test(category))&&!isFilter);
+  }).sort((a,b)=>a.name.localeCompare(b.name,"hu"));
+  if(candidates.length)return {type:"products",products:candidates.slice(0,8),matched:["víztisztító készülékek"]};
+  return {type:"text",text:"Jelenleg nem találtam aktív víztisztító készüléket a katalógusban. Kiegészítő szűrőbetéteket és alkatrészeket külön is meg tudok keresni."};
+ }
  const stop=new Set(["keresek","szeretnek","milyen","melyik","tudsz","ajanlasz","ajanlani","ajanlat","termek","termeket","termekek","nekem","kerlek","van","vagy","es","egy","ami","amit","rola","mondj","mutass","talalhato","nalatok","kinalatban","kinalat","mi","mit","arra","valo","való","lehet","kapni","leirasa","leiras","termeknel","termekrol","tudni","szeretnek"]);
  const synonyms={"c":["c","vitamin","c-vitamin","aszkorbinsav","ascorbic"],"d":["d","d3","d-vitamin","kolekalciferol"],"d3":["d3","d-vitamin","kolekalciferol"],"feherje":["feherje","protein"],"protein":["protein","feherje"],"magnézium":["magnezium","magnesium"],"magnesium":["magnesium","magnezium"],"kollagen":["kollagen","collagen"],"collagen":["collagen","kollagen"],"omega":["omega","halolaj","epa","dha"]};
  const tokens=chatTokens(q).filter(t=>t.length>1&&!stop.has(t));
