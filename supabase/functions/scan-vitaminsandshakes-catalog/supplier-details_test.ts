@@ -1,5 +1,5 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { extractSupplierSections } from "./supplier-details.ts";
+import { extractSupplierSections } from "../_shared/supplier-details.ts";
 
 Deno.test("extracts linked product information panels and excludes page chrome", () => {
   const html = `
