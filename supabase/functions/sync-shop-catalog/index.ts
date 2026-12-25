@@ -23,28 +23,33 @@ async function readLimited(url:string,max:number,accept:string){
  return new TextDecoder().decode(b);
 }
 async function publicListedProductUrls(sitemapUrls:string[]){
- const categoryUrls=[...new Set([...sitemapUrls.filter(u=>/\/sct\//i.test(new URL(u).pathname)),"https://www.termeszetes.com/en/sct/0/","https://www.termeszetes.com/sct/0/"])];
- if(!categoryUrls.length)throw new Error("No public category listing pages were found; refusing to import sitemap-only product URLs.");
- const queue=[...new Set(categoryUrls)],seen=new Set<string>(),products=new Set<string>();
+ const seedCategories=[...new Set([...sitemapUrls.filter(u=>/\\/(?:sct|spl)\\//i.test(new URL(u).pathname)),SHOP+"/en/sct/0/",SHOP+"/sct/0/",SHOP+"/"])];
+ const categorySet=new Set(seedCategories);
+ const home=await readLimited(SHOP+"/",2_000_000,"text/html");
+ const homeAnchors=[...home.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)];
+ for(const match of homeAnchors){
+  const href=match[1].replace(/&amp;/g,"&"),inner=match[2];
+  if(/<img\\b/i.test(inner))continue;
+  const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
+  if(!label)continue;
+  try{const u=new URL(href,SHOP);if(!allowedShopUrl(u.href)||u.pathname==="/"||/\\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname)||/\\/(?:cart|login|register|account|checkout|search|blog|news)(?:\\/|$)/i.test(u.pathname))continue;categorySet.add(u.href)}catch{}
+ }
+ const queue=[...categorySet],seen=new Set<string>(),products=new Set<string>();
  let failed=0,truncated=false;
  while(queue.length&&seen.size<1000){
   const batch=queue.splice(0,8);
-  const pages=await Promise.all(batch.map(async url=>{
-   if(seen.has(url))return null;
-   seen.add(url);
-   try{return {url,html:await readLimited(url,2_000_000,"text/html")}}
-   catch{return {url,html:null}}
-  }));
+  const pages=await Promise.all(batch.map(async url=>{if(seen.has(url))return null;seen.add(url);try{return {url,html:await readLimited(url,2_000_000,"text/html")}}catch{return {url,html:null}}}));
   for(const page of pages){
-   if(!page)continue;
-   if(!page.html){failed++;continue}
-   const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(match=>({raw:match[1].replace(/&amp;/g,"&"),hasImage:/<img\b/i.test(match[2])}));
-   for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url).href;if(!allowedShopUrl(linked))continue;const pathname=new URL(linked).pathname;if(/\/spd\//i.test(pathname)||anchor.hasImage&&pathname!=="/")products.add(linked)}catch{}}
-   for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url).href;if(!allowedShopUrl(linked)||products.has(linked))continue;const pathname=new URL(linked).pathname;if(pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(pathname)||/\/(?:shop_|cart|login|register|account|checkout|search)(?:\/|$)/i.test(pathname))continue;if(!seen.has(linked)){if(queue.length<1000)queue.push(linked);else truncated=true}}catch{}}
+   if(!page)continue;if(!page.html){failed++;continue}
+   const anchors=[...page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)].map(m=>({raw:m[1].replace(/&amp;/g,"&"),inner:m[2]}));
+   const counts=new Map<string,number>();
+   for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href))counts.set(u.href,(counts.get(u.href)||0)+1)}catch{}}
+   for(const a of anchors){if(!/<img\\b/i.test(a.inner))continue;try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&(/\\/spd\\//i.test(u.pathname)||(counts.get(u.href)||0)>=2))products.add(u.href)}catch{}}
+   for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&!seen.has(u.href)&&/\\/(?:sct|spl)\\//i.test(u.pathname)&&!products.has(u.href)){if(queue.length<1000)queue.push(u.href);else truncated=true}}catch{}}
   }
  }
  if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
- if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing to treat unverified sitemap URLs as active.");
+ if(failed)throw new Error("Could not verify "+failed+" public category pages; refusing to treat unverified sitemap URLs as active.");
  if(products.size===0)throw new Error("No products were found in public category listings; refusing to treat an empty scan as a valid catalog.");
  return [...products];
 }
