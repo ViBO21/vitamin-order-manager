@@ -23,6 +23,13 @@ async function mockShopBackend(page) {
       body: `
         window.__shopRpcCalls = [];
         window.supabase = { createClient: () => ({
+          auth: {
+            async getSession() { return { data: { session: null }, error: null }; },
+            onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
+            async signUp() { return { data: { session: null }, error: null }; },
+            async signInWithPassword() { return { data: { session: null }, error: null }; },
+            async signOut() { return { error: null }; }
+          },
           from(table) {
             const query = {
               select() { return this; }, eq() { return this; }, order() { return this; },
