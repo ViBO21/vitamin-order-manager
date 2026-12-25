@@ -118,12 +118,12 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
    const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
    const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
    const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle&&detailFetches<8){detailFetches++;try{const page=await readLimited(VNS+"/products/"+encodeURIComponent(handle),2_500_000,"text/html");fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
-   const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
+   const title=typeof p.title==="string"?p.title.trim():"";
    if(!title||!handle)continue;
    for(const v of variants){
     const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG|TD)$/i.test(id);
     const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
-    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:typeof p.body_html==="string"?p.body_html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
+    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:fullDescription?htmlText(fullDescription):null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
    }
   }
   if(source.length<PAGE_SIZE){done=true;next++;break}
@@ -131,6 +131,15 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  await upsertProducts(admin,all);
  await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:null,updated_at:now()}).eq("supplier","vitaminsandshakes");
  return {supplier:"vitaminsandshakes",scannedPages:next-page,products:all.length,nextCursor:done?0:next,done};
+}
+async function enrichVnsDescriptions(admin:any){
+ const {data:rows,error}=await admin.from("vom_shop_products").select("supplier_product_id,source_url,description").eq("supplier","vitaminsandshakes").eq("active",true).order("last_synced_at",{ascending:false}).limit(2000);
+ if(error)throw error;
+ const byUrl=new Map<string,string>();
+ for(const row of rows||[]){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/(?:Termékleírás:|Ingredients and Allergens:|How to use:)/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ const targets=[...byUrl.entries()].slice(0,8);let updated=0,failed=0;
+ for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&full.length>shortDescription.length){const {error:updateError}=await admin.from("vom_shop_products").update({description:htmlText(full),updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
+ return {checked:targets.length,updated,failed};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
 
@@ -155,12 +164,12 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
  if(!products.length)return;
  const ids=[...new Set(products.map(p=>String(p.supplier_product_id)))],supplier=String(products[0].supplier),existing=new Set<string>();
  for(let i=0;i<ids.length;i+=500){
-  const {data,error}=await admin.from("vom_shop_products").select("supplier_product_id,variant").eq("supplier",supplier).in("supplier_product_id",ids.slice(i,i+500));
+  const {data,error}=await admin.from("vom_shop_products").select("supplier_product_id,variant,description").eq("supplier",supplier).in("supplier_product_id",ids.slice(i,i+500));
   if(error)throw error;
   for(const p of data||[])existing.add(String(p.supplier_product_id)+"|"+String(p.variant||""));
  }
- const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- for(let i=0;i<products.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(products.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
+ const existingDescriptions=new Map<string,string>();\n for(const row of data||[])if(row.description)existingDescriptions.set(String(row.supplier_product_id)+"|"+String(row.variant||""),String(row.description));\n const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));\n const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");return old&&old.length>incoming.length?{...p,description:old}:p});
+ for(let i=0;i<products.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
   for(const p of fresh)unique.set(String(p.supplier_product_id),{supplier:p.supplier,supplier_product_id:p.supplier_product_id,product_name:p.name,source_url:p.source_url});
