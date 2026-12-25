@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101812"><title>Termékadatlap – VOM</title>
+<meta name="theme-color" content="#f5faf5"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>Termékadatlap – VOM</title>
 
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b}
@@ -137,9 +137,15 @@ header.top .masthead{background:#fff}
 header.top .main-nav,header.top .utility-bar{display:none!important}
 html{scroll-padding-top:100px}
 
+
+/* VOM botanical brand mark */
+.vom-brand{display:flex!important;align-items:center!important;width:100%;max-width:225px;min-width:0;text-decoration:none!important;line-height:0!important}
+.vom-brand img{display:block;width:100%;height:auto;max-height:58px;object-fit:contain;object-position:left center}
+@media(max-width:850px){.vom-brand{max-width:174px}.vom-brand img{max-height:48px}}
+@media(max-width:480px){.vom-brand{max-width:148px}.vom-brand img{max-height:42px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
 <body><main class="wrap">
-<header class="top"><div class="masthead"><a class="brand" href="./shop.html" style="text-decoration:none">VOM <span>ELÉRHETŐ EGÉSZSÉG</span></a><div class="header-search"><input type="search" placeholder="Keressen terméknévre vagy márkára…" onkeydown="if(event.key==='Enter')location.href='./shop.html?search='+encodeURIComponent(this.value)"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="./shop.html#favorites"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="./shop.html#cart"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div></header>
+<header class="top"><div class="masthead"><a class="brand vom-brand" href="./shop.html" aria-label="VOM – Elérhető egészség"><img src="./logo.svg" alt="VOM – Elérhető egészség"></a><div class="header-search"><input type="search" placeholder="Keressen terméknévre vagy márkára…" onkeydown="if(event.key==='Enter')location.href='./shop.html?search='+encodeURIComponent(this.value)"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="./shop.html#favorites"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="./shop.html#cart"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div></header>
 <nav id="breadcrumbs" class="breadcrumbs"><a href="./shop.html">Főoldal</a><span>›</span><span>Termék</span></nav><div id="content" class="empty">Termékadatok betöltése…</div>
 </main>
 <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle"><section class="auth-dialog"><button class="auth-close" id="authClose" aria-label="Bezárás">×</button><h2 id="authTitle">Bejelentkezés</h2><p id="authIntro">Lépj be vagy hozz létre vásárlói fiókot.</p><div id="authNameField" class="field hide"><label for="authName">Teljes név</label><input id="authName" autocomplete="name" placeholder="Teljes név"></div><div class="field"><label for="authEmail">E-mail-cím</label><input id="authEmail" type="email" autocomplete="email" placeholder="email@pelda.hu"></div><div class="field"><label for="authPassword">Jelszó</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Legalább 8 karakter"></div><div class="auth-buttons"><button id="authSubmit" class="add-cart" type="button">Bejelentkezés</button><button id="authLogout" class="back hide" type="button">Kijelentkezés</button></div><button id="authSwitch" class="auth-switch" type="button">Még nincs fiókod? Regisztráció</button><p id="authStatus" class="auth-status" aria-live="polite"></p></section></div>
