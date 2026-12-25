@@ -23,8 +23,8 @@ async function readLimited(url:string,max:number,accept:string){
  return new TextDecoder().decode(b);
 }
 async function publicListedProductUrls(sitemapUrls:string[]){
- const categoryUrls=sitemapUrls.filter(u=>/\/sct\//i.test(new URL(u).pathname));
- if(!categoryUrls.length)throw new Error("No public category listing pages were found in the Természetes.com sitemap; refusing to import sitemap-only product URLs.");
+ const categoryUrls=[...new Set([...sitemapUrls.filter(u=>/\/sct\//i.test(new URL(u).pathname)),"https://www.termeszetes.com/en/sct/0/","https://www.termeszetes.com/sct/0/"])];
+ if(!categoryUrls.length)throw new Error("No public category listing pages were found; refusing to import sitemap-only product URLs.");
  const queue=[...new Set(categoryUrls)],seen=new Set<string>(),products=new Set<string>();
  let failed=0;
  while(queue.length&&seen.size<1000){
