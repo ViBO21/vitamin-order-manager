@@ -10,3 +10,9 @@ verify_jwt = true
 verify_jwt = false
 [functions.inspect-termeszetes-catalog]
 verify_jwt = false
+
+[functions.sync-shop-catalog]
+verify_jwt = false
+
+[functions.scan-vitaminsandshakes-catalog]
+verify_jwt = true
