@@ -187,10 +187,13 @@ async function enrichVnsDescriptions(admin:any){
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
- const slot=Math.floor(Date.now()/(15*60*1000));
- const start=entries.length?slot*8%entries.length:0;
+ // Advance on every two-minute cron invocation so failed pages do not
+ // cause the same batch to be fetched repeatedly for fifteen minutes.
+ const slot=Math.floor(Date.now()/(2*60*1000));
+ const batchSize=4;
+ const start=entries.length?slot*batchSize%entries.length:0;
  const targets=entries.length
-  ?Array.from({length:Math.min(8,entries.length)},(_,i)=>entries[(start+i)%entries.length])
+  ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
   :[];
  let updated=0,failed=0,unrecognized=0;
  for(const [url,shortDescription] of targets){
@@ -263,18 +266,29 @@ Deno.serve(async(req)=>{
   // description enrichment. The Természetes scanner preserves its cursor
   // when it fails, so the next scheduled run can retry it safely.
   try{
-   const termeResult=await scanTerme(admin,Number(ts.cursor_value||0),Boolean(ts.baseline_complete));
-   results.push(termeResult);
-   if(Boolean(ts.baseline_complete)||termeResult.done)await sendNewProductPush(admin,"termeszetes");
+   const termeCursor=Number(ts.cursor_value||0),termeBaseline=Boolean(ts.baseline_complete);
+   const termeLast=ts.last_started_at?Date.parse(String(ts.last_started_at)):0;
+   const termeDue=!termeBaseline||termeCursor>0||!termeLast||Date.now()-termeLast>=24*60*60*1000;
+   if(termeDue){
+    // Persist the attempt time before the expensive public-category traversal.
+    // A failed crawl is retried tomorrow, not on every two-minute cron tick.
+    await admin.from("vom_shop_catalog_sync_state").update({last_started_at:now(),updated_at:now()}).eq("supplier","termeszetes");
+    const termeResult=await scanTerme(admin,termeCursor,termeBaseline);
+    results.push(termeResult);
+    if(termeBaseline||termeResult.done)await sendNewProductPush(admin,"termeszetes");
+   }else results.push({supplier:"termeszetes",skipped:true,reason:"Daily catalog check is not due"});
   }catch(e){
    console.error("Természetes catalog sync failed; continuing with Vitamins & Shakes",e);
    results.push({supplier:"termeszetes",ok:false,error:e instanceof Error?e.message:"Catalog sync failed"});
   }
   try{
-   const vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
+   const vnsLast=vs.last_completed_at?Date.parse(String(vs.last_completed_at)):0;
+   const vnsDue=!Boolean(vs.baseline_complete)||Number(vs.cursor_value||0)>0||!vnsLast||Date.now()-vnsLast>=30*60*1000;
+   let vnsResult:any={supplier:"vitaminsandshakes",skipped:true,reason:"Feed check is not due"};
+   if(vnsDue)vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
    results.push(vnsResult);
    results.push({supplier:"vitaminsandshakes_descriptions",...(await enrichVnsDescriptions(admin))});
-   if(Boolean(vs.baseline_complete)||vnsResult.done)await sendNewProductPush(admin,"vitaminsandshakes");
+   if(vnsDue&&(Boolean(vs.baseline_complete)||vnsResult.done))await sendNewProductPush(admin,"vitaminsandshakes");
   }catch(e){
    console.error("Vitamins & Shakes catalog sync failed",e);
    results.push({supplier:"vitaminsandshakes",ok:false,error:e instanceof Error?e.message:"Catalog sync failed"});
