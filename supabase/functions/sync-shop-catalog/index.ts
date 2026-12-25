@@ -22,6 +22,37 @@ async function readLimited(url:string,max:number,accept:string){
  }
  return new TextDecoder().decode(b);
 }
+async function publicListedProductUrls(sitemapUrls:string[]){
+ const categoryUrls=sitemapUrls.filter(u=>/\\/sct\\//i.test(new URL(u).pathname));
+ if(!categoryUrls.length)throw new Error("No public category listing pages were found in the Természetes.com sitemap; refusing to import sitemap-only product URLs.");
+ const queue=[...new Set(categoryUrls)],seen=new Set<string>(),products=new Set<string>();
+ let failed=0;
+ while(queue.length&&seen.size<1000){
+  const batch=queue.splice(0,8);
+  const pages=await Promise.all(batch.map(async url=>{
+   if(seen.has(url))return null;
+   seen.add(url);
+   try{return {url,html:await readLimited(url,2_000_000,"text/html")}}
+   catch{return {url,html:null}}
+  }));
+  for(const page of pages){
+   if(!page)continue;
+   if(!page.html){failed++;continue}
+   for(const match of page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>/gi)){
+    const raw=match[1].replace(/&amp;/g,"&");
+    try{
+     const linked=new URL(raw,page.url).href;
+     if(!allowedShopUrl(linked))continue;
+     const pathname=new URL(linked).pathname;
+     if(/\\/spd\\//i.test(pathname))products.add(linked);
+     else if(/\\/sct\\//i.test(pathname)&&!seen.has(linked)&&queue.length<1000)queue.push(linked);
+    }catch{}
+   }
+  }
+ }
+ if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing to treat unverified sitemap URLs as active.");
+ return [...products];
+}
 async function allProductUrls(){
  const robots=await readLimited(SHOP+"/robots.txt",1_000_000,"text/plain,*/*").catch(()=>"");
  const maps=[...robots.matchAll(/^\s*Sitemap:\s*(https:\/\/[^\s]+)\s*$/gim)].map(x=>x[1]).filter(allowedShopUrl);
@@ -34,7 +65,7 @@ async function allProductUrls(){
   if(/<urlset\b/i.test(xml))found.push(...locs);
   else if(/<sitemapindex\b/i.test(xml))for(const x of locs)if(!seen.has(x)&&queue.length<30)queue.push(x);
  }
- const unique=[...new Set(found)];
+ const unique=[...new Set(found)];\n const listedProducts=await publicListedProductUrls(unique);
  // UNAS sitemap ordering is not guaranteed to put product pages first.
  // Interleave equal-sized slices so each batch samples across the full sitemap,
  // while the cursor still guarantees that every URL is eventually visited.
@@ -47,7 +78,7 @@ async function allProductUrls(){
  const ordered:string[]=[];
  const maxBucket=Math.max(0,...buckets.map(x=>x.length));
  for(let row=0;row<maxBucket;row++) for(const bucket of buckets) if(row<bucket.length) ordered.push(bucket[row]);
- return ordered;
+ return ordered.filter(url=>listedProducts.includes(url));
 }
 function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
 const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
