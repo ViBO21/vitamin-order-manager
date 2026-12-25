@@ -1,4 +1,4 @@
-import { assert, assertStringIncludes, assertStringExcludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { extractSupplierSections } from "./supplier-details.ts";
 
 Deno.test("extracts linked product information panels and excludes page chrome", () => {
@@ -21,9 +21,9 @@ Deno.test("extracts linked product information panels and excludes page chrome",
   assertStringIncludes(result, "Vitamin C 1000 mg");
   assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
   assertStringIncludes(result, "<h2>How to use</h2>");
-  assertStringExcludes(result, "Shipping");
-  assertStringExcludes(result, "Delivery in 2-4 days");
-  assertStringExcludes(result, "Brand story");
+  assert(!result.includes("Shipping"));
+  assert(!result.includes("Delivery in 2-4 days"));
+  assert(!result.includes("Brand story"));
 });
 
 Deno.test("does not fail when an optional product tab is absent", () => {
@@ -34,5 +34,5 @@ Deno.test("does not fail when an optional product tab is absent", () => {
   const result = extractSupplierSections(html);
   assert(result);
   assertStringIncludes(result, "Only available product information.");
-  assertStringExcludes(result, "Ingredients & Allergens");
+  assert(!result.includes("Ingredients & Allergens"));
 });
