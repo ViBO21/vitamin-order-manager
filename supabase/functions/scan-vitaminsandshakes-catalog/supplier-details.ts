@@ -49,7 +49,7 @@ export function extractSupplierSections(html: string): string | null {
       if (!label.pattern.test(textOnly(tag))) continue;
       const opening = tag.match(/^<[^>]+>/)?.[0] ?? "";
       const target = attr(opening, "aria-controls")
-        ?? attr(opening, "data-target")
+        ?? attr(opening, "data-target")?.replace(/^#/, "")
         ?? attr(opening, "data-bs-target")?.replace(/^#/, "")
         ?? attr(opening, "href")?.replace(/^#/, "");
       if (target) { panel = elementAt(html, target); if (panel) break; }
