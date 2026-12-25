@@ -256,7 +256,7 @@ Deno.serve(async(req)=>{
  if(!url||!key)return json({error:"Missing Supabase environment"},500);
  const admin=createClient(url,key);
  try{
-  const {data:states,error}=await admin.from("vom_shop_catalog_sync_state").select("supplier,cursor_value,baseline_complete");
+  const {data:states,error}=await admin.from("vom_shop_catalog_sync_state").select("supplier,cursor_value,baseline_complete,last_started_at,last_completed_at");
   if(error)throw error;
   const state=new Map((states||[]).map((s:any)=>[s.supplier,s]));
   const results=[];
