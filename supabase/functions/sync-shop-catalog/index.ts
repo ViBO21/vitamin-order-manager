@@ -198,6 +198,7 @@ Deno.serve(async(req)=>{
   if(Boolean(ts.baseline_complete)||termeResult.done)await sendNewProductPush(admin,"termeszetes");
   const vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
   results.push(vnsResult);
+  results.push({supplier:"vitaminsandshakes_descriptions",...(await enrichVnsDescriptions(admin))});
   if(Boolean(vs.baseline_complete)||vnsResult.done)await sendNewProductPush(admin,"vitaminsandshakes");
   return json({ok:true,results,checked_at:now()});
  }catch(e){console.error("sync-shop-catalog",e);return json({ok:false,error:e instanceof Error?e.message:"Catalog sync failed"},500)}
