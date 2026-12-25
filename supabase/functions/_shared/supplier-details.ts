@@ -35,7 +35,19 @@ function elementAt(html: string, id: string): string | null {
   }
   return null;
 }
+const INVALID_CONTENT = /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i;
+function hasInvalidContent(value: string): boolean {
+  return INVALID_CONTENT.test(textOnly(value));
+}
+export function isValidSupplierDescription(value: string | null | undefined): boolean {
+  if (!value || !/<h2\\b/i.test(value) || hasInvalidContent(value)) return false;
+  const headings = [...value.matchAll(/<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/gi)];
+  if (!headings.length) return false;
+  const bodyText = textOnly(value.replace(/<h2\\b[^>]*>[\\s\\S]*?<\\/h2>/gi, " "));
+  return bodyText.length >= 20;
+}
 function cleanPanel(value: string): string {
+  if (hasInvalidContent(value)) return "";
   return value
     // Remove active/embedded content together with its descendants.
     .replace(/<(script|style|iframe|object|embed|form|noscript|template|svg|math|canvas|video|audio)\b[\s\S]*?<\/\1>/gi, "")
@@ -71,8 +83,9 @@ function extractShopifyAccordionSections(html: string): string[] {
     if (!panelId || seen.has(panelId)) continue;
     const panel = elementAt(html, panelId);
     if (!panel) continue;
+    if (hasInvalidContent(panel)) continue;
     const cleaned = cleanPanel(panel);
-    if (!textOnly(cleaned)) continue;
+    if (!textOnly(cleaned) || textOnly(cleaned).length < 8) continue;
     seen.add(panelId);
     sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
@@ -85,8 +98,13 @@ function extractShopifyAccordionSections(html: string): string[] {
  * It deliberately refuses to guess when a label has no corresponding panel.
  */
 export function extractSupplierSections(html: string): string | null {
+  // HTTP 200 login/protected pages must never become product descriptions.
+  if (hasInvalidContent(html)) return null;
   const shopifySections = extractShopifyAccordionSections(html);
-  if (shopifySections.length) return shopifySections.join("\n");
+  if (shopifySections.length) {
+    const result = shopifySections.join("\n");
+    return isValidSupplierDescription(result) ? result : null;
+  }
 
   const controls: string[] = [];
   for (const match of html.matchAll(/<(button|a|div|li|span)\b[^>]*>/gi)) {
@@ -120,5 +138,6 @@ export function extractSupplierSections(html: string): string | null {
     seen.add(target);
     sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
-  return sections.length ? sections.join("\n") : null;
+  const result = sections.length ? sections.join("\n") : null;
+  return isValidSupplierDescription(result) ? result : null;
 }
