@@ -67,9 +67,9 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
     <section class="product-section">
       <div class="thb-product-detail product" data-handle="personal-vitamin-kit-30-days">
         <collapsible-row class="product__accordion accordion">
-          <details id="Details-product-details">
+          <details id="Details-collapsible_tab_JKQwdi-template--28836084842836__main-product">
             <summary>Product Details <span></span></summary>
-            <div class="collapsible__content accordion__content rte" id="ProductAccordion-product-details">
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-collapsible_tab_JKQwdi-template--28836084842836__main-product">
               <p><span class="metafield-multi_line_text_field">This personal vitamin kit is a 30 day supply Included in this package:<br />
               All Blend Oil -- 32 oz<br />
               Niacin 100 mg -- 100 capsules<br />
@@ -93,17 +93,17 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
           </details>
         </collapsible-row>
         <collapsible-row class="product__accordion accordion">
-          <details id="Details-ingredients">
+          <details id="Details-collapsible_tab_dtc79e-template--28836084842836__main-product">
             <summary>Ingredients &amp; Allergens <span></span></summary>
-            <div class="collapsible__content accordion__content rte" id="ProductAccordion-ingredients">
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-collapsible_tab_dtc79e-template--28836084842836__main-product">
               <p>All Blend Oil – 32 oz, Niacin 100 mg – 100 capsules, Niacin 500 mg – 60 capsules, Niacin 1000 mg – 75 capsules, B-50 Complex – 150 Capsules, B-1 100 mg – 50 capsules, B-1 250 mg – 100 capsules, C 1000 mg – 100 capsules, E-400 IU – 150 softgels, Evening Primrose Oil 500 mg – 100 softgels, Vitamin A&D 10,000 IU/400 IU – 100 softgels, Multi Minerals – 200 tablets, Salt – 200 tablets, Potassium 99 mg – 125 tablets, Plasma Electrolytes – 4 oz., Lecithin Granules – 16 oz., Magnesium Carbonate – 2.0 oz., Calcium Gluconate 9% – 16 oz.</p>
             </div>
           </details>
         </collapsible-row>
         <collapsible-row class="product__accordion accordion">
-          <details id="Details-how-to-use">
+          <details id="Details-collapsible_tab_CtyTGL-template--28836084842836__main-product">
             <summary>How to use <span></span></summary>
-            <div class="collapsible__content accordion__content rte" id="ProductAccordion-how-to-use">
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-collapsible_tab_CtyTGL-template--28836084842836__main-product">
               <p>Take this product if you follow a specific program under doctor’s instructions.</p>
             </div>
           </details>
