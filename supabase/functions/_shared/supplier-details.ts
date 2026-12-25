@@ -37,10 +37,14 @@ function elementAt(html: string, id: string): string | null {
 }
 function cleanPanel(value: string): string {
   return value
-    .replace(/<(script|style|iframe|object|embed|form|noscript|template)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\b[^>]*\/?\s*>/gi, "")
-    .replace(/\s(?:on\w+|style)\s*=\s*(['"]).*?\1/gi, "")
+    // Remove active/embedded content together with its descendants.
+    .replace(/<(script|style|iframe|object|embed|form|noscript|template|svg|math|canvas|video|audio)\\b[\\s\\S]*?<\\/\\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\\b[^>]*\\/?\\s*>/gi, "")
+    // Supplier markup is untrusted: retain semantic HTML, but no attributes
+    // (including event handlers, javascript: URLs, srcdoc, or CSS).
+    .replace(/<!--([\\s\\S]*?)-->/g, "")
+    .replace(/<([a-z][\\w:-]*)\\b[^>]*>/gi, "<$1>")
     .trim();
 }
 function canonicalTitle(label: string): string {
