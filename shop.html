@@ -315,6 +315,22 @@ html{scroll-padding-top:150px}
  z-index:1!important;
 }
 
+
+/* Keep the desktop cart fully visible below the sticky header while scrolling */
+@media(min-width:851px){
+  .layout{align-items:start}
+  .layout>.cart,
+  #cart{
+    position:sticky!important;
+    top:118px!important;
+    align-self:start;
+    max-height:calc(100vh - 136px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+  }
+}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="utility-bar"><a href="#catalog">Termékeink</a><a href="#catalog">Akciós ajánlatok</a><a href="#rateInfo">Árinformáció</a><a href="#footer">Kapcsolat</a></div><div class="masthead"><div class="brand">VOM <span>ELÉRHETŐ EGÉSZSÉG</span></div><div class="header-search"><input id="headerSearch" type="search" placeholder="Keressen terméknévre vagy márkára…"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="#favorites" aria-label="Kedvencek"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="#cart" aria-label="Kosár"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div><nav class="main-nav"><a href="#catalog">Termékeink　⌄</a><a href="#catalog">Vitaminok</a><a href="#catalog">Sport és táplálékkiegészítők</a><a href="#catalog">Élelmiszerek</a><a href="#catalog">Natúrkozmetikumok</a><a href="#catalog">Egészség és otthon</a></nav></header><div id="categoryChips" class="category-chips" aria-label="Termékkategóriák"></div>
