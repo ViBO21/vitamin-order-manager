@@ -529,11 +529,20 @@ function renderCompare(){const dock=$("compareDock");dock.hidden=compareIds.size
 function searchSuggestionProducts(query){
  const tokens=chatTokens(query);
  if(!tokens.length)return [];
+ const matchToken=(token,words)=>words.some(word=>word===token||(token.length>=3&&word.startsWith(token)));
  return products.map(p=>{
-  const hay=chatTokens([p.name,p.brand,p.variant,chatPlainText(p.description||"")].join(" "));
-  const hits=tokens.filter(t=>hay.some(w=>w.includes(t)||t.includes(w))).length;
-  return {p,hits,exact:chatTokens(p.name).join(" ").includes(tokens.join(" "))};
- }).filter(x=>x.hits===tokens.length).sort((a,b)=>(b.exact-a.exact)||b.hits-a.hits||a.p.name.localeCompare(b.p.name,"hu")).slice(0,7).map(x=>x.p);
+  const nameWords=chatTokens([p.name,p.brand,p.variant].filter(Boolean).join(" "));
+  const descriptionWords=chatTokens(chatPlainText(p.description||""));
+  const allWords=[...nameWords,...descriptionWords];
+  const matched=tokens.filter(t=>matchToken(t,allWords));
+  const nameHits=tokens.filter(t=>matchToken(t,nameWords)).length;
+  const descHits=tokens.filter(t=>matchToken(t,descriptionWords)).length;
+  // A suggestion must match every query term exactly or as a meaningful prefix.
+  // Never treat a short fragment contained inside an unrelated word as a match.
+  const qualifies=matched.length===tokens.length;
+  const score=nameHits*10+descHits;
+  return {p,score,qualifies};
+ }).filter(x=>x.qualifies).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu")).slice(0,7).map(x=>x.p);
 }
 function renderSearchSuggestions(query){
  const panel=$("searchSuggestions"),q=String(query||"").trim();
