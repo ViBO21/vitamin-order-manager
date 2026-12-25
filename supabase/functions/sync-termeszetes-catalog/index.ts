@@ -66,24 +66,24 @@ async function getAllUrls(): Promise<string[]> {
     }
   }
   const unique=[...new Set(found)].filter(allowedUrl);
-  const seedCategories=[...new Set([...unique.filter(url=>/\\/(?:sct|spl)\\//i.test(new URL(url).pathname)),DOMAIN+"/en/sct/0/",DOMAIN+"/sct/0/",DOMAIN+"/"])];
+  const seedCategories=[...new Set([...unique.filter(url=>/\/(?:sct|spl)\//i.test(new URL(url).pathname)),DOMAIN+"/en/sct/0/",DOMAIN+"/sct/0/",DOMAIN+"/"])];
 
   // Pretty-URL categories are exposed by the site's top-level navigation.
   // Read only the homepage navigation-like text links; never recursively crawl
   // arbitrary internal links from product/category pages.
   const categorySet=new Set(seedCategories);
   const home=await limitedText(DOMAIN+"/",MAX_HTML,"text/html");
-  const homeAnchors=[...home.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)];
+  const homeAnchors=[...home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
   for(const match of homeAnchors){
     const href=match[1].replace(/&amp;/g,"&");
     const inner=match[2];
-    if(/<img\\b/i.test(inner))continue;
-    const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
+    if(/<img\b/i.test(inner))continue;
+    const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
     if(!label)continue;
     try{
       const u=new URL(href,DOMAIN);
-      if(!allowedUrl(u.href)||u.pathname==="/"||/\\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname))continue;
-      if(/\\/(?:cart|login|register|account|checkout|search|blog|news)(?:\\/|$)/i.test(u.pathname))continue;
+      if(!allowedUrl(u.href)||u.pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname))continue;
+      if(/\/(?:cart|login|register|account|checkout|search|blog|news)(?:\/|$)/i.test(u.pathname))continue;
       categorySet.add(u.href);
     }catch{}
   }
@@ -100,18 +100,18 @@ async function getAllUrls(): Promise<string[]> {
     for(const page of pages){
       if(!page)continue;
       if(!page.html){failed++;continue}
-      const anchors=[...page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)]
+      const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
         .map(match=>({raw:match[1].replace(/&amp;/g,"&"),inner:match[2]}));
       const counts=new Map<string,number>();
       for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedUrl(u.href))counts.set(u.href,(counts.get(u.href)||0)+1)}catch{}}
       // A product image must have a matching second textual link on the same
       // listing page, or use the supplier's explicit /spd/ product route.
       for(const a of anchors){
-        if(!/<img\\b/i.test(a.inner))continue;
+        if(!/<img\b/i.test(a.inner))continue;
         try{
           const u=new URL(a.raw,page.url);
           if(!allowedUrl(u.href))continue;
-          if(/\\/spd\\//i.test(u.pathname)||(counts.get(u.href)||0)>=2)listed.add(u.href);
+          if(/\/spd\//i.test(u.pathname)||(counts.get(u.href)||0)>=2)listed.add(u.href);
         }catch{}
       }
       // Only explicit category route formats are followed recursively.
@@ -119,7 +119,7 @@ async function getAllUrls(): Promise<string[]> {
         try{
           const u=new URL(a.raw,page.url);
           if(!allowedUrl(u.href)||seen.has(u.href))continue;
-          if(/\\/(?:sct|spl)\\//i.test(u.pathname)&&!listed.has(u.href)){
+          if(/\/(?:sct|spl)\//i.test(u.pathname)&&!listed.has(u.href)){
             if(queue.length<1000)queue.push(u.href);else truncated=true;
           }
         }catch{}
