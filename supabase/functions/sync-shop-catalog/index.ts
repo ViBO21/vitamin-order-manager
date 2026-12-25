@@ -173,9 +173,9 @@ async function enrichVnsDescriptions(admin:any){
   if(!data||data.length<pageSize)break;
  }
  const byUrl=new Map<string,string>();
- for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/<h2\\b/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/<h2\b/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
  const targets=[...byUrl.entries()].slice(0,8);let updated=0,failed=0;
- for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&/<h2\\b/i.test(full)){const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
+ for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&/<h2\b/i.test(full)){const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
  return {scannedRows:rows.length,checked:targets.length,updated,failed};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
