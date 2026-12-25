@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { extractSupplierSections } from "../scan-vitaminsandshakes-catalog/supplier-details.ts";
 import webpush from "npm:web-push@3.6.7";
 
 const SHOP = "https://www.termeszetes.com";
@@ -131,22 +132,9 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
 }
 function htmlText(v:string){return v.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|li|tr|h[1-6])\s*>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim()}
 function extractVnsDescription(html:string,shortDescription:string|null){
- const sections:[string,RegExp][]=[
-  ["Termékleírás",/Product Details/i],
-  ["Összetevők és allergének",/Ingredients\s*(?:&amp;|&)\s*Allergens/i],
-  ["Használati útmutató",/How to use/i],
- ];
- const chunks:string[]=[];
- for(const [label,re] of sections){
-  const m=re.exec(html);if(!m)continue;
-  const start=m.index+m[0].length,tail=html.slice(start);
-  const next=tail.search(/<(?:h[1-6]|summary)\b/i);
-  const raw=tail.slice(0,next<0?Math.min(tail.length,12000):next);
-  const value=htmlText(raw);
-  if(value&&value.length>8)chunks.push(label+":\n"+value);
- }
- const main=shortDescription?htmlText(shortDescription):"";
- return [...new Set([main,...chunks].filter(Boolean))].join("\n\n").slice(0,20000)||null;
+ // Keep the supplier's original HTML structure so product.html can render real tabs,
+ // lists and tables. Never flatten headings or invent missing sections.
+ return extractSupplierSections(html) ?? (shortDescription?.trim() || null);
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false,detailFetches=0;
@@ -166,7 +154,7 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
     const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG|TD)$/i.test(id);
     const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
     const fixedHufPrice=id==="VT-30DP"?115000:null;
-    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:fullDescription?htmlText(fullDescription):null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:fixedHufPrice??(valid?price:0),customer_currency:fixedHufPrice!==null?"HUF":"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
+    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:fullDescription?fullDescription.trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:fixedHufPrice??(valid?price:0),customer_currency:fixedHufPrice!==null?"HUF":"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
    }
   }
   if(source.length<PAGE_SIZE){done=true;next++;break}
@@ -181,7 +169,7 @@ async function enrichVnsDescriptions(admin:any){
  const byUrl=new Map<string,string>();
  for(const row of rows||[]){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:)/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
  const targets=[...byUrl.entries()].slice(0,8);let updated=0,failed=0;
- for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&full.length>shortDescription.length){const {error:updateError}=await admin.from("vom_shop_products").update({description:htmlText(full),updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
+ for(const [url,shortDescription] of targets){try{const page=await readLimited(url,2_500_000,"text/html");const full=extractVnsDescription(page,shortDescription);if(full&&/<h2\\b/i.test(full)){const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);if(updateError)throw updateError;updated++}}catch(e){failed++;console.error("V&S description enrichment failed",url,e)}}
  return {checked:targets.length,updated,failed};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
