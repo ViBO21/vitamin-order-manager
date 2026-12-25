@@ -151,16 +151,23 @@ Deno.serve(async (req) => {
       }
       const handles = [...byHandle.keys()].filter(Boolean);
       let cursor = 0;
+      const detailErrors: string[] = [];
       const workers = Array.from({ length: Math.min(8, handles.length) }, async () => {
         while (cursor < handles.length) {
           const handle = handles[cursor++];
           try {
             const details = await fetchSupplierDetails(handle);
-            if (details) for (const item of byHandle.get(handle) || []) item.description = details;
-          } catch (error) { console.warn("Could not enrich supplier details for", handle, error); }
+            if (!details) throw new Error("No supplier product detail sections found");
+            for (const item of byHandle.get(handle) || []) item.description = details;
+          } catch (error) {
+            detailErrors.push(handle + ": " + (error instanceof Error ? error.message : String(error)));
+          }
         }
       });
       await Promise.all(workers);
+      if (detailErrors.length) {
+        throw new Error("Product detail verification failed for " + detailErrors.length + " supplier pages: " + detailErrors.slice(0, 10).join("; "));
+      }
       products.push(...normalized);
       if (source.length < PAGE_SIZE) { done = true; page++; break; }
     }
