@@ -225,15 +225,19 @@ function renderDescription(raw){
  }
  const root=doc.body;
  const sections=[];let current={title:"Product Details",html:""};
- const headingTitle=el=>(el.textContent||"").replace(/\\s+/g," ").trim();
- for(const node of [...root.childNodes]){
+ function flush(){if(current.html.trim())sections.push(current)}
+ function visit(node){
   if(node.nodeType===Node.ELEMENT_NODE&&/^H[1-6]$/.test(node.nodeName)){
-   const title=headingTitle(node);
-   if(current.html.trim())sections.push(current);
-   current={title:title||"Product information",html:""};
-  }else current.html+=clean(node);
+   flush();current={title:(node.textContent||"").replace(/\\s+/g," ").trim()||"Product information",html:""};return;
+  }
+  if(node.nodeType===Node.ELEMENT_NODE&&node.querySelector&&node.querySelector("h1,h2,h3,h4,h5,h6")){
+   for(const child of [...node.childNodes])visit(child);
+   return;
+  }
+  current.html+=clean(node);
  }
- if(current.html.trim())sections.push(current);
+ for(const node of [...root.childNodes])visit(node);
+ flush();
  if(!sections.length)sections.push({title:"Product Details",html:[...root.childNodes].map(clean).join("")});
  const normalized=sections.map((s,i)=>({...s,title:/^product details$/i.test(s.title)?"Product Details":/^ingredients\\s*&\\s*allergens$/i.test(s.title)?"Ingredients & Allergens":/^how to use$/i.test(s.title)?"How to use":s.title,index:i})).filter(s=>s.html.trim());
  if(normalized.length===1)return normalized[0].html;
