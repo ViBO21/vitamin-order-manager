@@ -14,8 +14,8 @@ function textOnly(value: string): string {
   return decode(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 function attr(tag: string, name: string): string | null {
-  const doubleQuoted = tag.match(new RegExp("\b" + name + "\s*=\s*\"([^\"]*)\"", "i"));
-  const singleQuoted = tag.match(new RegExp("\b" + name + "\s*=\s*'([^']*)'", "i"));
+  const doubleQuoted = tag.match(new RegExp("\\b" + name + "\\s*=\\s*\"([^\"]*)\"", "i"));
+  const singleQuoted = tag.match(new RegExp("\\b" + name + "\\s*=\\s*'([^']*)'", "i"));
   return doubleQuoted?.[1] ?? singleQuoted?.[1] ?? null;
 }
 function elementAt(html: string, id: string): string | null {
@@ -25,7 +25,7 @@ function elementAt(html: string, id: string): string | null {
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
   const tagName = match[1], start = match.index;
-  const token = new RegExp("<\/?"+tagName+"\b[^>]*>", "gi");
+  const token = new RegExp("<\\/?"+tagName+"\\b[^>]*>", "gi");
   token.lastIndex = start;
   let depth = 0, tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = token.exec(html))) {
@@ -41,8 +41,6 @@ function hasInvalidContent(value: string): boolean {
 }
 export function isValidSupplierDescription(value: string | null | undefined): boolean {
   if (!value || !/<h2\b/i.test(value) || hasInvalidContent(value)) return false;
-  const headings = [...value.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)];
-  if (!headings.length) return false;
   const bodyText = textOnly(value.replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi, " "));
   return bodyText.length >= 20;
 }
@@ -98,7 +96,6 @@ function extractShopifyAccordionSections(html: string): string[] {
  * It deliberately refuses to guess when a label has no corresponding panel.
  */
 export function extractSupplierSections(html: string): string | null {
-  // HTTP 200 login/protected pages must never become product descriptions.
   if (hasInvalidContent(html)) return null;
   const shopifySections = extractShopifyAccordionSections(html);
   if (shopifySections.length) {
@@ -111,7 +108,7 @@ export function extractSupplierSections(html: string): string | null {
     const opening = match[0];
     const tagName = match[1];
     const start = match.index ?? 0;
-    const closing = new RegExp("</" + tagName + "\s*>", "ig");
+    const closing = new RegExp("</" + tagName + "\\s*>", "ig");
     closing.lastIndex = start + opening.length;
     const end = closing.exec(html);
     if (end) controls.push(html.slice(start, closing.lastIndex));
