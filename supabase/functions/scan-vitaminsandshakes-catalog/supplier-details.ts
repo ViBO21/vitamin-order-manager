@@ -21,7 +21,7 @@ function attr(tag: string, name: string): string | null {
 function elementAt(html: string, id: string): string | null {
   if (!/^[\w:-]+$/.test(id)) return null;
   const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  const open = new RegExp("<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*['\\"]" + escaped + "['\\"])[^>]*>", "i");
+  const open = new RegExp(String.raw`<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*["']${escaped}["'])[^>]*>`, "i");
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
   const tagName = match[1], start = match.index;
