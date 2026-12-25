@@ -337,6 +337,29 @@ html{scroll-padding-top:150px}
 .vom-brand img{display:block;width:100%;height:auto;max-height:58px;object-fit:contain;object-position:left center}
 @media(max-width:850px){.vom-brand{max-width:174px}.vom-brand img{max-height:48px}}
 @media(max-width:480px){.vom-brand{max-width:148px}.vom-brand img{max-height:42px}}
+/* Mobile chat: fit the visible viewport and keep the composer above the keyboard. */
+@media(max-width:850px){
+ #vomChatPanel{
+  left:10px;right:10px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));
+  width:auto;height:min( min(620px, calc(100dvh - 24px)), 620px);
+  max-height:none;border-radius:20px;
+ }
+ #vomChatPanel.open{display:flex}
+ .vom-chat-head{flex:0 0 auto;padding:13px 16px}
+ #vomChatMessages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .vom-chat-actions{flex:0 0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ #vomChatForm{align-items:stretch}
+ #vomChatInput{font-size:16px;min-height:46px}
+ #vomChatForm button{font-size:14px;min-width:76px}
+ .vom-chat-footnote{font-size:10px}
+ #vomChatLauncher{z-index:1000}
+}
+@media(max-width:850px){
+ #vomChatPanel.keyboard-open{
+  height:var(--vom-chat-visible-height, min(620px, calc(100dvh - 24px)));
+  bottom:var(--vom-chat-visible-bottom, 12px);
+ }
+}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="utility-bar"><a href="#catalog">Termékeink</a><a href="#catalog">Akciós ajánlatok</a><a href="#rateInfo">Árinformáció</a><a href="#footer">Kapcsolat</a></div><div class="masthead"><a class="brand vom-brand" href="./shop.html" aria-label="VOM – Elérhető egészség"><img src="./logo.svg" alt="VOM – Elérhető egészség"></a><div class="header-search"><input id="headerSearch" type="search" placeholder="Keressen terméknévre vagy márkára…"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="#favorites" aria-label="Kedvencek"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="#cart" aria-label="Kosár"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div><nav class="main-nav"><a href="#catalog">Termékeink　⌄</a><a href="#catalog">Vitaminok</a><a href="#catalog">Sport és táplálékkiegészítők</a><a href="#catalog">Élelmiszerek</a><a href="#catalog">Natúrkozmetikumok</a><a href="#catalog">Egészség és otthon</a></nav></header><div id="categoryChips" class="category-chips" aria-label="Termékkategóriák"></div>
@@ -464,7 +487,25 @@ function chatRenderProducts(items,matched=[],preserveContext=false,restore=false
  items.forEach(p=>{const a=document.createElement("a");a.className="vom-chat-product-link";a.href="product.html?id="+encodeURIComponent(p.id);a.textContent=p.name+" – "+priceInfo(p).main;a.setAttribute("aria-label",p.name+" termék részletei");box.appendChild(a);const description=chatPlainText(p.description);if(description){const snippet=document.createElement("div");snippet.className="vom-chat-message bot";snippet.textContent=description.length>420?description.slice(0,417)+"…":description;box.appendChild(snippet)}});
  box.scrollTop=box.scrollHeight;
 }
-$("vomChatLauncher").addEventListener("click",()=>{$("vomChatPanel").classList.toggle("open");$("vomChatLauncher").setAttribute("aria-expanded",String($("vomChatPanel").classList.contains("open")));if($("vomChatPanel").classList.contains("open"))$("vomChatInput").focus()});
+function updateChatViewport(){
+ const panel=$("vomChatPanel");if(!panel)return;
+ const mobile=window.matchMedia("(max-width: 850px)").matches;
+ const vv=window.visualViewport;
+ if(!mobile||!vv){panel.classList.remove("keyboard-open");return}
+ const keyboardOpen=vv.height<window.innerHeight*0.78;
+ if(keyboardOpen){
+  panel.style.setProperty("--vom-chat-visible-height",Math.max(220,Math.floor(vv.height-20))+"px");
+  panel.style.setProperty("--vom-chat-visible-bottom",Math.max(8,Math.floor(window.innerHeight-vv.offsetTop-vv.height+8))+"px");
+  panel.classList.add("keyboard-open");
+ }else{
+  panel.classList.remove("keyboard-open");
+  panel.style.removeProperty("--vom-chat-visible-height");
+  panel.style.removeProperty("--vom-chat-visible-bottom");
+ }
+}
+if(window.visualViewport){window.visualViewport.addEventListener("resize",updateChatViewport);window.visualViewport.addEventListener("scroll",updateChatViewport)}
+window.addEventListener("resize",updateChatViewport);
+$("vomChatLauncher").addEventListener("click",()=>{$("vomChatPanel").classList.toggle("open");$("vomChatLauncher").setAttribute("aria-expanded",String($("vomChatPanel").classList.contains("open")));updateChatViewport();if($("vomChatPanel").classList.contains("open")&&window.matchMedia("(min-width: 851px)").matches)$("vomChatInput").focus()});
 $("vomChatClose").addEventListener("click",()=>{$("vomChatPanel").classList.remove("open");$("vomChatLauncher").setAttribute("aria-expanded","false")});
 function chatShowContactLink(restore=false){
  const box=$("vomChatMessages"),link=document.createElement("a");link.href="https://m.me/nemes.adam.9";link.target="_blank";link.rel="noopener noreferrer";link.className="vom-chat-contact-link";link.textContent="Üzenet küldése Ádámnak Messengerben";box.appendChild(link);box.scrollTop=box.scrollHeight;
