@@ -210,7 +210,7 @@ updateHeaderCart();
 
 function message(t,ok=false){$("message").textContent=t;$("message").className="message "+(ok?"ok":"err")}
 function categoryNames(p){return (p.shop_categories||[]).map(x=>x.name)}
-function priceInfo(p){if(p.customer_currency==="EUR"){const r=Number(rate||0);return {main:money(p.customer_price,"EUR"),sub:r?money(Number(p.customer_price)*r)+" · napi EUR/HUF: "+r.toFixed(2):"Az árfolyam jelenleg nem érhető el",huf:r?Number(p.customer_price)*r:null}}return {main:money(p.customer_price,p.customer_currency),sub:p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"",huf:Number(p.customer_price)}}
+function priceInfo(p){if(p.customer_currency==="EUR"){const r=Number(rate||0),h=r?Number(p.customer_price)*r:null;return {main:h!==null?money(h):"Árfolyamra vár",sub:money(p.customer_price,"EUR")+" · EUR",huf:h}}return {main:money(p.customer_price,p.customer_currency),sub:p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"",huf:Number(p.customer_price)}}
 function renderCompare(){const dock=$("compareDock");dock.hidden=compareIds.size===0;$("compareItems").innerHTML=[...compareIds].map(id=>{const p=products.find(x=>x.id===id);return p?'<span class="compare-item">'+esc(p.name)+'</span>':''}).join("")}
 function renderProducts(){
  const q=$("search").value.toLowerCase(),k=$("category").value,b=$("brand").value,brandParam=new URLSearchParams(location.search).get("brand");
