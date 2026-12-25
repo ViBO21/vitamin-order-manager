@@ -34,23 +34,42 @@ function htmlText(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
 }
 function extractSupplierSections(html: string): string | null {
-  const headings = [...html.matchAll(/<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)];
-  const wanted = new Set(["product details", "ingredients & allergens", "how to use"]);
-  const found: string[] = [];
-  for (let i = 0; i < headings.length; i++) {
-    const title = htmlText(headings[i][2]).toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
-    if (!wanted.has(title)) continue;
-    const start = (headings[i].index ?? 0) + headings[i][0].length;
-    let end = html.length;
-    for (let j = i + 1; j < headings.length; j++) {
-      const nextTitle = htmlText(headings[j][2]).toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
-      if (wanted.has(nextTitle) || /shipping|returns|product information/.test(nextTitle)) { end = headings[j].index ?? end; break; }
-    }
-    let body = html.slice(start, end);
-    body = body.replace(/<(script|style|iframe|form)\b[\s\S]*?<\/\1>/gi, "").replace(/<button\b[\s\S]*?<\/button>/gi, "").trim();
-    if (htmlText(body).length > 0) found.push("<h2>" + htmlText(headings[i][2]) + "</h2>" + body);
+  // The supplier renders its tabs with generic tab controls, not heading tags.
+  // Match the visible tab labels in the raw HTML instead of assuming h1-h6.
+  const markers = [
+    { key: "Product Details", pattern: /Product\s+Details/i },
+    { key: "Ingredients & Allergens", pattern: /Ingredients\s*(?:&amp;|&)\s*Allergens/i },
+    { key: "How to use", pattern: /How\s+to\s+use/i },
+  ];
+  const found: { index: number; end: number; title: string }[] = [];
+  for (const marker of markers) {
+    const matches = [...html.matchAll(new RegExp(marker.pattern.source, marker.pattern.flags + (marker.pattern.flags.includes("g") ? "" : "g")))];
+    // The product tab labels occur in the product information area. Prefer the
+    // occurrence after the product form, avoiding navigation or recommendations.
+    const match = matches.find((entry) => (entry.index ?? 0) > html.indexOf("</form>")) || matches[0];
+    if (match?.index !== undefined) found.push({ index: match.index, end: match.index + match[0].length, title: marker.key });
   }
-  return found.length ? found.join("\n") : null;
+  found.sort((x, y) => x.index - y.index);
+  if (!found.length) return null;
+  const sections: string[] = [];
+  for (let i = 0; i < found.length; i++) {
+    const current = found[i];
+    const next = found[i + 1];
+    let body = html.slice(current.end, next?.index ?? html.length);
+    // Drop the remainder of the tab label/control and unrelated purchase controls.
+    body = body.replace(/^(?:\s|<[^>]+>)*?(?:<\/(?:button|summary|a|span|div|h[1-6])>\s*)+/i, "");
+    body = body.replace(/<(script|style|iframe|form)\b[\s\S]*?<\/\1>/gi, "")
+      .replace(/<button\b[\s\S]*?<\/button>/gi, "")
+      .replace(/<input\b[^>]*>/gi, "")
+      .trim();
+    // Stop before shipping, returns, brand stories or other unrelated page sections.
+    body = body.replace(/<(h[1-6])\b[^>]*>[\s\S]*$/i, (tail) => {
+      const title = htmlText(tail).toLowerCase();
+      return /shipping|returns|product information|brand story/.test(title) ? "" : tail;
+    });
+    if (htmlText(body).length > 0) sections.push("<h2>" + current.title + "</h2>" + body);
+  }
+  return sections.length ? sections.join("\n") : null;
 }
 async function fetchSupplierDetails(handle: string): Promise<string | null> {
   const url = DOMAIN + "/products/" + encodeURIComponent(handle);
