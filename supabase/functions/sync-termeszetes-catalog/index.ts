@@ -81,14 +81,9 @@ async function getAllUrls(): Promise<string[]> {
     for(const page of pages){
       if(!page)continue;
       if(!page.html){failed++;continue}
-      for(const match of page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>/gi)){
-        try{
-          const linked=new URL(match[1].replace(/&amp;/g,"&"),page.url);
-          if(!allowedUrl(linked.href))continue;
-          if(/\/spd\//i.test(linked.pathname))listed.add(linked.href);
-          else if(/\/sct\//i.test(linked.pathname)&&!seen.has(linked.href)){if(queue.length<1000)queue.push(linked.href);else truncated=true;}
-        }catch{}
-      }
+      const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(match=>({raw:match[1].replace(/&amp;/g,"&"),hasImage:/<img\b/i.test(match[2])}));
+      for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url);if(!allowedUrl(linked.href))continue;if(/\/spd\//i.test(linked.pathname)||anchor.hasImage&&linked.pathname!=="/")listed.add(linked.href)}catch{}}
+      for(const anchor of anchors){try{const linked=new URL(anchor.raw,page.url);if(!allowedUrl(linked.href)||listed.has(linked.href))continue;const pathname=linked.pathname;if(pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(pathname)||/\/(?:shop_|cart|login|register|account|checkout|search)(?:\/|$)/i.test(pathname))continue;if(!seen.has(linked.href)){if(queue.length<1000)queue.push(linked.href);else truncated=true}}catch{}}
     }
   }
   if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
