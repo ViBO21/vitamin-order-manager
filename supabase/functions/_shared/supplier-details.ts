@@ -38,7 +38,8 @@ function elementAt(html: string, id: string): string | null {
 const INVALID_CONTENT = /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i;
 export function isRejectedSupplierContent(value: string | null | undefined): boolean {
   if (!value) return false;
-  const text = textOnly(value);\n  return /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i.test(text) || /^skip to content\\b/i.test(text);
+  const text = textOnly(value);
+  return /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i.test(text) || /^skip to content\b/i.test(text);
 }
 function hasInvalidContent(value: string): boolean {
   return isRejectedSupplierContent(value);
