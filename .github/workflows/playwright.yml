@@ -30,6 +30,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+      - name: Test supplier detail parser
+        run: deno test supabase/functions/scan-vitaminsandshakes-catalog/supplier-details_test.ts
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
