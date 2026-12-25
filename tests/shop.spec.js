@@ -56,7 +56,7 @@ async function mockShopBackend(page) {
 
 test('shop loads products and provides category and brand filters without exposing suppliers', async ({ page }) => {
   await mockShopBackend(page);
-  await page.goto('/shop.html');
+  await page.goto('shop.html');
 
   await expect(page.locator('.card')).toHaveCount(2);
   await expect(page.locator('#category option')).toHaveCount(3);
@@ -81,7 +81,7 @@ test('shop loads products and provides category and brand filters without exposi
 
 test('reservation form validates customer details and submits selected product snapshot request', async ({ page }) => {
   await mockShopBackend(page);
-  await page.goto('/shop.html');
+  await page.goto('shop.html');
 
   await page.locator('[data-add="p-vitamin"]').click();
   await expect(page.locator('#count')).toContainText('1 db');
