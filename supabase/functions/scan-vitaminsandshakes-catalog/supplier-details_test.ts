@@ -39,7 +39,7 @@ Deno.test("does not fail when an optional product tab is absent", () => {
 
 
 Deno.test("extracts additional explicitly linked product tabs without shipping or recommendation panels", () => {
-  const html = \`
+  const html = `
     <div role="tab" aria-controls="details"><span>Product Details</span></div>
     <li role="tab" data-target="#nutrition">Nutritional Information</li>
     <a href="#usage">How to use</a>
@@ -49,7 +49,7 @@ Deno.test("extracts additional explicitly linked product tabs without shipping o
     <section id="usage"><p>Use as directed.</p></section>
     <section id="shipping"><p>Delivery in 2–4 days.</p></section>
     <section id="recommendations"><p>You may also like this product.</p></section>
-  \`;
+  `;
   const result = extractSupplierSections(html);
   assert(result);
   assertStringIncludes(result, "<h2>Product Details</h2>");
