@@ -23,16 +23,16 @@ async function readLimited(url:string,max:number,accept:string){
  return new TextDecoder().decode(b);
 }
 async function publicListedProductUrls(sitemapUrls:string[]){
- const seedCategories=[...new Set([...sitemapUrls.filter(u=>/\\/(?:sct|spl)\\//i.test(new URL(u).pathname)),SHOP+"/en/sct/0/",SHOP+"/sct/0/",SHOP+"/"])];
+ const seedCategories=[...new Set([...sitemapUrls.filter(u=>/\/(?:sct|spl)\//i.test(new URL(u).pathname)),SHOP+"/en/sct/0/",SHOP+"/sct/0/",SHOP+"/"])];
  const categorySet=new Set(seedCategories);
  const home=await readLimited(SHOP+"/",2_000_000,"text/html");
- const homeAnchors=[...home.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)];
+ const homeAnchors=[...home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
  for(const match of homeAnchors){
   const href=match[1].replace(/&amp;/g,"&"),inner=match[2];
-  if(/<img\\b/i.test(inner))continue;
-  const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
+  if(/<img\b/i.test(inner))continue;
+  const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
   if(!label)continue;
-  try{const u=new URL(href,SHOP);if(!allowedShopUrl(u.href)||u.pathname==="/"||/\\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname)||/\\/(?:cart|login|register|account|checkout|search|blog|news)(?:\\/|$)/i.test(u.pathname))continue;categorySet.add(u.href)}catch{}
+  try{const u=new URL(href,SHOP);if(!allowedShopUrl(u.href)||u.pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname)||/\/(?:cart|login|register|account|checkout|search|blog|news)(?:\/|$)/i.test(u.pathname))continue;categorySet.add(u.href)}catch{}
  }
  const queue=[...categorySet],seen=new Set<string>(),products=new Set<string>();
  let failed=0,truncated=false;
@@ -41,11 +41,11 @@ async function publicListedProductUrls(sitemapUrls:string[]){
   const pages=await Promise.all(batch.map(async url=>{if(seen.has(url))return null;seen.add(url);try{return {url,html:await readLimited(url,2_000_000,"text/html")}}catch{return {url,html:null}}}));
   for(const page of pages){
    if(!page)continue;if(!page.html){failed++;continue}
-   const anchors=[...page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)].map(m=>({raw:m[1].replace(/&amp;/g,"&"),inner:m[2]}));
+   const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m=>({raw:m[1].replace(/&amp;/g,"&"),inner:m[2]}));
    const counts=new Map<string,number>();
    for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href))counts.set(u.href,(counts.get(u.href)||0)+1)}catch{}}
-   for(const a of anchors){if(!/<img\\b/i.test(a.inner))continue;try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&(/\\/spd\\//i.test(u.pathname)||(counts.get(u.href)||0)>=2))products.add(u.href)}catch{}}
-   for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&!seen.has(u.href)&&/\\/(?:sct|spl)\\//i.test(u.pathname)&&!products.has(u.href)){if(queue.length<1000)queue.push(u.href);else truncated=true}}catch{}}
+   for(const a of anchors){if(!/<img\b/i.test(a.inner))continue;try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&(/\/spd\//i.test(u.pathname)||(counts.get(u.href)||0)>=2))products.add(u.href)}catch{}}
+   for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedShopUrl(u.href)&&!seen.has(u.href)&&/\/(?:sct|spl)\//i.test(u.pathname)&&!products.has(u.href)){if(queue.length<1000)queue.push(u.href);else truncated=true}}catch{}}
   }
  }
  if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
