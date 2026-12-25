@@ -183,7 +183,7 @@ async function enrichVnsDescriptions(admin:any){
   if(!data||data.length<pageSize)break;
  }
  const byUrl=new Map<string,string>();
- for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||/<h2\b/i.test(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||isValidSupplierDescription(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
@@ -203,7 +203,7 @@ async function enrichVnsDescriptions(admin:any){
    try{
     const page=await readVnsProductPage(url,2_500_000);
     const full=extractVnsDescription(page,shortDescription);
-    if(full&&/<h2\b/i.test(full)){
+    if(isValidSupplierDescription(full)){
      const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
      if(updateError)throw updateError;
      return "updated";
@@ -243,7 +243,7 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
   for(const p of data||[]){const key=String(p.supplier_product_id)+"|"+String(p.variant||"");existing.add(key);if(p.description)existingDescriptions.set(key,String(p.description))}
  }
  const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=/<h2\b/i.test(old||"");const incomingIsStructured=/<h2\b/i.test(incoming);return old&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
+ const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=isValidSupplierDescription(old);const incomingIsStructured=isValidSupplierDescription(incoming);return old&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
  for(let i=0;i<enriched.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
