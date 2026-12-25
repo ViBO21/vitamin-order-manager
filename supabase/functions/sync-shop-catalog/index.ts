@@ -187,7 +187,7 @@ async function enrichVnsDescriptions(admin:any){
   try{
    const page=await readLimited(url,2_500_000,"text/html");
    const full=extractVnsDescription(page,shortDescription);
-   if(full&&/<h2\\b/i.test(full)){
+   if(full&&/<h2\b/i.test(full)){
     const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
     if(updateError)throw updateError;
     updated++;
