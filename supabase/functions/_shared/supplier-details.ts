@@ -36,8 +36,12 @@ function elementAt(html: string, id: string): string | null {
   return null;
 }
 const INVALID_CONTENT = /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i;
+export function isRejectedSupplierContent(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i.test(textOnly(value));
+}
 function hasInvalidContent(value: string): boolean {
-  return INVALID_CONTENT.test(textOnly(value));
+  return isRejectedSupplierContent(value);
 }
 export function isValidSupplierDescription(value: string | null | undefined): boolean {
   if (!value || !/<h2\b/i.test(value) || hasInvalidContent(value)) return false;
