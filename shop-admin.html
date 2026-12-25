@@ -182,6 +182,7 @@ $("importTermeszetes").addEventListener("click",async()=>{
   if(!candidateIds.length)throw new Error("Üres katalógus-előnézetből nem lehet importálni vagy régi termékeket inaktiválni.");
   const listedIds=new Set(candidateIds);
   const existingIds=new Set();
+  const manuallyBlockedIds=new Set();
   const activeRows=[];
   for(let offset=0;;offset+=1000){
    const {data,error}=await sb.from("vom_shop_products").select("id,supplier_product_id").eq("supplier","termeszetes").eq("active",true).range(offset,offset+999);
@@ -190,15 +191,19 @@ $("importTermeszetes").addEventListener("click",async()=>{
    if(!data||data.length<1000)break;
   }
   for(let i=0;i<candidateIds.length;i+=500){
-   const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
+   const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id,catalog_issue").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
    if(error)throw error;
-   for(const row of data||[])existingIds.add(row.supplier_product_id);
+   for(const row of data||[]){
+    existingIds.add(row.supplier_product_id);
+    if(String(row.catalog_issue||"").startsWith("MANUAL_BLOCK:"))manuallyBlockedIds.add(row.supplier_product_id);
+   }
   }
   const newlyDiscovered=termeszetesPreview.filter(p=>!existingIds.has(p.supplier_product_id));
   for(let i=0;i<termeszetesPreview.length;i+=400){
    const payload=termeszetesPreview.slice(i,i+400).map(p=>{
     const ready=Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF";
-    return {...p,supplier_price:ready?Number(p.supplier_price):0,customer_price:ready?Math.round(Number(p.supplier_price)*0.9*100)/100:0,active:ready,catalog_status:ready?"ready":"needs_review",catalog_issue:ready?null:(p.catalog_issue||"Hiányzó vagy hibás forrásár"),last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const manuallyBlocked=manuallyBlockedIds.has(p.supplier_product_id);
+    return {...p,supplier_price:ready?Number(p.supplier_price):0,customer_price:ready?Math.round(Number(p.supplier_price)*0.9*100)/100:0,active:ready&&!manuallyBlocked,catalog_status:ready&&!manuallyBlocked?"ready":"needs_review",catalog_issue:manuallyBlocked?"MANUAL_BLOCK: A termék manuálisan kizárva a nyilvános kínálatból.":ready?null:(p.catalog_issue||"Hiányzó vagy hibás forrásár"),last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    });
    const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
    if(error)throw error;done+=payload.length;status.textContent="Importálás: "+done+" / "+termeszetesPreview.length+" termék…";
