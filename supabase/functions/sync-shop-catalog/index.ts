@@ -87,26 +87,24 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  if(stateError)throw stateError;
  return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch};
 }
-function htmlText(v:string){return v.replace(/<script\\b[\\s\\S]*?<\\/script>/gi," ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi," ").replace(/<br\\s*\\/?\s*>/gi,"\\n").replace(/<\\/(?:p|div|li|tr|h[1-6])\\s*>/gi,"\\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/[ \\t]+/g," ").replace(/\\n\\s*\\n+/g,"\\n").trim()}
+function htmlText(v:string){return v.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|li|tr|h[1-6])\s*>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim()}
 function extractVnsDescription(html:string,shortDescription:string|null){
  const sections:[string,RegExp][]=[
   ["Termékleírás",/Product Details/i],
-  ["Összetevők és allergének",/Ingredients\\s*(?:&amp;|&)\\s*Allergens/i],
+  ["Összetevők és allergének",/Ingredients\s*(?:&amp;|&)\s*Allergens/i],
   ["Használati útmutató",/How to use/i],
  ];
  const chunks:string[]=[];
- for(let i=0;i<sections.length;i++){
-  const [label,re]=sections[i],m=re.exec(html);if(!m)continue;
-  const start=m.index+m[0].length;
-  const tail=html.slice(start);
-  const next=tail.search(/<(?:h[1-6]|summary)\\b/i);
+ for(const [label,re] of sections){
+  const m=re.exec(html);if(!m)continue;
+  const start=m.index+m[0].length,tail=html.slice(start);
+  const next=tail.search(/<(?:h[1-6]|summary)\b/i);
   const raw=tail.slice(0,next<0?Math.min(tail.length,12000):next);
   const value=htmlText(raw);
-  if(value&&value.length>8)chunks.push(label+":\\n"+value);
+  if(value&&value.length>8)chunks.push(label+":\n"+value);
  }
  const main=shortDescription?htmlText(shortDescription):"";
- const unique=[...new Set([main,...chunks].filter(Boolean))];
- return unique.join("\\n\\n").slice(0,20000)||null;
+ return [...new Set([main,...chunks].filter(Boolean))].join("\n\n").slice(0,20000)||null;
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
