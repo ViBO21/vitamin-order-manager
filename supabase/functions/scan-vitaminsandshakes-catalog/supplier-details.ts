@@ -53,7 +53,7 @@ function canonicalTitle(label: string): string {
  */
 export function extractSupplierSections(html: string): string | null {
   const controls: string[] = [];
-  for (const match of html.matchAll(/<(button|a|div|li|span)\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<(button|a|div|li|span)\b[^>]*>/gi)) {
     const opening = match[0];
     const tagName = match[1];
     const start = match.index ?? 0;
