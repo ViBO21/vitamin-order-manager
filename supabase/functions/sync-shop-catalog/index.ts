@@ -51,7 +51,8 @@ async function allProductUrls(){
 }
 function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
 const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
-function imageUrl(v:unknown){const x=Array.isArray(v)?v[0]:v;const s=typeof x==="string"?x:x&&typeof x==="object"?(x as Record<string,unknown>).url:null;if(typeof s!=="string")return null;try{const u=new URL(s,SHOP);return u.protocol==="https:"?u.href:null}catch{return null}}
+function imageUrls(v:unknown){const values=Array.isArray(v)?v:[v];const out:string[]=[];for(const x of values){const s=typeof x==="string"?x:x&&typeof x==="object"?(x as Record<string,unknown>).url:null;if(typeof s!=="string")continue;try{const u=new URL(s,SHOP);if(u.protocol==="https:"&&!out.includes(u.href))out.push(u.href)}catch{}}return out.slice(0,12)}
+function imageUrl(v:unknown){return imageUrls(v)[0]??null}
 async function inspectTerme(url:string){
  const html=await readLimited(url,1_500_000,"text/html"),nodes:Record<string,unknown>[]=[];
  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{productNodes(JSON.parse(m[1].trim()),nodes)}catch{}}
@@ -64,7 +65,7 @@ async function inspectTerme(url:string){
   const name=plain(p.name);if(!name||!sku)continue;
   const src=plain(o.url)??url,valid=Number.isFinite(price)&&price>0&&currency==="HUF";
   const safeSource=(()=>{try{const u=new URL(src,SHOP);return allowedShopUrl(u.href)?u.href:url}catch{return url}})();
-  out.push({supplier:"termeszetes",supplier_product_id:sku,source_url:safeSource,name,brand,description:plain(p.description),image_url:imageUrl(p.image),category:plain(o.category)??plain(p.category),variant:"",supplier_price:valid?price:0,supplier_currency:"HUF",customer_price:valid?Math.round(price*.9*100)/100:0,customer_currency:"HUF",settlement_type:"commission",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó, nulla vagy nem HUF forrásár",last_synced_at:now(),updated_at:now()});
+  out.push({supplier:"termeszetes",supplier_product_id:sku,source_url:safeSource,name,brand,description:plain(p.description),image_url:imageUrl(p.image),image_urls:imageUrls(p.image),category:plain(o.category)??plain(p.category),variant:"",supplier_price:valid?price:0,supplier_currency:"HUF",customer_price:valid?Math.round(price*.9*100)/100:0,customer_currency:"HUF",settlement_type:"commission",active:valid,catalog_status:valid?"ready":"needs_review",catalog_issue:valid?null:"Hiányzó, nulla vagy nem HUF forrásár",last_synced_at:now(),updated_at:now()});
  }
  return out;
 }
@@ -97,13 +98,13 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
   for(const p of source){
    const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
    const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
-   const image=typeof images[0]?.src==="string"?images[0].src:null;
+   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;
    const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
    if(!title||!handle)continue;
    for(const v of variants){
     const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG)$/i.test(id);
     const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
-    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:typeof p.body_html==="string"?p.body_html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim():null,image_url:image,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
+    all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:typeof p.body_html==="string"?p.body_html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
    }
   }
   if(source.length<PAGE_SIZE){done=true;next++;break}
