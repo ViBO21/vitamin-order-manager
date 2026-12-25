@@ -161,7 +161,7 @@ function addProductToCart(id){
  try{localStorage.setItem("vom_shop_cart",JSON.stringify(cart));updateHeaderCart();document.getElementById("cartFeedback").textContent="A termék bekerült a kosárba ("+cart[id]+" db).";document.getElementById("addCart").textContent="Kosárba téve ✓"}catch{document.getElementById("cartFeedback").textContent="A böngésző nem engedte a kosár mentését."}
 }
 function toggleFavorite(id){let f=[];try{f=JSON.parse(localStorage.getItem("vom_shop_favorites")||"[]")}catch{}const on=f.includes(id);f=on?f.filter(x=>x!==id):[...f,id];localStorage.setItem("vom_shop_favorites",JSON.stringify(f));const b=document.getElementById("favoriteAction");b.classList.toggle("active",!on);b.textContent=(!on?"♥ Kedvencekhez":"♡ Kedvencekből eltávolítva")}
-function shortDescription(raw){const text=String(raw||"").replace(/\r/g," ").replace(/\s+/g," ").trim();if(!text)return "";const cut=text.search(/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:|Tápanyag[- ]összetétel)/i);const summary=(cut>30?text.slice(0,cut):text).trim();return summary.length>420?summary.slice(0,417).replace(/\s+\S*$/,"")+"…":summary}
+function shortDescription(raw){const text=String(raw||"").replace(/\r/g," ").replace(/\s+/g," ").trim();if(!text)return "";const cut=text.search(/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:|Tápanyag[- ]összetétel|Product Details|Ingredients\\s*(?:&|and)\\s*Allergens|How to use)/i);const summary=(cut>30?text.slice(0,cut):text).trim();return summary.length>420?summary.slice(0,417).replace(/\s+\S*$/,"")+"…":summary}
 function renderDescription(raw){
  const lines=String(raw||"").replace(/\r/g,"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
  const idx=lines.findIndex(x=>/tápanyag[- ]összetétel/i.test(x));
