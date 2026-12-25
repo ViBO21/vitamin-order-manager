@@ -224,7 +224,7 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
   for(const p of data||[]){const key=String(p.supplier_product_id)+"|"+String(p.variant||"");existing.add(key);if(p.description)existingDescriptions.set(key,String(p.description))}
  }
  const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");return old&&old.length>incoming.length&&!/<h2\b/i.test(incoming)?{...p,description:old}:p});
+ const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=/<h2\b/i.test(old||"");const incomingIsStructured=/<h2\b/i.test(incoming);return old&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
  for(let i=0;i<enriched.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
