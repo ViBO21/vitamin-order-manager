@@ -121,7 +121,7 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
    const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
    if(!title||!handle)continue;
    for(const v of variants){
-    const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG)$/i.test(id);
+    const id=String(v.sku||v.id||p.id||handle),price=Number(v.price),valid=Number.isFinite(price)&&price>0,internalPriceTier=/(?:-|_)(?:DE|MG|TD)$/i.test(id);
     const opts=[v.option1,v.option2,v.option3].filter(x=>typeof x==="string"&&x.trim()&&x!=="Default Title");
     all.push({supplier:"vitaminsandshakes",supplier_product_id:id,source_url:VNS+"/products/"+encodeURIComponent(handle),name:title,brand:typeof p.vendor==="string"?p.vendor:null,description:typeof p.body_html==="string"?p.body_html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim():null,image_url:image,image_urls:gallery,category:typeof p.product_type==="string"?p.product_type:null,variant:opts.join(" / "),supplier_price:valid?price:0,supplier_currency:"EUR",customer_price:valid?price:0,customer_currency:"EUR",eur_huf_rate:null,settlement_type:"purchase",active:valid&&!internalPriceTier,catalog_status:valid?"ready":"needs_review",catalog_issue:internalPriceTier?"Belső DE/MG árkód – nem jeleníthető meg a webshopban":valid?null:"Hiányzó vagy nulla EUR forrásár",last_synced_at:now(),updated_at:now()});
    }
