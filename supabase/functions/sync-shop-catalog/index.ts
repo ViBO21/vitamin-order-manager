@@ -13,6 +13,16 @@ const json = (v: unknown, status=200) => new Response(JSON.stringify(v), {status
 const now = () => new Date().toISOString();
 function allowedShopUrl(v:string){try{const u=new URL(v);return u.protocol==="https:"&&u.hostname===SHOP_HOST&&!u.username&&!u.password}catch{return false}}
 function xmlDecode(v:string){return v.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'")}
+async function readVnsProductPage(url:string,max:number){
+ const requested=new URL(url);
+ if(requested.protocol!=="https:"||!["vitaminsandshakes.com","www.vitaminsandshakes.com"].includes(requested.hostname))throw new Error("Untrusted V&S product URL");
+ const r=await fetch(requested.href,{headers:{"User-Agent":"VOM-Catalog-Monitor/1.0",Accept:"text/html"},redirect:"follow",signal:AbortSignal.timeout(15000)});
+ const finalUrl=new URL(r.url);
+ if(!r.ok)throw new Error("V&S product page HTTP "+r.status);
+ if(finalUrl.protocol!=="https:"||!["vitaminsandshakes.com","www.vitaminsandshakes.com"].includes(finalUrl.hostname))throw new Error("V&S product page redirected outside the supplier domain");
+ const b=new Uint8Array(await r.arrayBuffer());if(b.byteLength>max)throw new Error("V&S product page too large");
+ return new TextDecoder().decode(b);
+}
 async function readLimited(url:string,max:number,accept:string){
  const r=await fetch(url,{headers:{"User-Agent":"VOM-Catalog-Monitor/1.0",Accept:accept},redirect:"error",signal:AbortSignal.timeout(15000)});
  if(!r.ok)throw new Error("HTTP "+r.status+" "+url);
@@ -147,7 +157,7 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
   for(const p of source){
    const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
    const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
-   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle&&detailFetches<8){detailFetches++;try{const page=await readLimited(VNS+"/products/"+encodeURIComponent(handle),2_500_000,"text/html");fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
+   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle&&detailFetches<8){detailFetches++;try{const page=await readVnsProductPage(VNS+"/products/"+encodeURIComponent(handle),2_500_000);fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
    const title=typeof p.title==="string"?p.title.trim():"";
    if(!title||!handle)continue;
    for(const v of variants){
@@ -185,7 +195,7 @@ async function enrichVnsDescriptions(admin:any){
  let updated=0,failed=0,unrecognized=0;
  for(const [url,shortDescription] of targets){
   try{
-   const page=await readLimited(url,2_500_000,"text/html");
+   const page=await readVnsProductPage(url,2_500_000);
    const full=extractVnsDescription(page,shortDescription);
    if(full&&/<h2\b/i.test(full)){
     const {error:updateError}=await admin.from("vom_shop_products").update({description:full,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
