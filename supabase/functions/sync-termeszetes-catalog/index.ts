@@ -91,7 +91,9 @@ async function getAllUrls(): Promise<string[]> {
       }
     }
   }
+  if(queue.length>0)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
   if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing unverified product imports.");
+  if(listed.size===0)throw new Error("No products were found in public category listings; refusing to treat an empty scan as a valid catalog.");
   return [...listed];
 }
 function productNodes(value: unknown, out: Record<string, unknown>[]) {
