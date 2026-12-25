@@ -111,7 +111,6 @@ Deno.serve(async (req) => {
       }
       const handles = [...byHandle.keys()].filter(Boolean);
       let cursor = 0;
-      const detailErrors: string[] = [];
       const workers = Array.from({ length: Math.min(8, handles.length) }, async () => {
         while (cursor < handles.length) {
           const handle = handles[cursor++];
@@ -121,15 +120,13 @@ Deno.serve(async (req) => {
             // original body_html rather than guessing panel boundaries or failing
             // the entire catalog batch. Linked panels are safely enriched.
             if (details) for (const item of byHandle.get(handle) || []) item.description = details;
-          } catch (error) {
-            detailErrors.push(handle + ": " + (error instanceof Error ? error.message : String(error)));
+          } catch {
+            // Supplier detail pages are enrichment only. Preserve Shopify body_html
+            // when a detail page cannot be fetched; never replace it with empty data.
           }
         }
       });
       await Promise.all(workers);
-      if (detailErrors.length) {
-        throw new Error("Product detail verification failed for " + detailErrors.length + " supplier pages: " + detailErrors.slice(0, 10).join("; "));
-      }
       products.push(...normalized);
       if (source.length < PAGE_SIZE) { done = true; page++; break; }
     }
