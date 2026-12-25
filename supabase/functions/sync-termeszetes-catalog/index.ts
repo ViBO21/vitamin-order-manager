@@ -147,6 +147,15 @@ function plain(v: unknown): string | null {
   if (typeof v === "number") return String(v);
   return null;
 }
+function allImages(v: unknown): string[] {
+  const values = Array.isArray(v) ? v : [v];
+  const urls = values.map((entry) => {
+    const value = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (entry as Record<string, unknown>).url : null;
+    if (typeof value !== "string") return null;
+    try { const u = new URL(value, DOMAIN); return u.protocol === "https:" ? u.href : null; } catch { return null; }
+  }).filter((value): value is string => !!value);
+  return [...new Set(urls)].slice(0, 20);
+}
 function firstImage(v: unknown): string | null {
   const raw = Array.isArray(v) ? v[0] : v;
   const value = typeof raw === "string" ? raw : raw && typeof raw === "object" ? (raw as Record<string, unknown>).url : null;
@@ -179,7 +188,7 @@ async function inspectPage(url: string) {
         supplier_product_id: sku,
         source_url: allowedUrl(new URL(source, DOMAIN).href) ? new URL(source, DOMAIN).href : url,
         name, brand, description: plain(p.description),
-        image_url: firstImage(p.image),
+        image_url: firstImage(p.image), image_urls: allImages(p.image),
         category: plain(offer.category) ?? plain(p.category),
         variant: "",
         supplier_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? price : null,
