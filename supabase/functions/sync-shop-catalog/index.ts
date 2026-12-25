@@ -248,13 +248,28 @@ Deno.serve(async(req)=>{
   const state=new Map((states||[]).map((s:any)=>[s.supplier,s]));
   const results=[];
   const ts:any=state.get("termeszetes")||{}; const vs:any=state.get("vitaminsandshakes")||{};
-  const termeResult=await scanTerme(admin,Number(ts.cursor_value||0),Boolean(ts.baseline_complete));
-  results.push(termeResult);
-  if(Boolean(ts.baseline_complete)||termeResult.done)await sendNewProductPush(admin,"termeszetes");
-  const vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
-  results.push(vnsResult);
-  results.push({supplier:"vitaminsandshakes_descriptions",...(await enrichVnsDescriptions(admin))});
-  if(Boolean(vs.baseline_complete)||vnsResult.done)await sendNewProductPush(admin,"vitaminsandshakes");
-  return json({ok:true,results,checked_at:now()});
+  // Keep supplier pipelines independent: a Természetes public-catalog
+  // traversal failure must not block the Vitamins & Shakes feed or HTML
+  // description enrichment. The Természetes scanner preserves its cursor
+  // when it fails, so the next scheduled run can retry it safely.
+  try{
+   const termeResult=await scanTerme(admin,Number(ts.cursor_value||0),Boolean(ts.baseline_complete));
+   results.push(termeResult);
+   if(Boolean(ts.baseline_complete)||termeResult.done)await sendNewProductPush(admin,"termeszetes");
+  }catch(e){
+   console.error("Természetes catalog sync failed; continuing with Vitamins & Shakes",e);
+   results.push({supplier:"termeszetes",ok:false,error:e instanceof Error?e.message:"Catalog sync failed"});
+  }
+  try{
+   const vnsResult=await scanVns(admin,Number(vs.cursor_value||1),Boolean(vs.baseline_complete));
+   results.push(vnsResult);
+   results.push({supplier:"vitaminsandshakes_descriptions",...(await enrichVnsDescriptions(admin))});
+   if(Boolean(vs.baseline_complete)||vnsResult.done)await sendNewProductPush(admin,"vitaminsandshakes");
+  }catch(e){
+   console.error("Vitamins & Shakes catalog sync failed",e);
+   results.push({supplier:"vitaminsandshakes",ok:false,error:e instanceof Error?e.message:"Catalog sync failed"});
+  }
+  const hasFailure=results.some((r:any)=>r.ok===false||("failed" in r&&r.failed>0));
+  return json({ok:!hasFailure,results,checked_at:now()},hasFailure?207:200);
  }catch(e){console.error("sync-shop-catalog",e);return json({ok:false,error:e instanceof Error?e.message:"Catalog sync failed"},500)}
 });
