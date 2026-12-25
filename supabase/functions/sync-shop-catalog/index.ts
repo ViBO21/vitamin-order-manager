@@ -61,6 +61,8 @@ async function inspectTerme(url:string){
   const ov=p.offers,offer=(Array.isArray(ov)?ov[0]:ov)||{} as Record<string,unknown>;
   const o=offer as Record<string,unknown>,price=Number(o.price??o.lowPrice??NaN),currency=String(o.priceCurrency??"").toUpperCase();
   const brand=p.brand&&typeof p.brand==="object"?plain((p.brand as Record<string,unknown>).name):plain(p.brand);
+  // Vitalbulk is sourced exclusively from Vitamins & Shakes, never from Természetes.com.
+  if((brand||"").trim().toLocaleLowerCase("en-US")==="vitalbulk")continue;
   const sku=plain(p.sku)??plain(p.productID)??plain(p.mpn)??new URL(url).pathname.split("/").filter(Boolean).pop()??null;
   const name=plain(p.name);if(!name||!sku)continue;
   const src=plain(o.url)??url,valid=Number.isFinite(price)&&price>0&&currency==="HUF";
@@ -82,6 +84,9 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  const nextCursor=retryBatch?cursor:next;
  const done=!retryBatch&&next>=urls.length;
  await upsertProducts(admin,all,baselineComplete);
+ // Hide previously imported Természetes Vitalbulk rows; V&S remains the sole source.
+ const {error:vitalbulkError}=await admin.from("vom_shop_products").update({active:false,catalog_status:"needs_review",catalog_issue:"Vitalbulk termék – kizárólag a Vitamins & Shakes forrásból jeleníthető meg",updated_at:now()}).eq("supplier","termeszetes").ilike("brand","vitalbulk");
+ if(vitalbulkError)throw vitalbulkError;
  if(done&&!baselineComplete)await admin.from("vom_shop_product_notifications").update({push_sent_at:now(),read_at:now()}).eq("supplier","termeszetes").is("push_sent_at",null);
  const {error:stateError}=await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:nextCursor,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:errors?errors+" product pages failed; batch will retry":null,updated_at:now()}).eq("supplier","termeszetes");
  if(stateError)throw stateError;
