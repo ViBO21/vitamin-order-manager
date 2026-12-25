@@ -167,8 +167,13 @@ body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Blin
 .filters select,.catalog-tools select{appearance:none;-webkit-appearance:none;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6b60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;padding-right:42px!important;cursor:pointer}
 .filters select:focus,.catalog-tools select:focus{outline:3px solid rgba(66,169,107,.16);border-color:#42a96b}
 .catalog-tools select{padding-right:40px!important}
-/* Give price details and add-to-cart action clearer visual separation. */
-.card .btn{margin-top:18px!important}
+/* Keep card content natural-height and anchor every CTA to the shared row baseline. */
+.card .product-link{flex:0 0 auto!important}
+.card>.body:last-child{flex:1 0 auto!important;min-height:0}
+.card .body:last-child .btn{margin-top:auto!important}
+.card .body:last-child .price{margin-top:12px}
+.card .body:last-child .subprice{min-height:20px}
+.card .body:last-child .btn{margin-top:18px!important}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="utility-bar"><a href="#catalog">Termékeink</a><a href="#catalog">Akciós ajánlatok</a><a href="#rateInfo">Árinformáció</a><a href="#footer">Kapcsolat</a></div><div class="masthead"><div class="brand">VOM <span>ELÉRHETŐ EGÉSZSÉG</span></div><div class="header-search"><input id="headerSearch" type="search" placeholder="Keressen terméknévre vagy márkára…"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="#favorites" aria-label="Kedvencek"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="#cart" aria-label="Kosár"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div><nav class="main-nav"><a href="#catalog">Termékeink　⌄</a><a href="#catalog">Vitaminok</a><a href="#catalog">Sport és táplálékkiegészítők</a><a href="#catalog">Élelmiszerek</a><a href="#catalog">Natúrkozmetikumok</a><a href="#catalog">Egészség és otthon</a></nav></header>
