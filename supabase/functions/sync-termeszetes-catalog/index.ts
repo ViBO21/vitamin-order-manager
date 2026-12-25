@@ -73,11 +73,14 @@ async function getAllUrls(): Promise<string[]> {
   // arbitrary internal links from product/category pages.
   const categorySet=new Set(seedCategories);
   const home=await limitedText(DOMAIN+"/",MAX_HTML,"text/html");
+  const homeImageHrefs=new Set<string>();
+  for(const match of home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)){if(/<img\b/i.test(match[2])){try{homeImageHrefs.add(new URL(match[1].replace(/&amp;/g,"&"),DOMAIN).href)}catch{}}}
   const homeAnchors=[...home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
   for(const match of homeAnchors){
     const href=match[1].replace(/&amp;/g,"&");
     const inner=match[2];
     if(/<img\b/i.test(inner))continue;
+  try{if(homeImageHrefs.has(new URL(href,DOMAIN).href))continue}catch{}
     const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
     if(!label)continue;
     try{
