@@ -1,7 +1,8 @@
-const LABELS = [
-  { title: "Product Details", pattern: /^product\s+details$/i },
-  { title: "Ingredients & Allergens", pattern: /^ingredients\s*(?:&|and)\s*allergens$/i },
-  { title: "How to use", pattern: /^how\s+to\s+use$/i },
+const EXCLUDED_LABEL = /^(?:shipping(?:\s*(?:&|and)\s*returns)?|returns?(?:\s+policy)?|product information|reviews?|you may also like|recommended products?|related products?|brand story|description)$/i;
+const KNOWN_LABELS: Array<[RegExp, string]> = [
+  [/^product\s+details$/i, "Product Details"],
+  [/^ingredients\s*(?:&|and)\s*allergens$/i, "Ingredients & Allergens"],
+  [/^how\s+to\s+use$/i, "How to use"],
 ];
 
 function decode(value: string): string {
@@ -13,12 +14,13 @@ function textOnly(value: string): string {
   return decode(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 function attr(tag: string, name: string): string | null {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\\"])(.*?)\\1", "i"));
   return match?.[2] ?? null;
 }
 function elementAt(html: string, id: string): string | null {
   if (!/^[\w:-]+$/.test(id)) return null;
-  const open = new RegExp("<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*['\"]" + id + "['\"])[^>]*>", "i");
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const open = new RegExp("<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*['\\"]" + escaped + "['\\"])[^>]*>", "i");
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
   const tagName = match[1], start = match.index;
@@ -26,37 +28,51 @@ function elementAt(html: string, id: string): string | null {
   token.lastIndex = start;
   let depth = 0, tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = token.exec(html))) {
-    if (/^<\//.test(tokenMatch[0])) depth--;
-    else if (!/\/>$/.test(tokenMatch[0])) depth++;
+    if (/^<\\//.test(tokenMatch[0])) depth--;
+    else if (!/\\/>$/.test(tokenMatch[0])) depth++;
     if (depth === 0) return html.slice(start, token.lastIndex);
   }
   return null;
 }
 function cleanPanel(value: string): string {
   return value
-    .replace(/<(script|style|iframe|object|embed|form|noscript)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\b[\s\S]*?(?:<\/\1>)?/gi, "")
-    .replace(/\s(?:on\w+|style)\s*=\s*(['"]).*?\1/gi, "")
+    .replace(/<(script|style|iframe|object|embed|form|noscript|template)\\b[\\s\\S]*?<\\/\\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, "")
+    .replace(/<(button|input|select|textarea)\\b[^>]*\\/?\s*>/gi, "")
+    .replace(/\\s(?:on\\w+|style)\\s*=\\s*(['"]).*?\\1/gi, "")
     .trim();
 }
-/** Only extracts panels explicitly linked to tab controls; ambiguous layouts are not guessed. */
+function canonicalTitle(label: string): string {
+  const known = KNOWN_LABELS.find(([pattern]) => pattern.test(label));
+  return known?.[1] ?? label;
+}
+/**
+ * Extracts only explicitly linked product-information tabs. It supports common Shopify
+ * tab control patterns while deliberately refusing to guess when a label has no panel.
+ */
 export function extractSupplierSections(html: string): string | null {
+  const controls = html.match(/<(?:button|a|div|li|span)\\b[^>]*>[\\s\\S]*?<\\/(?:button|a|div|li|span)>/gi) ?? [];
   const sections: string[] = [];
-  for (const label of LABELS) {
-    const tags = html.match(/<(?:button|a)[^>]*>[\s\S]*?<\/(?:button|a)>/gi) ?? [];
-    let panel: string | null = null;
-    for (const tag of tags) {
-      if (!label.pattern.test(textOnly(tag))) continue;
-      const opening = tag.match(/^<[^>]+>/)?.[0] ?? "";
-      const target = attr(opening, "aria-controls")
-        ?? attr(opening, "data-target")?.replace(/^#/, "")
-        ?? attr(opening, "data-bs-target")?.replace(/^#/, "")
-        ?? attr(opening, "href")?.replace(/^#/, "");
-      if (target) { panel = elementAt(html, target); if (panel) break; }
-    }
+  const seen = new Set<string>();
+  for (const control of controls) {
+    const opening = control.match(/^<[^>]+>/)?.[0] ?? "";
+    const role = attr(opening, "role");
+    const targetRaw = attr(opening, "aria-controls")
+      ?? attr(opening, "data-target")
+      ?? attr(opening, "data-bs-target")
+      ?? attr(opening, "data-tab-target")
+      ?? attr(opening, "href");
+    if (!targetRaw) continue;
+    if (role !== "tab" && !/^(?:#|[\\w:-]+$)/.test(targetRaw.trim())) continue;
+    const label = textOnly(control);
+    if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
+    const target = targetRaw.trim().replace(/^#/, "");
+    const panel = elementAt(html, target);
     if (!panel) continue;
     const cleaned = cleanPanel(panel);
-    if (textOnly(cleaned).length) sections.push("<h2>" + label.title + "</h2>" + cleaned);
+    if (!textOnly(cleaned) || seen.has(target)) continue;
+    seen.add(target);
+    sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
-  return sections.length ? sections.join("\n") : null;
+  return sections.length ? sections.join("\\n") : null;
 }
