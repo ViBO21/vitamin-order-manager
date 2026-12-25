@@ -66,7 +66,7 @@ async function getAllUrls(): Promise<string[]> {
     }
   }
   const unique=[...new Set(found)].filter(allowedUrl);
-  const categoryUrls=unique.filter(url=>/\\/sct\\//i.test(new URL(url).pathname));
+  const categoryUrls=unique.filter(url=>/\/sct\//i.test(new URL(url).pathname));
   if(!categoryUrls.length)throw new Error("No public Természetes.com category pages found; refusing sitemap-only product import.");
   const queue=[...categoryUrls],seen=new Set<string>(),listed=new Set<string>();
   let failed=0;
@@ -81,12 +81,12 @@ async function getAllUrls(): Promise<string[]> {
     for(const page of pages){
       if(!page)continue;
       if(!page.html){failed++;continue}
-      for(const match of page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>/gi)){
+      for(const match of page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>/gi)){
         try{
           const linked=new URL(match[1].replace(/&amp;/g,"&"),page.url);
           if(!allowedUrl(linked.href))continue;
-          if(/\\/spd\\//i.test(linked.pathname))listed.add(linked.href);
-          else if(/\\/sct\\//i.test(linked.pathname)&&!seen.has(linked.href)&&queue.length<1000)queue.push(linked.href);
+          if(/\/spd\//i.test(linked.pathname))listed.add(linked.href);
+          else if(/\/sct\//i.test(linked.pathname)&&!seen.has(linked.href)&&queue.length<1000)queue.push(linked.href);
         }catch{}
       }
     }
