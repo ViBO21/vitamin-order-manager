@@ -87,6 +87,27 @@ async function scanTerme(admin:any,cursor:number,baselineComplete:boolean){
  if(stateError)throw stateError;
  return {supplier:"termeszetes",totalUrls:urls.length,scanned:slice.length,products:all.length,nextCursor:done?0:nextCursor,done,errors,retryingBatch:retryBatch};
 }
+function htmlText(v:string){return v.replace(/<script\\b[\\s\\S]*?<\\/script>/gi," ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi," ").replace(/<br\\s*\\/?\s*>/gi,"\\n").replace(/<\\/(?:p|div|li|tr|h[1-6])\\s*>/gi,"\\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/[ \\t]+/g," ").replace(/\\n\\s*\\n+/g,"\\n").trim()}
+function extractVnsDescription(html:string,shortDescription:string|null){
+ const sections:[string,RegExp][]=[
+  ["Termékleírás",/Product Details/i],
+  ["Összetevők és allergének",/Ingredients\\s*(?:&amp;|&)\\s*Allergens/i],
+  ["Használati útmutató",/How to use/i],
+ ];
+ const chunks:string[]=[];
+ for(let i=0;i<sections.length;i++){
+  const [label,re]=sections[i],m=re.exec(html);if(!m)continue;
+  const start=m.index+m[0].length;
+  const tail=html.slice(start);
+  const next=tail.search(/<(?:h[1-6]|summary)\\b/i);
+  const raw=tail.slice(0,next<0?Math.min(tail.length,12000):next);
+  const value=htmlText(raw);
+  if(value&&value.length>8)chunks.push(label+":\\n"+value);
+ }
+ const main=shortDescription?htmlText(shortDescription):"";
+ const unique=[...new Set([main,...chunks].filter(Boolean))];
+ return unique.join("\\n\\n").slice(0,20000)||null;
+}
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  const page=cursor||1,all:Record<string,unknown>[]=[];let next=page,done=false;
  for(let i=0;i<5;i++,next++){
@@ -98,7 +119,7 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
   for(const p of source){
    const variants=Array.isArray(p.variants)?p.variants as Record<string,unknown>[]:[];
    const images=Array.isArray(p.images)?p.images as Record<string,unknown>[]:[];
-   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;
+   const gallery=images.map(x=>typeof x.src==="string"?x.src:null).filter((x):x is string=>!!x).slice(0,12);const image=gallery[0]??null;const handle=typeof p.handle==="string"?p.handle:"";let fullDescription=typeof p.body_html==="string"?p.body_html:null;if(handle){try{const page=await readLimited(VNS+"/products/"+encodeURIComponent(handle),2_500_000,"text/html");fullDescription=extractVnsDescription(page,fullDescription)}catch(e){console.error("V&S detail extraction failed",handle,e)}}
    const title=typeof p.title==="string"?p.title.trim():"",handle=typeof p.handle==="string"?p.handle:"";
    if(!title||!handle)continue;
    for(const v of variants){
