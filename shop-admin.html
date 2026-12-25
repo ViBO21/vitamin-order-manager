@@ -179,7 +179,16 @@ $("importTermeszetes").addEventListener("click",async()=>{
  try{
   if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
   const candidateIds=[...new Set(termeszetesPreview.map(p=>p.supplier_product_id))];
+  if(!candidateIds.length)throw new Error("Üres katalógus-előnézetből nem lehet importálni vagy régi termékeket inaktiválni.");
+  const listedIds=new Set(candidateIds);
   const existingIds=new Set();
+  const activeRows=[];
+  for(let offset=0;;offset+=1000){
+   const {data,error}=await sb.from("vom_shop_products").select("id,supplier_product_id").eq("supplier","termeszetes").eq("active",true).range(offset,offset+999);
+   if(error)throw error;
+   activeRows.push(...(data||[]));
+   if(!data||data.length<1000)break;
+  }
   for(let i=0;i<candidateIds.length;i+=500){
    const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
    if(error)throw error;
@@ -199,7 +208,12 @@ $("importTermeszetes").addEventListener("click",async()=>{
    const {error:notificationError}=await sb.from("vom_shop_product_notifications").upsert(notifications,{onConflict:"supplier,supplier_product_id",ignoreDuplicates:true});
    if(notificationError)throw notificationError;
   }
-  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Újonnan felismert termék: "+newlyDiscovered.length+". Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
+  const missingIds=[...new Set(activeRows.filter(row=>!listedIds.has(row.supplier_product_id)).map(row=>row.id))];
+  for(let i=0;i<missingIds.length;i+=400){
+   const {error}=await sb.from("vom_shop_products").update({active:false,catalog_status:"needs_review",catalog_issue:"A termék már nem szerepel a Természetes.com teljes nyilvános kategóriakatalógusában.",updated_at:new Date().toISOString()}).in("id",missingIds.slice(i,i+400));
+   if(error)throw error;
+  }
+  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Újonnan felismert termék: "+newlyDiscovered.length+". A nyilvános katalógusból eltűnt, korábban aktív termék inaktiválva: "+missingIds.length+". Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
   if(newlyDiscovered.length)await loadProductNotifications();
   termeszetesPreview=null;
  }catch(e){status.textContent="Importhiba "+done+" termék után: "+(e.message||"Ismeretlen hiba");}
