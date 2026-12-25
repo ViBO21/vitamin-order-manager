@@ -23,7 +23,7 @@ async function readLimited(url:string,max:number,accept:string){
  return new TextDecoder().decode(b);
 }
 async function publicListedProductUrls(sitemapUrls:string[]){
- const categoryUrls=sitemapUrls.filter(u=>/\\/sct\\//i.test(new URL(u).pathname));
+ const categoryUrls=sitemapUrls.filter(u=>/\/sct\//i.test(new URL(u).pathname));
  if(!categoryUrls.length)throw new Error("No public category listing pages were found in the Természetes.com sitemap; refusing to import sitemap-only product URLs.");
  const queue=[...new Set(categoryUrls)],seen=new Set<string>(),products=new Set<string>();
  let failed=0;
@@ -38,14 +38,14 @@ async function publicListedProductUrls(sitemapUrls:string[]){
   for(const page of pages){
    if(!page)continue;
    if(!page.html){failed++;continue}
-   for(const match of page.html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"'#]+)["'][^>]*>/gi)){
+   for(const match of page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>/gi)){
     const raw=match[1].replace(/&amp;/g,"&");
     try{
      const linked=new URL(raw,page.url).href;
      if(!allowedShopUrl(linked))continue;
      const pathname=new URL(linked).pathname;
-     if(/\\/spd\\//i.test(pathname))products.add(linked);
-     else if(/\\/sct\\//i.test(pathname)&&!seen.has(linked)&&queue.length<1000)queue.push(linked);
+     if(/\/spd\//i.test(pathname))products.add(linked);
+     else if(/\/sct\//i.test(pathname)&&!seen.has(linked)&&queue.length<1000)queue.push(linked);
     }catch{}
    }
   }
