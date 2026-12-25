@@ -1,4 +1,4 @@
-import { extractSupplierSections } from "./supplier-details.ts";
+import { extractSupplierSections } from "../_shared/supplier-details.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DOMAIN = "https://vitaminsandshakes.com";
