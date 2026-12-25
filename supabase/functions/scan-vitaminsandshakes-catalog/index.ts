@@ -1,3 +1,4 @@
+import { extractSupplierSections } from "./supplier-details.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DOMAIN = "https://vitaminsandshakes.com";
@@ -29,49 +30,6 @@ async function fetchPage(page: number) {
   const data = await response.json();
   if (!data || !Array.isArray(data.products)) throw new Error("A Vitamins & Shakes oldal nem adott Shopify products JSON feedet.");
   return data.products as Record<string, unknown>[];
-}
-function htmlText(value: string): string {
-  return value.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
-}
-function extractSupplierSections(html: string): string | null {
-  // The supplier renders its tabs with generic tab controls, not heading tags.
-  // Match the visible tab labels in the raw HTML instead of assuming h1-h6.
-  const markers = [
-    { key: "Product Details", pattern: /Product\s+Details/i },
-    { key: "Ingredients & Allergens", pattern: /Ingredients\s*(?:&amp;|&)\s*Allergens/i },
-    { key: "How to use", pattern: /How\s+to\s+use/i },
-  ];
-  const found: { index: number; end: number; title: string }[] = [];
-  for (const marker of markers) {
-    const matches = [...html.matchAll(new RegExp(marker.pattern.source, marker.pattern.flags + (marker.pattern.flags.includes("g") ? "" : "g")))];
-    // The product tab labels occur in the product information area. Prefer the
-    // occurrence after the product form, avoiding navigation or recommendations.
-    const match = matches.find((entry) => (entry.index ?? 0) > html.indexOf("</form>")) || matches[0];
-    if (match?.index !== undefined) found.push({ index: match.index, end: match.index + match[0].length, title: marker.key });
-  }
-  found.sort((x, y) => x.index - y.index);
-  if (!found.length) return null;
-  const sections: string[] = [];
-  for (let i = 0; i < found.length; i++) {
-    const current = found[i];
-    const next = found[i + 1];
-    let body = html.slice(current.end, next?.index ?? html.length);
-    // Drop the remainder of the tab label/control and unrelated purchase controls.
-    body = body.replace(/^(?:\s|<[^>]+>)*?(?:<\/(?:button|summary|a|span|div|h[1-6])>\s*)+/i, "");
-    body = body.replace(/<(script|style|iframe|form)\b[\s\S]*?<\/\1>/gi, "")
-      .replace(/<button\b[\s\S]*?<\/button>/gi, "")
-      .replace(/<input\b[^>]*>/gi, "")
-      .replace(/<button\b[^>]*>\s*(?:Shipping\s*(?:&amp;|&)\s*Returns|Get insured)\s*<\/button>[\s\S]*$/i, "")
-      .replace(/<h[1-6]\b[^>]*>\s*(?:Shipping\s*(?:&amp;|&)\s*Returns|Product information|Brand story)[\s\S]*$/i, "")
-      .trim();
-    // Stop before shipping, returns, brand stories or other unrelated page sections.
-    body = body.replace(/<(h[1-6])\b[^>]*>[\s\S]*$/i, (tail) => {
-      const title = htmlText(tail).toLowerCase();
-      return /shipping|returns|product information|brand story/.test(title) ? "" : tail;
-    });
-    if (htmlText(body).length > 0) sections.push("<h2>" + current.title + "</h2>" + body);
-  }
-  return sections.length ? sections.join("\n") : null;
 }
 async function fetchSupplierDetails(handle: string): Promise<string | null> {
   const url = DOMAIN + "/products/" + encodeURIComponent(handle);
@@ -159,8 +117,10 @@ Deno.serve(async (req) => {
           const handle = handles[cursor++];
           try {
             const details = await fetchSupplierDetails(handle);
-            if (!details) throw new Error("No supplier product detail sections found");
-            for (const item of byHandle.get(handle) || []) item.description = details;
+            // If this supplier page uses an unlinked tab implementation, keep Shopify's
+            // original body_html rather than guessing panel boundaries or failing
+            // the entire catalog batch. Linked panels are safely enriched.
+            if (details) for (const item of byHandle.get(handle) || []) item.description = details;
           } catch (error) {
             detailErrors.push(handle + ": " + (error instanceof Error ? error.message : String(error)));
           }
