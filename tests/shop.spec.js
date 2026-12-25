@@ -81,7 +81,7 @@ test('shop loads products and provides category and brand filters without exposi
   await expect(page.locator('.card')).toContainText('Whey Protein');
 
   await page.locator('#brand').selectOption('');
-  await page.locator('#search').fill('c-vitamin');
+  await page.locator('#headerSearch').fill('c-vitamin');
   await expect(page.locator('.card')).toHaveCount(1);
   await expect(page.locator('.card')).toContainText('C-vitamin 1000 mg');
 });
