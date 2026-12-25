@@ -281,6 +281,26 @@ body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Blin
 }
 @media(max-width:850px){.category-chips{display:none!important}}
 
+
+/* Sticky storefront header: utility, search, categories and navigation stay together */
+header.top{
+ position:sticky;
+ top:0;
+ z-index:1000;
+ isolation:isolate;
+ background:#fff;
+ box-shadow:0 5px 18px rgba(20,35,28,.08);
+}
+header.top .utility-bar{background:#fff}
+header.top .masthead{background:#fff}
+header.top .category-chips{background:#fff}
+header.top .main-nav{background:#fff}
+html{scroll-padding-top:150px}
+@media(max-width:850px){
+ header.top{top:0}
+ html{scroll-padding-top:105px}
+}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="utility-bar"><a href="#catalog">Termékeink</a><a href="#catalog">Akciós ajánlatok</a><a href="#rateInfo">Árinformáció</a><a href="#footer">Kapcsolat</a></div><div class="masthead"><div class="brand">VOM <span>ELÉRHETŐ EGÉSZSÉG</span></div><div class="header-search"><input id="headerSearch" type="search" placeholder="Keressen terméknévre vagy márkára…"><span class="search-mark">⌕</span></div><div class="account-actions"><a class="header-action" href="#favorites" aria-label="Kedvencek"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="#cart" aria-label="Kosár"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div><div id="categoryChips" class="category-chips" aria-label="Termékkategóriák"></div><nav class="main-nav"><a href="#catalog">Termékeink　⌄</a><a href="#catalog">Vitaminok</a><a href="#catalog">Sport és táplálékkiegészítők</a><a href="#catalog">Élelmiszerek</a><a href="#catalog">Natúrkozmetikumok</a><a href="#catalog">Egészség és otthon</a></nav></header>
