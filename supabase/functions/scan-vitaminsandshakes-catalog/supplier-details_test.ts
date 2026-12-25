@@ -71,8 +71,24 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
             <summary>Product Details <span></span></summary>
             <div class="collapsible__content accordion__content rte" id="ProductAccordion-product-details">
               <p><span class="metafield-multi_line_text_field">This personal vitamin kit is a 30 day supply Included in this package:<br />
-              All Blend Oil -- 32 oz<br />Niacin 100 mg -- 100 capsules<br />
-              Vitamin A&amp;amp;D 10,000 IU/400 IU -- 100 softgels</span></p>
+              All Blend Oil -- 32 oz<br />
+              Niacin 100 mg -- 100 capsules<br />
+              Niacin 500 mg -- 60 capsules<br />
+              Niacin 1000 mg -- 75 capsules<br />
+              B-50 Complex -- 150 Capsules<br />
+              B-1 100 mg -- 50 capsules<br />
+              B-1 250 mg -- 100 capsules<br />
+              C 1000 mg -- 100 capsules<br />
+              E-400 IU -- 150 softgels<br />
+              Evening Primrose Oil 500 mg -- 100 softgels<br />
+              Vitamin A&amp;amp;D 10,000 IU/400 IU -- 100 softgels<br />
+              Multi Minerals -- 200 tablets<br />
+              Salt -- 200 tablets<br />
+              Potassium 99 mg -- 125 tablets<br />
+              Plasma Electrolytes -- 4 oz.<br />
+              Lecithin Granules -- 16 oz.<br />
+              Magnesium Carbonate -- 2.0 oz.<br />
+              Calcium Gluconate 9% -- 16 oz.</span></p>
             </div>
           </details>
         </collapsible-row>
@@ -103,6 +119,7 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
   assertStringIncludes(result, "<h2>Product Details</h2>");
   assertStringIncludes(result, "All Blend Oil -- 32 oz");
   assertStringIncludes(result, "Niacin 100 mg -- 100 capsules");
+  assertStringIncludes(result, "Calcium Gluconate 9% -- 16 oz.");
   assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
   assertStringIncludes(result, "All Blend Oil – 32 oz, Niacin 100 mg");
   assertStringIncludes(result, "<h2>How to use</h2>");
