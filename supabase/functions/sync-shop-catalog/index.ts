@@ -160,7 +160,8 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
   if(source.length<PAGE_SIZE){done=true;next++;break}
  }
  await upsertProducts(admin,all);
- await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:null,updated_at:now()}).eq("supplier","vitaminsandshakes");
+ const {error:stateError}=await admin.from("vom_shop_catalog_sync_state").update({cursor_value:done?0:next,last_started_at:now(),last_completed_at:done?now():null,baseline_complete:baselineComplete||done,last_error:null,updated_at:now()}).eq("supplier","vitaminsandshakes");
+ if(stateError)throw stateError;
  return {supplier:"vitaminsandshakes",scannedPages:next-page,products:all.length,nextCursor:done?0:next,done};
 }
 async function enrichVnsDescriptions(admin:any){
