@@ -556,7 +556,11 @@ function renderSearchSuggestions(query){
 }
 function renderProducts(){
  const q=$("search").value.toLowerCase(),k=$("category").value,b=$("brand").value,brandParam=new URLSearchParams(location.search).get("brand");
- let list=products.filter(p=>(!k||(p.shop_categories||[]).some(x=>x.slug===k))&&(!b||p.brand===b)&&(!brandParam||p.brand===brandParam)&&(!q||(p.name+" "+(p.brand||"")+" "+(p.variant||"")+" "+chatPlainText(p.description||"")).toLocaleLowerCase("hu").includes(q)));
+ const searchTokens=q.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
+ let list=products.filter(p=>(!k||(p.shop_categories||[]).some(x=>x.slug===k))&&(!b||p.brand===b)&&(!brandParam||p.brand===brandParam)&&(!searchTokens.length||searchTokens.every(token=>{
+  const hay=[p.name,p.brand,p.variant,chatPlainText(p.description||"")].filter(Boolean).join(" ").toLocaleLowerCase("hu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  return hay.includes(token);
+ })));
  const sort=$("sort")?.value||"name-asc";
  list.sort((a,b)=>sort==="name-desc"?b.name.localeCompare(a.name,"hu"):sort==="price-asc"?Number(a.customer_price)-Number(b.customer_price):sort==="price-desc"?Number(b.customer_price)-Number(a.customer_price):a.name.localeCompare(b.name,"hu"));
  $("resultCount").textContent=list.length+" termék";
