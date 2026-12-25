@@ -63,7 +63,7 @@ Deno.test("extracts additional explicitly linked product tabs without shipping o
 
 
 Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () => {
-  const html = \`
+  const html = `
     <section class="product-section">
       <div class="thb-product-detail product" data-handle="personal-vitamin-kit-30-days">
         <collapsible-row class="product__accordion accordion">
@@ -113,7 +113,7 @@ Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () =
       </div>
     </section>
     <footer><p>Brand story and footer links</p></footer>
-  \`;
+  `;
   const result = extractSupplierSections(html);
   assert(result);
   assertStringIncludes(result, "<h2>Product Details</h2>");
