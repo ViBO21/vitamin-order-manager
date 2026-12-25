@@ -33,12 +33,14 @@ async function fetchPage(page: number) {
 function normalize(product: Record<string, unknown>) {
   const variants = Array.isArray(product.variants) ? product.variants as Record<string, unknown>[] : [];
   const images = Array.isArray(product.images) ? product.images as Record<string, unknown>[] : [];
-  const image = safeImage(typeof images[0]?.src === "string" ? images[0].src : null);
+  const imageUrls = [...new Set(images.map((entry) => safeImage(typeof entry.src === "string" ? entry.src : null)).filter((value): value is string => !!value))].slice(0, 20);
+  const image = imageUrls[0] ?? null;
   const handle = typeof product.handle === "string" ? product.handle : "";
   const title = typeof product.title === "string" ? product.title.trim() : "";
   const vendor = typeof product.vendor === "string" ? product.vendor.trim() : null;
   const type = typeof product.product_type === "string" ? product.product_type.trim() : null;
-  const description = typeof product.body_html === "string" ? product.body_html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : null;
+  // Preserve the supplier HTML: section headings, ingredient lists and nutrition tables are product facts.
+  const description = typeof product.body_html === "string" ? product.body_html.trim() : null;
   if (!title || !handle) return [];
   return variants.map((v) => {
     const variantId = String(v.id ?? v.sku ?? "");
@@ -55,6 +57,7 @@ function normalize(product: Record<string, unknown>) {
       brand: vendor,
       description,
       image_url: image,
+      image_urls: imageUrls,
       category: type,
       variant,
       supplier_price: valid ? price : 0,
