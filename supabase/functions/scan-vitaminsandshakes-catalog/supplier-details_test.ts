@@ -60,3 +60,55 @@ Deno.test("extracts additional explicitly linked product tabs without shipping o
   assert(!result.includes("Delivery in 2–4 days"));
   assert(!result.includes("You may also like"));
 });
+
+
+Deno.test("extracts real Vitamins & Shakes Shopify collapsible-row panels", () => {
+  const html = \`
+    <section class="product-section">
+      <div class="thb-product-detail product" data-handle="personal-vitamin-kit-30-days">
+        <collapsible-row class="product__accordion accordion">
+          <details id="Details-product-details">
+            <summary>Product Details <span></span></summary>
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-product-details">
+              <p><span class="metafield-multi_line_text_field">This personal vitamin kit is a 30 day supply Included in this package:<br />
+              All Blend Oil -- 32 oz<br />Niacin 100 mg -- 100 capsules<br />
+              Vitamin A&amp;amp;D 10,000 IU/400 IU -- 100 softgels</span></p>
+            </div>
+          </details>
+        </collapsible-row>
+        <collapsible-row class="product__accordion accordion">
+          <details id="Details-ingredients">
+            <summary>Ingredients &amp; Allergens <span></span></summary>
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-ingredients">
+              <p>All Blend Oil – 32 oz, Niacin 100 mg – 100 capsules</p>
+            </div>
+          </details>
+        </collapsible-row>
+        <collapsible-row class="product__accordion accordion">
+          <details id="Details-how-to-use">
+            <summary>How to use <span></span></summary>
+            <div class="collapsible__content accordion__content rte" id="ProductAccordion-how-to-use">
+              <p>Take this product if you follow a specific program under doctor’s instructions.</p>
+            </div>
+          </details>
+        </collapsible-row>
+        <side-panel-links><button>Shipping &amp; Returns</button><button>Get insured</button></side-panel-links>
+        <product-recommendations><p>You may also like this product.</p></product-recommendations>
+      </div>
+    </section>
+    <footer><p>Brand story and footer links</p></footer>
+  \`;
+  const result = extractSupplierSections(html);
+  assert(result);
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "All Blend Oil -- 32 oz");
+  assertStringIncludes(result, "Niacin 100 mg -- 100 capsules");
+  assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
+  assertStringIncludes(result, "All Blend Oil – 32 oz, Niacin 100 mg");
+  assertStringIncludes(result, "<h2>How to use</h2>");
+  assertStringIncludes(result, "doctor’s instructions");
+  assert(!result.includes("Shipping"));
+  assert(!result.includes("Get insured"));
+  assert(!result.includes("You may also like"));
+  assert(!result.includes("Brand story"));
+});
