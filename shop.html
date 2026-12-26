@@ -688,7 +688,7 @@ $("submit").addEventListener("click",async()=>{
  if(PREVIEW_MODE){message("Előnézeti mód: a rendelésküldés tesztoldalon le van tiltva.");return}
  const name=$("customerName").value.trim(),email=$("customerEmail").value.trim(),phone=$("customerPhone").value.trim();
  const method=$("fulfillmentMethod").value,address=$("deliveryAddress").value.trim();
- if(name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(email)){message("Kérjük, adj meg érvényes nevet és e-mail-címet.");return}
+ if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)){message("Kérjük, adj meg érvényes nevet és e-mail-címet.");return}
  if(phone.length<6){message("Kérjük, add meg a telefonszámodat.");return}
  if(method==="delivery"&&address.length<8){message("Házhoz szállításhoz add meg a teljes címet.");return}
  const items=[...cart].map(([product_id,quantity])=>({product_id,quantity}));
