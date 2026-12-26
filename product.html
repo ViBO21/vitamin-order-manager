@@ -300,10 +300,10 @@ async function load(){
  let selected=p;
  const [cats,fx]=await Promise.all([
   rest("vom_shop_product_categories?select=category:vom_shop_categories(name)&product_id=eq."+encodeURIComponent(id)),
-  rest("vom_shop_exchange_rates?select=mid_rate,rate_date&base_currency=eq.EUR&quote_currency=eq.HUF&rate_date=gte."+encodeURIComponent((()=>{const d=new Date();d.setUTCDate(d.getUTCDate()-2);return d.toISOString().slice(0,10)})())+"&order=rate_date.desc&limit=1")
+  rest("vom_shop_exchange_rates?select=mid_rate,rate_date&base_currency=eq.EUR&quote_currency=eq.HUF&order=rate_date.desc&limit=1")
  ]);
  const rate=fx?.[0]?.mid_rate||null;searchRate=rate;
- const priceMarkup=v=>{const eur=v.customer_currency==="EUR",huf=eur&&rate?Number(v.customer_price)*Number(rate):null;return {main:eur?(huf!==null?money(huf):"Árfolyamra vár"):money(v.customer_price,v.customer_currency||"HUF"),sub:eur?money(v.customer_price,"EUR")+" · EUR":(v.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"")}};
+ const priceMarkup=v=>{const eur=v.customer_currency==="EUR",huf=eur&&rate?Number(v.customer_price)*Number(rate):null;return {main:eur?(huf!==null?money(huf):"Árfolyamra vár"):money(v.customer_price,v.customer_currency||"HUF"),sub:eur?money(v.customer_price,"EUR")+" · EUR"+(rate&&fx?.[0]?.rate_date?" · MNB árfolyam: "+new Date(fx[0].rate_date+"T12:00:00Z").toLocaleDateString("hu-HU"):""):(v.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"")}};
  const initialPrice=priceMarkup(p);
  const variantLabel=v=>v.variant&&v.variant.trim()?v.variant.trim():(v.supplier_product_id||"Alapváltozat");
  document.title=esc(p.name)+" – VOM";
