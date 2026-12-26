@@ -230,3 +230,40 @@ Deno.test("extracts Shopify product__accordion details without collapsible-row w
   assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
   assert(!result.includes("Shipping"));
 });
+
+
+Deno.test("does not reject valid supplier pages merely because they contain a skip-to-content link", () => {
+  const html = `
+    <a class="skip-to-content" href="#MainContent">Skip to content</a>
+    <main id="MainContent">
+      <collapsible-row class="product__accordion accordion">
+        <details><summary>Product Details</summary>
+          <div class="collapsible__content accordion__content rte" id="details">
+            <p>This personal vitamin kit contains essential vitamins and minerals for a 30 day supply.</p>
+          </div>
+        </details>
+      </collapsible-row>
+      <collapsible-row class="product__accordion accordion">
+        <details><summary>Ingredients &amp; Allergens</summary>
+          <div class="collapsible__content accordion__content rte" id="ingredients">
+            <p>Vitamin C, niacin, magnesium and other ingredients.</p>
+          </div>
+        </details>
+      </collapsible-row>
+      <collapsible-row class="product__accordion accordion">
+        <details><summary>How to use</summary>
+          <div class="collapsible__content accordion__content rte" id="usage">
+            <p>Take as directed on the product label.</p>
+          </div>
+        </details>
+      </collapsible-row>
+    </main>
+  `;
+  assert(!isRejectedSupplierContent(html));
+  const result = extractSupplierSections(html);
+  assert(result);
+  assert(isValidSupplierDescription(result));
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
+  assertStringIncludes(result, "<h2>How to use</h2>");
+});
