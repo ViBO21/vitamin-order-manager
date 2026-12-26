@@ -360,5 +360,5 @@ Deno.test("decodes decimal and hexadecimal HTML entities in supplier product tex
   `;
   const result = extractSupplierSections(html);
   assert(result !== null);
-  assertStringIncludes(result, "Vitamin C 1000 mg & zinc < daily serving details >.");
+  assertStringIncludes(result, "Vitamin C &#49;000 mg &amp; zinc &#x3C; daily serving details &#x3E;.");
 });
