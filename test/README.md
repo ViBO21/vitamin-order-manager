@@ -19,7 +19,7 @@ Ez a branch kizárólag a különálló `vitamin-order-manager-test` Supabase pr
 
 3. Nyisd meg:
    - Webshop és vendég checkout: http://localhost:8000/shop.html
-   - Termékadatlap: http://localhost:8000/product.html?id=VOM-TEST-C-001
+   - Termékadatlap: http://localhost:8000/product.html?id=ee6420f3-87cb-4d6b-a6c5-9a5656252945
    - Fő VOM admin: http://localhost:8000/index.html
    - Külön webshop-rendelés admin: http://localhost:8000/shop-admin.html
 
