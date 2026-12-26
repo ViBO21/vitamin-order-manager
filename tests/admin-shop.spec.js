@@ -61,6 +61,7 @@ test('admin lists a webshop order and saves its status using the isolated backen
 
   await page.goto('../index.html');
   await expect(page.locator('#app')).toBeVisible();
+  await expect(page.locator('#testEnvironmentBanner')).toContainText('TESZT KÖRNYEZET');
   await page.locator("#mobileMenu").click();
   await page.locator('[data-tab="shopReservations"]').click();
   await expect(page.locator('#shopReservationsList')).toContainText('VOM-ADMIN-TEST-001');
