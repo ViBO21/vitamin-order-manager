@@ -405,9 +405,9 @@ html{scroll-padding-top:150px}
  const style=document.createElement("style");style.textContent="#vomLanguageSwitcher{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:#77857a}#vomLanguageSwitcher button{border:1px solid #dce5de;background:#fff;color:#425247;border-radius:8px;padding:7px 9px;font-weight:750;cursor:pointer}#vomLanguageSwitcher button.active{background:#e8f5ed;border-color:#43bd78;color:#176b40}@media(max-width:850px){#vomLanguageSwitcher{gap:3px}#vomLanguageSwitcher button{padding:6px 7px}}";
  document.head.appendChild(style);
  const observer=new MutationObserver(records=>{for(const r of records)r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){if(language==="en"&&!n.parentElement?.closest(excluded)){n.__vomHu=n.nodeValue;n.nodeValue=translateText(n.nodeValue)}}else if(n.nodeType===Node.ELEMENT_NODE)walk(n)})});
- observer.observe(document.body,{childList:true,subtree:true});
+ const start=()=>{if(document.body)observer.observe(document.body,{childList:true,subtree:true});apply()};
  window.VOMSetLanguage=lang=>{language=lang==="en"?"en":"hu";localStorage.setItem(key,language);apply()};
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
 </script></head>
 <body><main class="wrap">
