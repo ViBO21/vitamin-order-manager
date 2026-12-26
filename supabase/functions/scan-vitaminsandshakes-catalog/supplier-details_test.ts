@@ -410,5 +410,5 @@ Deno.test("deduplicates the same Shopify product accordion found by both extract
   const result = extractSupplierSections(panel);
   assert(result !== null);
   const occurrences = result.split("This detailed product description is intentionally repeated").length - 1;
-  assertEquals(occurrences, 1);
+  assert(occurrences === 1, `Expected one copy of duplicated section, got ${occurrences}`);
 });
