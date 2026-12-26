@@ -106,10 +106,10 @@ function extractShopifyDetailsSections(html: string): string[] {
   const seen = new Set<string>();
   // Only accept details elements explicitly marked as product accordions.
   // This avoids accidentally collecting footer, shipping or policy accordions.
-  for (const match of html.matchAll(/<details\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/details>/gi)) {
+  for (const match of html.matchAll(/<details\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/details>/gi)) {
     const block = match[1];
-    const summary = block.match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1];
-    const panelOpening = block.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
+    const summary = block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1];
+    const panelOpening = block.match(/<([a-z][\w:-]*)\b(?=[^>]*\bclass\s*=\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
     if (!summary || !panelOpening) continue;
     const label = textOnly(summary);
     if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
