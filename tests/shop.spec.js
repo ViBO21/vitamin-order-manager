@@ -105,7 +105,7 @@ test('search lists every matching product and never auto-opens the first result'
   await expect(page.locator('#searchSuggestions')).toContainText('C-vitamin 1000 mg');
   await expect(page.locator('#searchSuggestions')).toContainText('Vitamin D3 2000 IU');
   await expect(page.locator('.card')).toHaveCount(2);
-  await expect(page.locator('.card')).toContainText('C-vitamin 1000 mg');
+  await expect(page.locator('.card').filter({ hasText: 'C-vitamin 1000 mg' })).toBeVisible();
   await expect(page.locator('.card').filter({ hasText: 'Vitamin D3 2000 IU' })).toBeVisible();
   await expect(page).toHaveURL(/shop\\.html$/);
 });
