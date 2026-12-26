@@ -6,8 +6,17 @@ const KNOWN_LABELS: Array<[RegExp, string]> = [
 ];
 
 function decode(value: string): string {
-  return value.replace(/&amp;/gi, "&").replace(/&nbsp;|&#160;/gi, " ")
-    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+  return value
+    .replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_match, code: string) => {
+      const numeric = code[0].toLowerCase() === "x"
+        ? Number.parseInt(code.slice(1), 16)
+        : Number.parseInt(code, 10);
+      return Number.isFinite(numeric) && numeric > 0 && numeric <= 0x10ffff
+        ? String.fromCodePoint(numeric)
+        : " ";
+    })
+    .replace(/&amp;/gi, "&").replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
     .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">");
 }
 function textOnly(value: string): string {
@@ -57,9 +66,10 @@ export function isValidSupplierDescription(value: string | null | undefined): bo
 function cleanPanel(value: string): string {
   if (hasInvalidContent(value)) return "";
   return value
-    // Remove active/embedded content together with its descendants.
-    .replace(/<(script|style|iframe|object|embed|form|noscript|template|svg|math|canvas|video|audio)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(button|input|select|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    // Remove active/embedded content through its closing tag, or through EOF
+    // when the supplier returns malformed/unclosed markup.
+    .replace(/<(script|style|iframe|object|embed|form|noscript|template|svg|math|canvas|video|audio)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+    .replace(/<(button|input|select|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
     .replace(/<(button|input|select|textarea)\b[^>]*\/?\s*>/gi, "")
     // Supplier markup is untrusted: retain semantic HTML, but no attributes
     // (including event handlers, javascript: URLs, srcdoc, or CSS).
