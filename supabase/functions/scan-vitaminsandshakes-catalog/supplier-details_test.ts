@@ -178,6 +178,23 @@ All Blend Oil -- 32 oz<br />Niacin 100 mg -- 100 capsules<br />Niacin 500 mg -- 
 });
 
 
+Deno.test("ignores unrelated account login text outside selected product panels", () => {
+  const html = `
+    <script>const accountMessage = "Please log in with your customer account to continue";</script>
+    <collapsible-row class="product__accordion accordion">
+      <details><summary>Product Details</summary>
+        <div class="collapsible__content accordion__content rte" id="product-details">
+          <p>Personal Vitamin Kit contains vitamins and minerals for daily use.</p>
+        </div>
+      </details>
+    </collapsible-row>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result);
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "Personal Vitamin Kit contains vitamins");
+});
+
 Deno.test("rejects protected or login-gated supplier responses", () => {
   const protectedHtml = `
     <collapsible-row>
