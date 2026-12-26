@@ -177,6 +177,22 @@ async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
  if(stateError)throw stateError;
  return {supplier:"vitaminsandshakes",scannedPages:next-page,products:all.length,nextCursor:done?0:next,done};
 }
+function diagnoseVnsPage(html:string){
+ const title=html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,120)??null;
+ return {
+  title,
+  hasProductAccordion:/product__accordion/i.test(html),
+  collapsibleRows:(html.match(/<collapsible-row\\b/gi)||[]).length,
+  detailsElements:(html.match(/<details\\b/gi)||[]).length,
+  accordionPanels:(html.match(/accordion__content|collapsible__content/gi)||[]).length,
+  hasProductDetails:/Product Details/i.test(html),
+  hasIngredients:/Ingredients\\s*(?:&|and)\\s*Allergens/i.test(html),
+  hasHowToUse:/How\\s+to\\s+use/i.test(html),
+  hasLocksmith:/Locksmith\\.jsonTag/i.test(html),
+  hasProtectedMessage:/This content is protected|customer account to continue/i.test(html),
+  hasSkipToContent:/Skip to content/i.test(html)
+ };
+}
 async function enrichVnsDescriptions(admin:any){
  const rows:any[]=[];const pageSize=500;
  for(let offset=0;;offset+=pageSize){
@@ -199,7 +215,7 @@ async function enrichVnsDescriptions(admin:any){
  const targets=entries.length
   ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
   :[];
- let updated=0,cleared=0,failed=0,unrecognized=0;
+ let updated=0,cleared=0,failed=0,unrecognized=0;const diagnostics:any[]=[];
  for(let i=0;i<targets.length;i+=concurrency){
   const chunk=targets.slice(i,i+concurrency);
   const outcomes=await Promise.all(chunk.map(async([url,shortDescription])=>{
@@ -216,12 +232,13 @@ async function enrichVnsDescriptions(admin:any){
      if(clearError)throw clearError;
      return "cleared";
     }
+    diagnostics.push({url,...diagnoseVnsPage(page)});
     return "unrecognized";
    }catch(e){console.error("V&S description enrichment failed",url,e);return "failed"}
   }));
   for(const outcome of outcomes){if(outcome==="updated")updated++;else if(outcome==="cleared")cleared++;else if(outcome==="unrecognized")unrecognized++;else failed++}
  }
- return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,concurrency,updated,cleared,unrecognized,failed};
+ return {scannedRows:rows.length,remainingUrls:entries.length,rotationStart:start,checked:targets.length,concurrency,updated,cleared,unrecognized,failed,diagnostics:diagnostics.slice(0,6)};
 }
 async function sendNewProductPush(admin:any,supplier:string,ids?:string[]){
 
