@@ -26,6 +26,9 @@ as $$
 declare
   v_result record;
 begin
+  if length(trim(coalesce(p_customer_phone,''))) < 5 then
+    raise exception 'Érvénytelen vagy hiányzó telefonszám.';
+  end if;
   if p_fulfillment_method not in ('personal','delivery') then
     raise exception 'Érvénytelen átvételi mód.';
   end if;
