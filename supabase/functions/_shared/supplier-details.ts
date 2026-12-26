@@ -41,7 +41,7 @@ function balancedElementAt(html: string, start: number, tagName: string): string
 function elementAt(html: string, id: string): string | null {
   if (!/^[\w:-]+$/.test(id)) return null;
   const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  const open = new RegExp(String.raw\`<([a-z][\w:-]*)\b(?=[^>]*\bid\s*=\s*["']\${escaped}["'])[^>]*>\`, "i");
+  const open = new RegExp("<([a-z][\\\\w:-]*)\\\\b(?=[^>]*\\\\bid\\\\s*=\\\\s*[\\\"']" + escaped + "[\\\"'])[^>]*>", "i");
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
   return balancedElementAt(html, match.index, match[1]);
