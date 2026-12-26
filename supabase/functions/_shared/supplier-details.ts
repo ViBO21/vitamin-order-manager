@@ -104,12 +104,18 @@ function extractShopifyAccordionSections(html: string): string[] {
 function extractShopifyDetailsSections(html: string): string[] {
   const sections: string[] = [];
   const seen = new Set<string>();
-  // Only accept details elements explicitly marked as product accordions.
-  // This avoids accidentally collecting footer, shipping or policy accordions.
-  for (const match of html.matchAll(/<details\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/details>/gi)) {
-    const block = match[1];
-    const summary = block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1];
-    const panelOpening = block.match(/<([a-z][\w:-]*)\b(?=[^>]*\bclass\s*=\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
+  const detailBlocks: string[] = [];
+  // Shopify themes may put the product__accordion class on a wrapper
+  // (for example <div class="product__accordion"><details>...</details></div>).
+  for (const wrapper of html.matchAll(/<(div|section|collapsible-row)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) {
+    for (const details of wrapper[2].matchAll(/<details\\b[^>]*>([\\s\\S]*?)<\\/details>/gi)) detailBlocks.push(details[1]);
+  }
+  // Also accept themes that put product__accordion directly on <details>.
+  for (const details of html.matchAll(/<details\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/details>/gi)) detailBlocks.push(details[1]);
+
+  for (const block of detailBlocks) {
+    const summary = block.match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1];
+    const panelOpening = block.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
     if (!summary || !panelOpening) continue;
     const label = textOnly(summary);
     if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
