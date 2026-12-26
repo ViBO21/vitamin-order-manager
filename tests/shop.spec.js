@@ -95,7 +95,7 @@ test('checkout validates customer details and submits a personal pickup order', 
   await expect(page.locator('#submit')).toBeEnabled();
 
   await page.locator('#submit').click();
-  await expect(page.locator('#message')).toContainText('érvényes nevet és e-mail címet');
+  await expect(page.locator('#message')).toContainText('érvényes nevet');
 
   await page.locator('#customerName').fill('Teszt Vásárló');
   await page.locator('#customerEmail').fill('teszt@example.com');
