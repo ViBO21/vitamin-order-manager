@@ -27,22 +27,24 @@ function attr(tag: string, name: string): string | null {
   const singleQuoted = tag.match(new RegExp("\\b" + name + "\\s*=\\s*'([^']*)'", "i"));
   return doubleQuoted?.[1] ?? singleQuoted?.[1] ?? null;
 }
-function elementAt(html: string, id: string): string | null {
-  if (!/^[\w:-]+$/.test(id)) return null;
-  const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  const open = new RegExp(String.raw`<([a-z][\w:-]*)\b(?=[^>]*\bid\s*=\s*["']${escaped}["'])[^>]*>`, "i");
-  const match = open.exec(html);
-  if (!match || match.index === undefined) return null;
-  const tagName = match[1], start = match.index;
+function balancedElementAt(html: string, start: number, tagName: string): string | null {
   const token = new RegExp("<\\/?"+tagName+"\\b[^>]*>", "gi");
   token.lastIndex = start;
   let depth = 0, tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = token.exec(html))) {
-    if (/^<\//.test(tokenMatch[0])) depth--;
-    else if (!/\/>$/.test(tokenMatch[0])) depth++;
+    if (/^<\\//.test(tokenMatch[0])) depth--;
+    else if (!/\\/>$/.test(tokenMatch[0])) depth++;
     if (depth === 0) return html.slice(start, token.lastIndex);
   }
   return null;
+}
+function elementAt(html: string, id: string): string | null {
+  if (!/^[\\w:-]+$/.test(id)) return null;
+  const escaped = id.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+  const open = new RegExp(String.raw`<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*["']${escaped}["'])[^>]*>`, "i");
+  const match = open.exec(html);
+  if (!match || match.index === undefined) return null;
+  return balancedElementAt(html, match.index, match[1]);
 }
 const INVALID_CONTENT = /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i;
 const PAGE_CHROME_CONTENT = /(?:skip to content|shop by goal|subscribe\s*&\s*save|join our newsletter|country.{0,12}region|sign up now)/i;
@@ -120,10 +122,14 @@ function extractShopifyDetailsSections(html: string): string[] {
   const sections: string[] = [];
   const seen = new Set<string>();
   const detailBlocks: string[] = [];
-  // Shopify themes may put the product__accordion class on a wrapper
-  // (for example <div class="product__accordion"><details>...</details></div>).
-  for (const wrapper of html.matchAll(/<(?:div|section|collapsible-row)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/(?:div|section|collapsible-row)>/gi)) {
-    for (const details of wrapper[1].matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
+  // Shopify themes may put product__accordion on a wrapper containing nested
+  // elements. Use balanced tag matching rather than a non-greedy wrapper regex.
+  for (const wrapper of html.matchAll(/<(div|section|collapsible-row)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>/gi)) {
+    const balanced = balancedElementAt(html, wrapper.index ?? 0, wrapper[1]);
+    if (!balanced) continue;
+    const openingLength = wrapper[0].length;
+    const inner = balanced.slice(openingLength, balanced.length - (wrapper[1].length + 3));
+    for (const details of inner.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
   }
   // Also accept themes that put product__accordion directly on <details>.
   for (const details of html.matchAll(/<details\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
