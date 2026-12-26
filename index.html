@@ -864,6 +864,7 @@ const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const empty=x=>`<div class="empty">${x}</div>`;
 
 const validTabs=["dashboard","orders","shopReservations","reorders","reminders","customers","products","stats","backup"];
+const shopReservationStatuses=["Új","Ellenőrzés alatt","Beszerzés alatt","Megrendelve","Teljesítve","Elutasítva"];
 const navigationHistory=[];
 const forwardHistory=[];
 const tabScrollPositions=new Map();
@@ -1519,7 +1520,6 @@ navigator.serviceWorker?.addEventListener("message",async event=>{
   try{await openReminderById(event.data.reminderId)}
   catch(error){alert("Az emlékeztető megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"))}
 });
-const shopReservationStatuses=["Új","Ellenőrzés alatt","Beszerzés alatt","Megrendelve","Teljesítve","Elutasítva"];
 async function loadShopReservations(){
  const box=$("shopReservationsList"),message=$("shopReservationsMessage");
  box.innerHTML=empty("Webshop rendelések betöltése…");message.textContent="";
