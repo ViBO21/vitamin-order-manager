@@ -201,20 +201,20 @@ async function enrichVnsDescriptions(admin:any){
   rows.push(...(data||[]));
   if(!data||data.length<pageSize)break;
  }
- const byUrl=new Map<string,string>();
- for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"").trim();if(!url||!desc||isValidSupplierDescription(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ const byUrl=new Map<string,string|null>();
+ const priorityUrls = new Set([VNS+"/products/personal-vitamin-kit-30-days",VNS+"/products/personal-vitamin-kit-30-days-1",VNS+"/products/personal-vitamin-kit-30-days-2",VNS+"/products/all-blend-oil"]);
+ for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"").trim();if(!url||(desc&&isValidSupplierDescription(desc)))continue;if(!desc&&!priorityUrls.has(url))continue;if(!byUrl.has(url))byUrl.set(url,desc||null)}
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
- // Process twelve URLs per two-minute cron tick, with bounded concurrency
- // of six. Keep requests capped to avoid overwhelming the supplier or edge worker.
+ // Retry the known products with empty descriptions on every enrichment pass.
+ const priority=entries.filter(([url])=>priorityUrls.has(url));
+ const remaining=entries.filter(([url])=>!priorityUrls.has(url));
  const slot=Math.floor(Date.now()/(2*60*1000));
  const batchSize=12;
  const concurrency=6;
- const start=entries.length?slot*batchSize%entries.length:0;
- const targets=entries.length
-  ?Array.from({length:Math.min(batchSize,entries.length)},(_,i)=>entries[(start+i)%entries.length])
-  :[];
+ const rotating=remaining.length?Array.from({length:Math.min(Math.max(0,batchSize-priority.length),remaining.length)},(_,i)=>remaining[(slot*Math.max(0,batchSize-priority.length)+i)%remaining.length]):[];
+ const targets=[...priority,...rotating];
  let updated=0,cleared=0,failed=0,unrecognized=0;const diagnostics:any[]=[];
  for(let i=0;i<targets.length;i+=concurrency){
   const chunk=targets.slice(i,i+concurrency);
