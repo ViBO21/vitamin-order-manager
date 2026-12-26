@@ -114,7 +114,7 @@ test('reservation form validates customer details and submits selected product s
   await expect(page.locator('#submit')).toBeDisabled();
 });
 
-test('Vitamins & Shakes product detail renders supplier sections as working tabs', async ({ page }) => {
+test('Vitamins & Shakes product detail renders supplier sections visibly inline', async ({ page }) => {
   const supplierDescription = `
     <h2>Product Details</h2>
     <p>This personal vitamin kit is a 30 day supply.</p>
