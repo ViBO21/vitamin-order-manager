@@ -104,26 +104,25 @@ function extractShopifyAccordionSections(html: string): string[] {
 function extractShopifyDetailsSections(html: string): string[] {
   const sections: string[] = [];
   const seen = new Set<string>();
-  for (const wrapper of html.matchAll(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) {
-    const block = wrapper[2];
-    for (const details of block.matchAll(/<details\\b[^>]*>([\\s\\S]*?)<\\/details>/gi)) {
-      const content = details[1];
-      const summary = content.match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1];
-      const panelOpening = content.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
-      if (!summary || !panelOpening) continue;
-      const label = textOnly(summary);
-      if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
-      const panelId = attr(panelOpening, "id");
-      const panel = panelId ? elementAt(html, panelId) : null;
-      const rawPanel = panel ?? content.slice(content.indexOf(panelOpening));
-      if (hasInvalidContent(rawPanel)) continue;
-      const cleaned = cleanPanel(rawPanel);
-      if (!textOnly(cleaned) || textOnly(cleaned).length < 8) continue;
-      const key = panelId || label.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
-    }
+  // Only accept details elements explicitly marked as product accordions.
+  // This avoids accidentally collecting footer, shipping or policy accordions.
+  for (const match of html.matchAll(/<details\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/details>/gi)) {
+    const block = match[1];
+    const summary = block.match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1];
+    const panelOpening = block.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
+    if (!summary || !panelOpening) continue;
+    const label = textOnly(summary);
+    if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
+    const panelId = attr(panelOpening, "id");
+    const panel = panelId ? elementAt(html, panelId) : null;
+    const rawPanel = panel ?? block.slice(block.indexOf(panelOpening));
+    if (hasInvalidContent(rawPanel)) continue;
+    const cleaned = cleanPanel(rawPanel);
+    if (!textOnly(cleaned) || textOnly(cleaned).length < 8) continue;
+    const key = panelId || label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
   return sections;
 }
