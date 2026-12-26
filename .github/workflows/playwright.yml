@@ -6,6 +6,7 @@ on:
       - main
       - feat/public-product-reservations
       - fix/termeszetes-public-listing-validation
+      - test/shop-checkout-isolated
   pull_request:
     branches:
       - main
