@@ -706,7 +706,7 @@ $("submit").addEventListener("click",async()=>{
  finally{$("submit").disabled=cart.size===0;$("submit").textContent="Rendelés leadása"}
 });
 if(PREVIEW_MODE){const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="ELŐNÉZETI MÓD – a katalógus megtekinthető, foglalás küldése le van tiltva.";document.querySelector(".intro").appendChild(n);$("submit").textContent="Foglalás tesztoldalon letiltva";}
-else if(IS_ISOLATED_TEST_PREVIEW){const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="TESZT KÖRNYEZET – a rendelések kizárólag a teszt adatbázisba kerülnek.";document.querySelector(".intro").appendChild(n);}
+else{const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="TESZT KÖRNYEZET – a rendelések kizárólag a teszt adatbázisba kerülnek.";document.querySelector(".intro").appendChild(n);}
 const initialSearch=new URLSearchParams(location.search).get("search");if(initialSearch){$("headerSearch").value=initialSearch;$("search").value=initialSearch;}
 load().then(()=>{if(initialSearch){$("searchSuggestions").hidden=true;renderProducts();document.querySelector("#catalog")?.scrollIntoView({block:"start"});}}).catch(e=>{$("products").innerHTML='<div class="empty">A terméklista jelenleg nem tölthető be. '+esc(e.message)+'</div>'});
 </script></body></html>
