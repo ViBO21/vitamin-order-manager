@@ -167,9 +167,9 @@ $("scanTermeszetes").addEventListener("click",async()=>{
   const valid=[...unique.values()].filter(p=>Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF");
   const categoryCounts={};for(const p of unique.values()){const c=p.category||"Kategória nélkül";categoryCounts[c]=(categoryCounts[c]||0)+1}
   termeszetesPreview=[...unique.values()];
-  importBtn.disabled=!termeszetesPreview.length||errors.length>0;
+  importBtn.disabled=!termeszetesPreview.length||errors.length>0||duplicateIds.length>0||total===0;
   const cats=Object.entries(categoryCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+": "+v).join(" · ");
-  status.innerHTML="<strong>Előnézet kész.</strong><br>Feldolgozott URL: "+total+"<br>Talált termékrekord: "+all.length+"<br>Importálható, árral rendelkező egyedi termék: "+valid.length+"<br>Ár nélküli/hibás árú termék: "+unpriced.length+"<br>Duplikált cikkszám: "+duplicateIds.length+"<br>Oldalhiba: "+errors.length+"<br><br><strong>Kategóriák:</strong> "+esc(cats||"Nem érkezett kategóriaadat.")+"<br><br>Az ár nélküli termékeket nem tesszük foglalhatóvá. Ezek külön ellenőrzést igényelnek."+(errors.length?"<br><strong>Az import a "+errors.length+" oldalhiba miatt le van tiltva. Indíts új beolvasást az ismételt ellenőrzéshez.</strong>":"");
+  status.innerHTML="<strong>Előnézet kész.</strong><br>Feldolgozott URL: "+total+"<br>Talált termékrekord: "+all.length+"<br>Importálható, árral rendelkező egyedi termék: "+valid.length+"<br>Ár nélküli/hibás árú termék: "+unpriced.length+"<br>Duplikált cikkszám: "+duplicateIds.length+"<br>Oldalhiba: "+errors.length+"<br><br><strong>Kategóriák:</strong> "+esc(cats||"Nem érkezett kategóriaadat.")+"<br><br>Az ár nélküli termékeket nem tesszük foglalhatóvá. Ezek külön ellenőrzést igényelnek."+(errors.length?"<br><strong>Az import a "+errors.length+" oldalhiba miatt le van tiltva. Indíts új beolvasást az ismételt ellenőrzéshez.</strong>":duplicateIds.length?"<br><strong>Az import az ismétlődő cikkszámok miatt le van tiltva. Ezeket a beszállítói azonosítókat előbb tisztázni kell.</strong>":total===0?"<br><strong>Üres katalógusbeolvasásból nem lehet importálni.</strong>":"");
  }catch(e){status.textContent="Beolvasási hiba: "+(e.message||"Ismeretlen hiba");}
  finally{scanBtn.disabled=false;}
 });
@@ -179,17 +179,31 @@ $("importTermeszetes").addEventListener("click",async()=>{
  try{
   if(!await auth())throw new Error("Jelentkezz be a VOM-ba.");
   const candidateIds=[...new Set(termeszetesPreview.map(p=>p.supplier_product_id))];
+  if(!candidateIds.length)throw new Error("Üres katalógus-előnézetből nem lehet importálni vagy régi termékeket inaktiválni.");
+  const listedIds=new Set(candidateIds);
   const existingIds=new Set();
-  for(let i=0;i<candidateIds.length;i+=500){
-   const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
+  const manuallyBlockedIds=new Set();
+  const activeRows=[];
+  for(let offset=0;;offset+=1000){
+   const {data,error}=await sb.from("vom_shop_products").select("id,supplier_product_id").eq("supplier","termeszetes").eq("active",true).range(offset,offset+999);
    if(error)throw error;
-   for(const row of data||[])existingIds.add(row.supplier_product_id);
+   activeRows.push(...(data||[]));
+   if(!data||data.length<1000)break;
+  }
+  for(let i=0;i<candidateIds.length;i+=500){
+   const {data,error}=await sb.from("vom_shop_products").select("supplier_product_id,catalog_issue").eq("supplier","termeszetes").in("supplier_product_id",candidateIds.slice(i,i+500));
+   if(error)throw error;
+   for(const row of data||[]){
+    existingIds.add(row.supplier_product_id);
+    if(String(row.catalog_issue||"").startsWith("MANUAL_BLOCK:"))manuallyBlockedIds.add(row.supplier_product_id);
+   }
   }
   const newlyDiscovered=termeszetesPreview.filter(p=>!existingIds.has(p.supplier_product_id));
   for(let i=0;i<termeszetesPreview.length;i+=400){
    const payload=termeszetesPreview.slice(i,i+400).map(p=>{
     const ready=Number.isFinite(Number(p.supplier_price))&&Number(p.supplier_price)>0&&p.supplier_currency==="HUF";
-    return {...p,supplier_price:ready?Number(p.supplier_price):0,customer_price:ready?Math.round(Number(p.supplier_price)*0.9*100)/100:0,active:ready,catalog_status:ready?"ready":"needs_review",catalog_issue:ready?null:(p.catalog_issue||"Hiányzó vagy hibás forrásár"),last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const manuallyBlocked=manuallyBlockedIds.has(p.supplier_product_id);
+    return {...p,supplier_price:ready?Number(p.supplier_price):0,customer_price:ready?Math.round(Number(p.supplier_price)*0.9*100)/100:0,active:ready&&!manuallyBlocked,catalog_status:ready&&!manuallyBlocked?"ready":"needs_review",catalog_issue:manuallyBlocked?"MANUAL_BLOCK: A termék manuálisan kizárva a nyilvános kínálatból.":ready?null:(p.catalog_issue||"Hiányzó vagy hibás forrásár"),last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    });
    const {error}=await sb.from("vom_shop_products").upsert(payload,{onConflict:"supplier,supplier_product_id,variant"});
    if(error)throw error;done+=payload.length;status.textContent="Importálás: "+done+" / "+termeszetesPreview.length+" termék…";
@@ -199,7 +213,12 @@ $("importTermeszetes").addEventListener("click",async()=>{
    const {error:notificationError}=await sb.from("vom_shop_product_notifications").upsert(notifications,{onConflict:"supplier,supplier_product_id",ignoreDuplicates:true});
    if(notificationError)throw notificationError;
   }
-  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Újonnan felismert termék: "+newlyDiscovered.length+". Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
+  const missingIds=[...new Set(activeRows.filter(row=>!listedIds.has(row.supplier_product_id)).map(row=>row.id))];
+  for(let i=0;i<missingIds.length;i+=400){
+   const {error}=await sb.from("vom_shop_products").update({active:false,catalog_status:"needs_review",catalog_issue:"A termék már nem szerepel a Természetes.com teljes nyilvános kategóriakatalógusában.",updated_at:new Date().toISOString()}).in("id",missingIds.slice(i,i+400));
+   if(error)throw error;
+  }
+  status.textContent="Sikeres katalógusimport: "+done+" Természetes.com-termék. Újonnan felismert termék: "+newlyDiscovered.length+". A nyilvános katalógusból eltűnt, korábban aktív termék inaktiválva: "+missingIds.length+". Az ár nélküli/hibás árú termékek inaktív, ellenőrzendő állapotba kerültek. A foglalható termékek vevői ára a forrásár 90%-a; elszámolás: commission.";
   if(newlyDiscovered.length)await loadProductNotifications();
   termeszetesPreview=null;
  }catch(e){status.textContent="Importhiba "+done+" termék után: "+(e.message||"Ismeretlen hiba");}

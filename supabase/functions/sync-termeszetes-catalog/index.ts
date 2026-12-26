@@ -65,7 +65,74 @@ async function getAllUrls(): Promise<string[]> {
       for (const child of locs(xml)) if (!seenMaps.has(child) && queue.length < 30) queue.push(child);
     }
   }
-  return [...new Set(found)].filter(allowedUrl);
+  const unique=[...new Set(found)].filter(allowedUrl);
+  const seedCategories=[...new Set([...unique.filter(url=>/\/(?:sct|spl)\//i.test(new URL(url).pathname)),DOMAIN+"/en/sct/0/",DOMAIN+"/sct/0/",DOMAIN+"/"])];
+
+  // Pretty-URL categories are exposed by the site's top-level navigation.
+  // Read only the homepage navigation-like text links; never recursively crawl
+  // arbitrary internal links from product/category pages.
+  const categorySet=new Set(seedCategories);
+  const home=await limitedText(DOMAIN+"/",MAX_HTML,"text/html");
+  const homeImageHrefs=new Set<string>();
+  for(const match of home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)){if(/<img\b/i.test(match[2])){try{homeImageHrefs.add(new URL(match[1].replace(/&amp;/g,"&"),DOMAIN).href)}catch{}}}
+  const homeAnchors=[...home.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+  for(const match of homeAnchors){
+    const href=match[1].replace(/&amp;/g,"&");
+    const inner=match[2];
+    if(/<img\b/i.test(inner))continue;
+  try{if(homeImageHrefs.has(new URL(href,DOMAIN).href))continue}catch{}
+    const label=inner.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
+    if(!label)continue;
+    try{
+      const u=new URL(href,DOMAIN);
+      if(!allowedUrl(u.href)||u.pathname==="/"||/\.(?:jpg|jpeg|png|gif|webp|svg|pdf|zip|xml)$/i.test(u.pathname))continue;
+      if(/\/(?:cart|login|register|account|checkout|search|blog|news)(?:\/|$)/i.test(u.pathname))continue;
+      categorySet.add(u.href);
+    }catch{}
+  }
+  const queue=[...categorySet],seen=new Set<string>(),listed=new Set<string>();
+  let failed=0,truncated=false;
+  while(queue.length&&seen.size<1000){
+    const batch=queue.splice(0,8);
+    const pages=await Promise.all(batch.map(async url=>{
+      if(seen.has(url))return null;
+      seen.add(url);
+      try{return {url,html:await limitedText(url,MAX_HTML,"text/html")}}
+      catch{return {url,html:null}}
+    }));
+    for(const page of pages){
+      if(!page)continue;
+      if(!page.html){failed++;continue}
+      const anchors=[...page.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+        .map(match=>({raw:match[1].replace(/&amp;/g,"&"),inner:match[2]}));
+      const counts=new Map<string,number>();
+      for(const a of anchors){try{const u=new URL(a.raw,page.url);if(allowedUrl(u.href))counts.set(u.href,(counts.get(u.href)||0)+1)}catch{}}
+      // A product image must have a matching second textual link on the same
+      // listing page, or use the supplier's explicit /spd/ product route.
+      for(const a of anchors){
+        if(!/<img\b/i.test(a.inner))continue;
+        try{
+          const u=new URL(a.raw,page.url);
+          if(!allowedUrl(u.href))continue;
+          if(/\/spd\//i.test(u.pathname)||(counts.get(u.href)||0)>=2)listed.add(u.href);
+        }catch{}
+      }
+      // Only explicit category route formats are followed recursively.
+      for(const a of anchors){
+        try{
+          const u=new URL(a.raw,page.url);
+          if(!allowedUrl(u.href)||seen.has(u.href))continue;
+          if(/\/(?:sct|spl)\//i.test(u.pathname)&&!listed.has(u.href)){
+            if(queue.length<1000)queue.push(u.href);else truncated=true;
+          }
+        }catch{}
+      }
+    }
+  }
+  if(queue.length>0||truncated)throw new Error("Category traversal exceeded the 1000-page safety limit; refusing to import an incomplete public catalog.");
+  if(failed)throw new Error("Could not verify "+failed+" Természetes.com category pages; refusing unverified product imports.");
+  if(listed.size===0)throw new Error("No products were found in public category listings; refusing to treat an empty scan as a valid catalog.");
+  return [...listed];
 }
 function productNodes(value: unknown, out: Record<string, unknown>[]) {
   if (!value || typeof value !== "object") return;
@@ -80,6 +147,15 @@ function plain(v: unknown): string | null {
   if (typeof v === "number") return String(v);
   return null;
 }
+function allImages(v: unknown): string[] {
+  const values = Array.isArray(v) ? v : [v];
+  const urls = values.map((entry) => {
+    const value = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (entry as Record<string, unknown>).url : null;
+    if (typeof value !== "string") return null;
+    try { const u = new URL(value, DOMAIN); return u.protocol === "https:" ? u.href : null; } catch { return null; }
+  }).filter((value): value is string => !!value);
+  return [...new Set(urls)].slice(0, 20);
+}
 function firstImage(v: unknown): string | null {
   const raw = Array.isArray(v) ? v[0] : v;
   const value = typeof raw === "string" ? raw : raw && typeof raw === "object" ? (raw as Record<string, unknown>).url : null;
@@ -93,6 +169,7 @@ async function inspectPage(url: string) {
     for (const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
       try { productNodes(JSON.parse(m[1].trim()), nodes); } catch { /* malformed structured data */ }
     }
+    if (nodes.length === 0) throw new Error("No Product structured data found on the publicly listed product page; refusing an incomplete catalog scan.");
     const result = [];
     for (const p of nodes) {
       const offerValue = p.offers;
@@ -102,16 +179,16 @@ async function inspectPage(url: string) {
       const brand = brandValue && typeof brandValue === "object" ? plain((brandValue as Record<string, unknown>).name) : plain(brandValue);
       const price = Number(offer.price ?? offer.lowPrice ?? NaN);
       const currency = String(offer.priceCurrency ?? "").toUpperCase();
-      const sku = plain(p.sku) ?? plain(p.productID) ?? plain(p.mpn) ?? new URL(url).pathname.split("/").filter(Boolean).pop() ?? null;
+      const sku = plain(p.sku) ?? plain(p.productID) ?? plain(p.mpn);
       const name = plain(p.name);
-      if (!name || !sku) continue;
+      if (!name || !sku) throw new Error("A publicly listed product has no valid SKU/productID/MPN; refusing an incomplete catalog scan.");
       const source = plain(offer.url) ?? url;
       result.push({
         supplier: "termeszetes",
         supplier_product_id: sku,
         source_url: allowedUrl(new URL(source, DOMAIN).href) ? new URL(source, DOMAIN).href : url,
         name, brand, description: plain(p.description),
-        image_url: firstImage(p.image),
+        image_url: firstImage(p.image), image_urls: allImages(p.image),
         category: plain(offer.category) ?? plain(p.category),
         variant: "",
         supplier_price: Number.isFinite(price) && price > 0 && currency === "HUF" ? price : null,
@@ -123,6 +200,7 @@ async function inspectPage(url: string) {
         catalog_issue: Number.isFinite(price) && price > 0 && currency === "HUF" ? null : "Hiányzó, nulla vagy nem HUF pénznemű forrásár",
       });
     }
+    if (result.length === 0) throw new Error("No importable product records were extracted from the publicly listed product page; refusing an incomplete catalog scan.");
     return { url, products: result, error: null };
   } catch (e) {
     return { url, products: [], error: e instanceof Error ? e.message : "Page fetch failed" };

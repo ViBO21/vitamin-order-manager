@@ -527,22 +527,14 @@ $("vomChatForm").addEventListener("submit",e=>{e.preventDefault();const q=$("vom
 function priceInfo(p){if(p.customer_currency==="EUR"){const r=Number(rate||0),h=r?Number(p.customer_price)*r:null;return {main:h!==null?money(h):"Árfolyamra vár",sub:money(p.customer_price,"EUR")+" · EUR",huf:h}}return {main:money(p.customer_price,p.customer_currency),sub:p.supplier==="termeszetes"?"10% kedvezmény érvényesítve":"",huf:Number(p.customer_price)}}
 function renderCompare(){const dock=$("compareDock");dock.hidden=compareIds.size===0;$("compareItems").innerHTML=[...compareIds].map(id=>{const p=products.find(x=>x.id===id);return p?'<span class="compare-item">'+esc(p.name)+'</span>':''}).join("")}
 function searchSuggestionProducts(query){
- const normalize=value=>chatPlainText(value||"").toLocaleLowerCase("hu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
- const q=normalize(query),tokens=chatTokens(query);
- if(!q)return [];
- // Use the same broad substring matching as the catalogue grid first.
- // This prevents the dropdown from rejecting products already visible below.
- const ranked=products.map(p=>{
-  const name=normalize([p.name,p.brand,p.variant].filter(Boolean).join(" "));
-  const description=normalize(chatPlainText(p.description||""));
-  const searchable=name+" "+description;
-  const phraseHit=searchable.includes(q);
-  const tokenHits=tokens.filter(t=>searchable.split(/[^\\p{L}\\p{N}]+/u).some(w=>w===t||(t.length>=3&&w.startsWith(t)))).length;
-  const nameHits=tokens.filter(t=>name.split(/[^\\p{L}\\p{N}]+/u).some(w=>w===t||(t.length>=3&&w.startsWith(t)))).length;
-  const qualifies=phraseHit||(tokens.length>0&&tokenHits===tokens.length);
-  return {p,qualifies,score:nameHits*10+tokenHits+(phraseHit?20:0)};
- }).filter(x=>x.qualifies).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu"));
- return ranked.map(x=>x.p);
+ const normalize=value=>String(value||"").toLocaleLowerCase("hu").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+ const tokens=normalize(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+ if(!tokens.length)return [];
+ return products.map(p=>{
+  const hay=normalize([p.name,p.brand,p.variant,chatPlainText(p.description||"")].filter(Boolean).join(" "));
+  const hits=tokens.filter(token=>hay.includes(token)).length;
+  return {p,hits,score:hits*10+(normalize(p.name).includes(normalize(query))?20:0)};
+ }).filter(x=>x.hits===tokens.length).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"hu")).map(x=>x.p);
 }
 function renderSearchSuggestions(query){
  const panel=$("searchSuggestions"),q=String(query||"").trim();
@@ -556,7 +548,11 @@ function renderSearchSuggestions(query){
 }
 function renderProducts(){
  const q=$("search").value.toLowerCase(),k=$("category").value,b=$("brand").value,brandParam=new URLSearchParams(location.search).get("brand");
- let list=products.filter(p=>(!k||(p.shop_categories||[]).some(x=>x.slug===k))&&(!b||p.brand===b)&&(!brandParam||p.brand===brandParam)&&(!q||(p.name+" "+(p.brand||"")+" "+(p.variant||"")+" "+chatPlainText(p.description||"")).toLocaleLowerCase("hu").includes(q)));
+ const searchTokens=q.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
+ let list=products.filter(p=>(!k||(p.shop_categories||[]).some(x=>x.slug===k))&&(!b||p.brand===b)&&(!brandParam||p.brand===brandParam)&&(!searchTokens.length||searchTokens.every(token=>{
+  const hay=[p.name,p.brand,p.variant,chatPlainText(p.description||"")].filter(Boolean).join(" ").toLocaleLowerCase("hu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  return hay.includes(token);
+ })));
  const sort=$("sort")?.value||"name-asc";
  list.sort((a,b)=>sort==="name-desc"?b.name.localeCompare(a.name,"hu"):sort==="price-asc"?Number(a.customer_price)-Number(b.customer_price):sort==="price-desc"?Number(b.customer_price)-Number(a.customer_price):a.name.localeCompare(b.name,"hu"));
  $("resultCount").textContent=list.length+" termék";

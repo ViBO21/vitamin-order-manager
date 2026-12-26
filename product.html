@@ -208,8 +208,34 @@ headerSearch.addEventListener("focus",()=>{if(headerSearch.value.trim().length>=
 headerSearch.addEventListener("keydown",e=>{if(e.key==="Escape"){suggestions.hidden=true;return}if(e.key==="Enter"){e.preventDefault();e.stopPropagation();location.href="./shop.html?search="+encodeURIComponent(headerSearch.value.trim())}});
 suggestions.addEventListener("click",e=>{const item=e.target.closest("[data-suggestion-product]");if(item)location.href="./product.html?id="+encodeURIComponent(item.dataset.suggestionProduct)});
 document.addEventListener("click",e=>{if(!e.target.closest(".header-search"))suggestions.hidden=true});
-function shortDescription(raw){const text=String(raw||"").replace(/\r/g," ").replace(/\s+/g," ").trim();if(!text)return "";const cut=text.search(/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:|Tápanyag[- ]összetétel|Product Details|Ingredients\\s*(?:&|and)\\s*Allergens|How to use)/i);const summary=(cut>30?text.slice(0,cut):text).trim();return summary.length>420?summary.slice(0,417).replace(/\s+\S*$/,"")+"…":summary}
+function descriptionText(raw){
+ const source=String(raw||"");
+ if(!/<[a-z][\s\S]*>/i.test(source))return source;
+ const doc=new DOMParser().parseFromString(source,"text/html");
+ doc.querySelectorAll("script,style,iframe,object,embed,form,svg").forEach(el=>el.remove());
+ return doc.body.textContent||"";
+}
+function safeDescriptionHtml(raw){
+ const doc=new DOMParser().parseFromString(String(raw||""),"text/html");
+ const allowed=new Set(["P","BR","STRONG","B","EM","I","U","UL","OL","LI","H2","H3","H4","TABLE","THEAD","TBODY","TR","TH","TD","A"]);
+ const clean=node=>{
+  if(node.nodeType===Node.TEXT_NODE)return esc(node.textContent||"");
+  if(node.nodeType!==Node.ELEMENT_NODE)return "";
+  const el=node,tag=el.tagName;
+  const children=[...el.childNodes].map(clean).join("");
+  if(!allowed.has(tag))return children;
+  if(tag==="A"){
+   const href=el.getAttribute("href")||"";
+   if(href.startsWith("https://"))return '<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+children+'</a>';
+   return children;
+  }
+  return "<"+tag.toLowerCase()+">"+children+"</"+tag.toLowerCase()+">";
+ };
+ return [...doc.body.childNodes].map(clean).join("");
+}
+function shortDescription(raw){const text=descriptionText(raw).replace(/\r/g," ").replace(/\s+/g," ").trim();if(!text)return "";const cut=text.search(/(?:Termékleírás:|Összetevők és allergének:|Használati útmutató:|Tápanyag[- ]összetétel|Product Details|Ingredients\\s*(?:&|and)\\s*Allergens|How to use)/i);const summary=(cut>30?text.slice(0,cut):text).trim();return summary.length>420?summary.slice(0,417).replace(/\s+\S*$/,"")+"…":summary}
 function renderDescription(raw){
+ if(/<[a-z][\s\S]*>/i.test(String(raw||"")))return safeDescriptionHtml(raw);
  const lines=String(raw||"").replace(/\r/g,"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
  const idx=lines.findIndex(x=>/tápanyag[- ]összetétel/i.test(x));
  const renderText=arr=>arr.map(x=>/^[-•]/.test(x)?'<li>'+esc(x.replace(/^[-•]\s*/,""))+'</li>':'<p class="desc-paragraph">'+esc(x)+'</p>').join("");

@@ -9,6 +9,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Vitamin Order Manager</title>
 <script>
+/* The dedicated Vercel shop-preview must open the public storefront, not the internal order manager. */
+if(location.hostname.includes("vitamin-order-manager-shop-preview") && location.hostname.endsWith(".vercel.app")){
+  location.replace(new URL("./shop.html",location.href).href);
+}
+</script>
+<script>
 /* A dashboard fragmentum ne görgesse le automatikusan a fejlécet betöltéskor. */
 if(location.hash==="#dashboard")history.replaceState(null,"",location.pathname+location.search);
 </script>
