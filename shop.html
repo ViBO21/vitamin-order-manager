@@ -372,7 +372,44 @@ html{scroll-padding-top:150px}
   bottom:var(--vom-chat-visible-bottom, 12px);
  }
 }
-</style></head>
+</style><script>
+(()=>{
+ const translations={"Termékeink":"Products","Akciós ajánlatok":"Special offers","Árinformáció":"Pricing information","Kapcsolat":"Contact","Keressen terméknévre vagy márkára…":"Search by product or brand…","Kedvencek":"Favorites","Bejelentkezés":"Sign in","Kosár":"Cart","Termékeink　⌄":"Products　⌄","Vitaminok":"Vitamins","Sport és táplálékkiegészítők":"Sports nutrition & supplements","Élelmiszerek":"Food","Natúrkozmetikumok":"Natural cosmetics","Egészség és otthon":"Health & home","Vitaminok, egyszerűen.":"Vitamins made simple.","Minden kategória":"All categories","Minden gyártó":"All brands","Termékek":"Products","Név szerint (A–Z)":"Name (A–Z)","Név szerint (Z–A)":"Name (Z–A)","Ár szerint növekvő":"Price (low to high)","Ár szerint csökkenő":"Price (high to low)","Termékek betöltése…":"Loading products…","A kosár üres.":"Your cart is empty.","Tájékoztató végösszeg":"Estimated total","Név *":"Name *","Telefonszám":"Phone number","Megjegyzés":"Note","Foglalás elküldése":"Submit reservation","Összehasonlítás":"Compare","Törlés":"Remove","Lépj be a vásárlói fiókodba, vagy hozz létre egyet.":"Sign in to your account or create one.","Teljes név":"Full name","E-mail-cím":"Email address","Jelszó":"Password","Kijelentkezés":"Sign out","Még nincs fiókod? Regisztráció":"No account yet? Sign up","Regisztráció":"Sign up","💬 Segíthetek?":"💬 Need help?","VOM termékasszisztens":"VOM product assistant","Segítek eligazodni a kínálatban":"I can help you explore our products","Küldés":"Send","A válaszok a webshop aktuális termékkatalógusából készülnek.":"Answers are based on the webshop's current product catalogue.","Főoldal":"Home","Termék":"Product","Termékadatok betöltése…":"Loading product details…","Rövid leírás":"Short description","Részletes termékinformációk":"Detailed product information","Ár és foglalás":"Price & reservation","Válaszd ki a kiszerelést":"Choose a size","Kosárba":"Add to cart","Kosár megtekintése":"View cart","Nyomtatás":"Print","Megosztás e-mailben":"Share by email","Kérdés a termékről":"Ask about this product","Árfolyamra vár":"Waiting for exchange rate","A termék rövid leírása jelenleg nem érhető el.":"The product description is currently unavailable.","Nincs termékkép":"No product image","Nincs megjeleníthető termék.":"No products to display.","Nincs pontos terméktalálat. Próbálj másik kifejezést.":"No exact product match. Try another search term.","A terméklista jelenleg nem tölthető be.":"The product list is currently unavailable.","Termékkategóriák":"Product categories","Minden termék":"All products","Szűrők törlése":"Clear filters","Név szerint: A–Z":"Name: A–Z","Név szerint: Z–A":"Name: Z–A","Ár szerint: növekvő":"Price: low to high","Ár szerint: csökkenő":"Price: high to low","Állapot":"Status","Minden állapot":"All statuses","Előnézeti mód":"Preview mode","VOM · Elérhető egészség – termékfoglalás egyszerűen, személyes egyeztetéssel.":"VOM · Accessible health – easy product reservations with personal follow-up.","Szia! Miben segíthetek? Kérdezhetsz termékekről, márkákról vagy kategóriákról. Vagy írd be, hogy „Ádám”, ha velem szeretnél chatelni.":"Hi! How can I help? Ask about products, brands or categories. Or type “Ádám” if you'd like to contact me.","Írd be a kérdésed…":"Type your question…","Lépj be vagy hozz létre vásárlói fiókot.":"Sign in or create a customer account.","Legalább 8 karakter":"At least 8 characters","Vásárlói fiók":"Customer account","Sikeres":"Successful","Hiba":"Error","Kosárba téve ✓":"Added to cart ✓","A termék bekerült a kosárba":"The product has been added to your cart","A kosár legfeljebb 50 különböző terméket tartalmazhat.":"Your cart can contain up to 50 different products.","A böngésző nem engedte a kosár mentését.":"Your browser did not allow the cart to be saved."};
+ const key="vom_shop_language";
+ let language=localStorage.getItem(key)==="en"?"en":"hu";
+ const excluded=".description,.product-description,.supplier-description,[data-no-translate],script,style,svg";
+ function translateText(value){
+  if(language!=="en")return value;
+  let out=value;
+  Object.keys(translations).sort((a,b)=>b.length-a.length).forEach(hu=>{if(out.includes(hu))out=out.split(hu).join(translations[hu])});
+  return out;
+ }
+ function walk(root){
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(node=>{if(node.parentElement?.closest(excluded))return;const original=node.__vomHu??node.nodeValue;if(node.__vomHu===undefined)node.__vomHu=original;node.nodeValue=language==="en"?translateText(original):original});
+  root.querySelectorAll?.("input[placeholder],textarea[placeholder],[aria-label],title").forEach(el=>{
+   ["placeholder","aria-label","title"].forEach(attr=>{if(!el.hasAttribute(attr))return;const prop="__vom_"+attr;if(el[prop]===undefined)el[prop]=el.getAttribute(attr);el.setAttribute(attr,language==="en"?translateText(el[prop]):el[prop])});
+  });
+ }
+ function addSwitcher(){
+  if(document.getElementById("vomLanguageSwitcher"))return;
+  const actions=document.querySelector(".account-actions");if(!actions)return;
+  const wrap=document.createElement("div");wrap.id="vomLanguageSwitcher";wrap.className="vom-language-switcher";
+  wrap.innerHTML='<button type="button" data-lang="hu">HU</button><span>|</span><button type="button" data-lang="en">EN</button>';
+  actions.prepend(wrap);
+  wrap.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{language=btn.dataset.lang;localStorage.setItem(key,language);document.documentElement.lang=language;apply()}));
+ }
+ function apply(){document.documentElement.lang=language;addSwitcher();walk(document.body);document.querySelectorAll("#vomLanguageSwitcher button").forEach(b=>b.classList.toggle("active",b.dataset.lang===language));}
+ const style=document.createElement("style");style.textContent="#vomLanguageSwitcher{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:#77857a}#vomLanguageSwitcher button{border:1px solid #dce5de;background:#fff;color:#425247;border-radius:8px;padding:7px 9px;font-weight:750;cursor:pointer}#vomLanguageSwitcher button.active{background:#e8f5ed;border-color:#43bd78;color:#176b40}@media(max-width:850px){#vomLanguageSwitcher{gap:3px}#vomLanguageSwitcher button{padding:6px 7px}}";
+ document.head.appendChild(style);
+ const observer=new MutationObserver(records=>{for(const r of records)r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){if(language==="en"&&!n.parentElement?.closest(excluded)){n.__vomHu=n.nodeValue;n.nodeValue=translateText(n.nodeValue)}}else if(n.nodeType===Node.ELEMENT_NODE)walk(n)})});
+ observer.observe(document.body,{childList:true,subtree:true});
+ window.VOMSetLanguage=lang=>{language=lang==="en"?"en":"hu";localStorage.setItem(key,language);apply()};
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();
+})();
+</script></head>
 <body><main class="wrap">
 <header class="top"><div class="utility-bar"><a href="#catalog">Termékeink</a><a href="#catalog">Akciós ajánlatok</a><a href="#rateInfo">Árinformáció</a><a href="#footer">Kapcsolat</a></div><div class="masthead"><a class="brand vom-brand" href="./shop.html" aria-label="VOM – Elérhető egészség"><img src="./logo.svg" alt="VOM – Elérhető egészség"></a><div class="header-search"><input id="headerSearch" type="search" autocomplete="off" placeholder="Keressen terméknévre vagy márkára…"><span class="search-mark">⌕</span><div id="searchSuggestions" class="search-suggestions" hidden role="listbox" aria-label="Keresési javaslatok"></div></div><div class="account-actions"><a class="header-action" href="#favorites" aria-label="Kedvencek"><span style="font-size:25px">♡</span><span class="action-label">Kedvencek</span></a><button class="header-action" id="authButton" type="button"><span style="font-size:25px">♙</span><span class="action-label">Bejelentkezés</span></button><a class="header-action cart-header-action" href="#cart" aria-label="Kosár"><svg class="header-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><span class="action-label">Kosár</span><span id="headerCartCount" class="header-cart-count">0</span></a></div></div><nav class="main-nav"><a href="#catalog">Termékeink　⌄</a><a href="#catalog">Vitaminok</a><a href="#catalog">Sport és táplálékkiegészítők</a><a href="#catalog">Élelmiszerek</a><a href="#catalog">Natúrkozmetikumok</a><a href="#catalog">Egészség és otthon</a></nav></header><div id="categoryChips" class="category-chips" aria-label="Termékkategóriák"></div>
 <section class="intro" id="catalog"><h1>Vitaminok, egyszerűen.</h1><p>Válogass a termékek között, tedd őket a kosárba, és küldd el a foglalásodat. Ez még nem végleges megrendelés – a beszerzést külön egyeztetjük.</p></section>
