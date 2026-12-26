@@ -65,6 +65,7 @@ test('shop loads products and provides category and brand filters without exposi
   await mockShopBackend(page);
   await page.goto('../shop.html');
 
+  await expect(page.locator('.intro')).toContainText('TESZT KÖRNYEZET');
   await expect(page.locator('.card')).toHaveCount(2);
   await expect(page.locator('#category option')).toHaveCount(3);
   await expect(page.locator('#brand option')).toHaveCount(3);
