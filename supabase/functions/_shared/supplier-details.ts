@@ -92,7 +92,7 @@ function canonicalTitle(label: string): string {
 function extractShopifyAccordionSections(html: string): string[] {
   const sections: string[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(/<collapsible-row\b[^>]*>([\s\S]*?)<\/collapsible-row>/gi)) {
+  for (const match of html.matchAll(/<collapsible-row\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/collapsible-row>/gi)) {
     const block = match[1];
     const summary = block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1];
     const panelOpening = block.match(/<div\b(?=[^>]*\bclass\s*=\s*["'][^"']*(?:accordion__content|collapsible__content)[^"']*["'])[^>]*>/i)?.[0];
@@ -165,7 +165,7 @@ export function extractSupplierSections(html: string): string | null {
   const shopifySections = [...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)];
   if (shopifySections.length) {
     const result = shopifySections.join("\n");
-    return isValidSupplierDescription(result) ? result : null;
+    return !isPageChromeDescription(result) && isValidSupplierDescription(result) ? result : null;
   }
 
   const controls: string[] = [];
@@ -201,5 +201,5 @@ export function extractSupplierSections(html: string): string | null {
     sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
   }
   const result = sections.length ? sections.join("\n") : null;
-  return isValidSupplierDescription(result) ? result : null;
+  return !isPageChromeDescription(result) && isValidSupplierDescription(result) ? result : null;
 }
