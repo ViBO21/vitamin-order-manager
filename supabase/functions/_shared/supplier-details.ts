@@ -36,6 +36,11 @@ function elementAt(html: string, id: string): string | null {
   return null;
 }
 const INVALID_CONTENT = /(?:this content is protected|please log in with your customer account|log in with your customer account to continue|password protected|customer login required)/i;
+const PAGE_CHROME_CONTENT = /(?:skip to content|shop by goal|subscribe\\s*&\\s*save|join our newsletter|country\\s*\\/\\s*region|sign up now)/i;
+/** Reject Shopify theme/page-shell HTML mistakenly returned as a product body. */
+export function isPageChromeDescription(value: string | null | undefined): boolean {
+  return !!value && PAGE_CHROME_CONTENT.test(textOnly(value));
+}
 export function isRejectedSupplierContent(value: string | null | undefined): boolean {
   if (!value) return false;
   const text = textOnly(value);
