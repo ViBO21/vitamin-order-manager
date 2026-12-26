@@ -385,3 +385,30 @@ Deno.test("rejects page chrome even when a non-product accordion has enough text
   `;
   assert(extractSupplierSections(homepage) === null);
 });
+
+Deno.test("deduplicates the same Shopify product accordion found by both extractors", () => {
+  const panel = `
+    <div class="product__accordion">
+      <details>
+        <summary>Product Details</summary>
+        <div class="accordion__content rte" id="duplicate-details">
+          <h3>Daily Vitamin Blend</h3>
+          <p>This detailed product description is intentionally repeated in two theme wrappers to test parser deduplication.</p>
+        </div>
+      </details>
+    </div>
+    <collapsible-row class="product__accordion accordion">
+      <details>
+        <summary>Product Details</summary>
+        <div class="accordion__content rte" id="duplicate-details-two">
+          <h3>Daily Vitamin Blend</h3>
+          <p>This detailed product description is intentionally repeated in two theme wrappers to test parser deduplication.</p>
+        </div>
+      </details>
+    </collapsible-row>
+  `;
+  const result = extractSupplierSections(panel);
+  assert(result !== null);
+  const occurrences = result.split("This detailed product description is intentionally repeated").length - 1;
+  assertEquals(occurrences, 1);
+});
