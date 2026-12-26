@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { extractSupplierSections, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isPageChromeDescription, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
 import webpush from "npm:web-push@3.6.7";
 
 const SHOP = "https://www.termeszetes.com";
@@ -146,7 +146,7 @@ function extractVnsDescription(html:string,shortDescription:string|null){
  // lists and tables. Never flatten headings or invent missing sections.
  const extracted=extractSupplierSections(html);
  if(extracted)return extracted;
- if(isRejectedSupplierContent(html)||isRejectedSupplierContent(shortDescription))return null;
+ if(isRejectedSupplierContent(html)||isRejectedSupplierContent(shortDescription)||isPageChromeDescription(shortDescription))return null;
  return shortDescription?.trim()||null;
 }
 async function scanVns(admin:any,cursor:number,baselineComplete:boolean){
@@ -227,7 +227,7 @@ async function enrichVnsDescriptions(admin:any){
      if(updateError)throw updateError;
      return "updated";
     }
-    if(isRejectedSupplierContent(shortDescription)){
+    if(isRejectedSupplierContent(shortDescription)||isPageChromeDescription(shortDescription)){
      const {error:clearError}=await admin.from("vom_shop_products").update({description:null,updated_at:now()}).eq("supplier","vitaminsandshakes").eq("source_url",url);
      if(clearError)throw clearError;
      return "cleared";
@@ -268,7 +268,7 @@ async function upsertProducts(admin:any,products:Record<string,unknown>[],baseli
   for(const p of data||[]){const key=String(p.supplier_product_id)+"|"+String(p.variant||"");existing.add(key);if(p.description)existingDescriptions.set(key,String(p.description))}
  }
  const fresh=products.filter(p=>!existing.has(String(p.supplier_product_id)+"|"+String(p.variant||"")));
- const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=isValidSupplierDescription(old);const incomingIsStructured=isValidSupplierDescription(incoming);return old&&!isRejectedSupplierContent(old)&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
+ const enriched=products.map(p=>{const old=existingDescriptions.get(String(p.supplier_product_id)+"|"+String(p.variant||""));const incoming=String(p.description||"");const oldIsStructured=isValidSupplierDescription(old);const incomingIsStructured=isValidSupplierDescription(incoming);const oldIsPolluted=isPageChromeDescription(old)||isRejectedSupplierContent(old);return old&&!oldIsPolluted&&(oldIsStructured&&!incomingIsStructured||old.length>incoming.length&&!incomingIsStructured)?{...p,description:old}:p});
  for(let i=0;i<enriched.length;i+=400){const {error}=await admin.from("vom_shop_products").upsert(enriched.slice(i,i+400),{onConflict:"supplier,supplier_product_id,variant"});if(error)throw error}
  if(fresh.length){
   const unique=new Map<string,Record<string,unknown>>();
