@@ -863,7 +863,7 @@ const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const empty=x=>`<div class="empty">${x}</div>`;
 
-const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
+const validTabs=["dashboard","orders","shopReservations","reorders","reminders","customers","products","stats","backup"];
 const navigationHistory=[];
 const forwardHistory=[];
 const tabScrollPositions=new Map();
