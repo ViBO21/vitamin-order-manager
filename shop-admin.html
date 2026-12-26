@@ -18,7 +18,7 @@
 <section class="panel"><div class="toolbar"><input id="search" placeholder="Keresés név, e-mail vagy rendelési kód alapján"><select id="filter"><option value="">Minden státusz</option><option>Új</option><option>Ellenőrzés alatt</option><option>Beszerzés alatt</option><option>Megrendelve</option><option>Teljesítve</option><option>Elutasítva</option></select><button class="btn secondary" id="refresh">Frissítés</button></div><div id="status" class="muted" style="margin-top:12px">Betöltés…</div></section>
 <div id="reservations" class="list"></div></main>
 <script>
-const SUPABASE_URL="https://sygxbenfjjpwubilncat.supabase.co",SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb",sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
+const SUPABASE_URL="https://ocfktmzyriqbgckhnnji.supabase.co",SUPABASE_ANON_KEY="sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi",sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
 const statuses=["Új","Ellenőrzés alatt","Beszerzés alatt","Megrendelve","Teljesítve","Elutasítva"];let rows=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
