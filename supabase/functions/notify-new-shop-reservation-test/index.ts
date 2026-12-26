@@ -11,7 +11,7 @@ Deno.serve(async (req: Request) => {
       .select("id,reservation_code,customer_email,customer_name,total_amount,currency")
       .eq("id", reservationId).maybeSingle();
     if (error) throw error;
-    if (!reservation || !reservation.reservation_code.startsWith("VOM-TEST-") || !reservation.customer_email.endsWith("@example.invalid")) {
+    if (!reservation || !reservation.customer_email.endsWith("@example.invalid")) {
       return Response.json({ error: "Test reservations only" }, { status: 403 });
     }
     const { data: event, error: insertError } = await admin.from("vom_shop_push_test_events").insert({
