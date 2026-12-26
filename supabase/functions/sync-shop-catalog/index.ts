@@ -186,7 +186,7 @@ async function enrichVnsDescriptions(admin:any){
   if(!data||data.length<pageSize)break;
  }
  const byUrl=new Map<string,string>();
- for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"");if(!url||isValidSupplierDescription(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
+ for(const row of rows){const url=String(row.source_url||"");const desc=String(row.description||"").trim();if(!url||!desc||isValidSupplierDescription(desc))continue;if(!byUrl.has(url))byUrl.set(url,desc)}
  // Rotate the batch on every 15-minute slot. A failed or unrecognized page
  // therefore cannot pin enrichment to the same first eight URLs forever.
  const entries=[...byUrl.entries()];
