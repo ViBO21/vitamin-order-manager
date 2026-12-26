@@ -444,7 +444,7 @@ header.top #categoryChips{position:relative!important;top:auto!important;display
 </style>
 <style>
 /* Category shortcuts stay in normal page flow; selecting one must not pin or float them */
-header.top{position:relative!important;top:auto!important;box-shadow:none!important}
+header.top{position:sticky!important;top:0!important;z-index:1000!important;box-shadow:0 5px 18px rgba(20,35,28,.08)!important}
 #categoryChips.category-chips{position:static!important;top:auto!important;display:flex!important;visibility:visible!important;opacity:1!important}
 @media(min-width:851px){#categoryChips.category-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:850px){#categoryChips.category-chips{display:flex!important;flex-flow:row nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;margin:10px 0 18px!important;padding:2px 1px 9px!important}}
