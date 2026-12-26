@@ -43,6 +43,10 @@ test('Vitamins & Shakes product page renders all supplier sections visibly inlin
   });
 
   await page.goto('../product.html?id=vns-personal-kit');
+  const short = page.locator('.short-description');
+  await expect(short).toContainText('This personal vitamin kit is a 30 day supply');
+  await expect(short).not.toContainText('<h2>');
+  await expect(short).not.toContainText('<ul>');
   await expect(page.locator('.supplier-detail-tab')).toHaveCount(0);
   await expect(page.locator('[data-detail-panel]')).toHaveCount(0);
   const details = page.locator('.description');
