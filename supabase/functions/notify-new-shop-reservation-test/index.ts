@@ -1,8 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const TEST_TRIGGER_TOKEN = "1xcRdLFGPSO5wpxEmoOg5_mI8TCC4G7sDVIlyxlojb4";
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (req.headers.get("x-test-trigger-secret") !== TEST_TRIGGER_TOKEN) return new Response("Unauthorized", { status: 401 });
   try {
     const { reservation_id: reservationId } = await req.json();
     if (typeof reservationId !== "string") return Response.json({ error: "reservation_id required" }, { status: 400 });
@@ -11,15 +9,15 @@ Deno.serve(async (req: Request) => {
       .select("id,reservation_code,customer_email,customer_name,total_amount,currency")
       .eq("id", reservationId).maybeSingle();
     if (error) throw error;
-    if (!reservation || !reservation.customer_email.endsWith("@example.invalid")) {
+    if (!reservation || !reservation.reservation_code.startsWith("VOM-TEST-") || !reservation.customer_email.endsWith("@example.invalid")) {
       return Response.json({ error: "Test reservations only" }, { status: 403 });
     }
-    const { data: event, error: insertError } = await admin.from("vom_shop_push_test_events").insert({
+    const { data: event, error: insertError } = await admin.from("vom_shop_push_test_events").upsert({
       reservation_id: reservation.id, reservation_code: reservation.reservation_code,
       recipient: "test-recipient@example.invalid", title: "Teszt webshop rendelés",
       body: `${reservation.customer_name} · ${Number(reservation.total_amount).toLocaleString("hu-HU")} ${reservation.currency}`,
       delivery_mode: "simulated", delivered_at: new Date().toISOString()
-    }).select("id,reservation_id,reservation_code,recipient,title,body,delivery_mode,delivered_at").single();
+    }, { onConflict: "reservation_id" }).select("id,reservation_id,reservation_code,recipient,title,body,delivery_mode,delivered_at").single();
     if (insertError) throw insertError;
     return Response.json({ ok: true, deliveryMode: "simulated", event });
   } catch (error) {
