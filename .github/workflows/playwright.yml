@@ -43,6 +43,17 @@ jobs:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
         run: npm run test:e2e
+      - name: Package isolated test preview
+        if: always()
+        run: git archive --format=zip --output=vom-isolated-checkout-preview.zip HEAD
+      - name: Upload isolated test preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vom-isolated-checkout-preview
+          path: vom-isolated-checkout-preview.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
