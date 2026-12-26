@@ -96,7 +96,21 @@ async function allProductUrls(){
  return listedProducts;
 }
 function productNodes(v:unknown,out:Record<string,unknown>[]){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)productNodes(x,out);return}const o=v as Record<string,unknown>;const t=Array.isArray(o["@type"])?o["@type"]:[o["@type"]];if(t.some(x=>String(x).toLowerCase()==="product"))out.push(o);for(const x of Object.values(o))productNodes(x,out)}
-const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?v.trim():typeof v==="number"?String(v):null;
+function decodeHtmlEntities(value:string):string {
+ return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|#39);/gi,(entity,code:string)=>{
+  const key=code.toLowerCase();
+  if(key==="amp")return "&";
+  if(key==="lt")return "<";
+  if(key==="gt")return ">";
+  if(key==="quot")return '"';
+  if(key==="apos"||key==="#39")return "'";
+  if(key==="nbsp")return " ";
+  const numeric=key.startsWith("#x")?parseInt(key.slice(2),16):key.startsWith("#")?parseInt(key.slice(1),10):NaN;
+  if(!Number.isFinite(numeric)||numeric<0||numeric>0x10ffff||(numeric>=0xd800&&numeric<=0xdfff))return entity;
+  try{return String.fromCodePoint(numeric)}catch{return entity}
+ });
+}
+const plain=(v:unknown):string|null=>typeof v==="string"&&v.trim()?decodeHtmlEntities(v.trim()):typeof v==="number"?String(v):null;
 function imageUrls(v:unknown){const values=Array.isArray(v)?v:[v];const out:string[]=[];for(const x of values){const s=typeof x==="string"?x:x&&typeof x==="object"?(x as Record<string,unknown>).url:null;if(typeof s!=="string")continue;try{const u=new URL(s,SHOP);if(u.protocol==="https:"&&!out.includes(u.href))out.push(u.href)}catch{}}return out.slice(0,12)}
 function imageUrl(v:unknown){return imageUrls(v)[0]??null}
 async function inspectTerme(url:string){
