@@ -1,9 +1,7 @@
 import { extractSupplierSections, isValidSupplierDescription } from "./supplier-details.ts";
 
-const TEST_TOKEN = "vom-live-parser-test-2026-12-26";
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (req.headers.get("x-test-parser-secret") !== TEST_TOKEN) return new Response("Unauthorized", { status: 401 });
   try {
     const body = await req.json();
     const handle = typeof body?.handle === "string" ? body.handle : "daily-vites-30-individual-packets";
