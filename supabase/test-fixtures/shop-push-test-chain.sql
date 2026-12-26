@@ -28,8 +28,7 @@ security definer
 set search_path = public, net, pg_temp
 as $$
 begin
-  if new.reservation_code like 'VOM-TEST-%'
-     and new.customer_email like '%@example.invalid' then
+  if new.customer_email like '%@example.invalid' then
     perform net.http_post(
       url := 'https://ocfktmzyriqbgckhnnji.supabase.co/functions/v1/notify-new-shop-reservation-test',
       headers := jsonb_build_object(
@@ -50,6 +49,6 @@ create trigger trg_notify_owner_new_shop_reservation_test
 after insert on public.vom_shop_reservations
 for each row execute function public.notify_owner_new_shop_reservation_test();
 
--- Verification after inserting a VOM-TEST-* reservation with an @example.invalid email:
+-- Verification after checkout with an @example.invalid email:
 -- select * from public.vom_shop_push_test_events order by created_at desc;
 -- select status_code, content from net._http_response order by created desc limit 10;
