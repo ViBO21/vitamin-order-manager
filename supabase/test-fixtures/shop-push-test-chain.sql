@@ -13,7 +13,8 @@ create table if not exists public.vom_shop_push_test_events (
   body text not null,
   delivery_mode text not null check (delivery_mode = 'simulated'),
   delivered_at timestamptz not null default now(),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (reservation_id)
 );
 alter table public.vom_shop_push_test_events enable row level security;
 revoke all on public.vom_shop_push_test_events from anon, authenticated;
@@ -33,8 +34,7 @@ begin
       url := 'https://ocfktmzyriqbgckhnnji.supabase.co/functions/v1/notify-new-shop-reservation-test',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'apikey', 'sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi',
-        'x-test-trigger-secret', '1xcRdLFGPSO5wpxEmoOg5_mI8TCC4G7sDVIlyxlojb4'
+        'apikey', 'sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi'
       ),
       body := jsonb_build_object('reservation_id', new.id),
       timeout_milliseconds := 10000
