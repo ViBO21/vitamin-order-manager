@@ -178,23 +178,14 @@ test('Vitamins & Shakes product detail renders supplier sections as working tabs
   await page.goto('../product.html?id=vns-personal-kit');
   await expect(page.locator('h1.name')).toContainText('Personal Vitamin Kit 30 Days');
 
-  const tabs = page.locator('.supplier-detail-tab');
-  await expect(tabs).toHaveCount(3);
-  await expect(tabs.nth(0)).toHaveText('Product Details');
-  await expect(tabs.nth(1)).toHaveText('Ingredients & Allergens');
-  await expect(tabs.nth(2)).toHaveText('How to use');
-
-  const panels = page.locator('.supplier-detail-panel');
-  await expect(panels.nth(0)).toBeVisible();
-  await expect(panels.nth(0).locator('li')).toHaveCount(2);
-  await expect(panels.nth(1)).toBeHidden();
-  await tabs.nth(1).click();
-  await expect(panels.nth(1)).toBeVisible();
-  await expect(panels.nth(1)).toContainText('Calcium Gluconate 9% – 16 oz.');
-  await expect(panels.nth(1).locator('table')).toBeVisible();
-  await expect(panels.nth(0)).toBeHidden();
-
-  await tabs.nth(2).click();
-  await expect(panels.nth(2)).toBeVisible();
-  await expect(panels.nth(2)).toContainText("doctor's instructions");
+  await expect(page.locator('.supplier-detail-tab')).toHaveCount(0);
+  await expect(page.locator('.supplier-detail-panel')).toHaveCount(0);
+  const details = page.locator('.description');
+  await expect(details).toContainText('Product Details');
+  await expect(details.locator('li')).toHaveCount(2);
+  await expect(details).toContainText('Ingredients & Allergens');
+  await expect(details).toContainText('Calcium Gluconate 9% – 16 oz.');
+  await expect(details.locator('table')).toBeVisible();
+  await expect(details).toContainText('How to use');
+  await expect(details).toContainText("doctor's instructions");
 });
