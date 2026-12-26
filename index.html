@@ -715,6 +715,37 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 #mb .reminder-completed-label #completed:checked::after{
   content:"✓";display:block;color:#fff;font-size:17px;font-weight:800;line-height:1;
 }
+
+/* Webshop reservations: balanced toolbar and clearer empty state */
+.shop-reservations-card{padding:22px}
+.shop-reservations-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:20px}
+.shop-reservations-head>div{min-width:0;max-width:760px}
+.shop-reservations-head h2{font-size:21px;letter-spacing:-.3px}
+.shop-reservations-head p{margin:8px 0 0;line-height:1.55;max-width:680px}
+.shop-reservations-head #refreshShopReservations{flex:0 0 auto;min-height:44px;padding-inline:18px}
+.shop-reservation-tools{display:grid;grid-template-columns:minmax(260px,1.35fr) minmax(210px,.8fr) auto;gap:12px;align-items:end;margin:0 0 18px;padding:15px;background:#111a14;border:1px solid #2b3d30;border-radius:13px}
+.shop-reservation-tools>input{min-width:0}
+.shop-reservation-tools .order-filter-field{min-width:0;display:grid;gap:6px}
+.shop-reservation-tools .order-filter-label{font-size:10px;font-weight:800;letter-spacing:1.1px;color:var(--m)}
+.shop-reservation-tools #shopReservationCount{align-self:center;white-space:nowrap;color:var(--m);font-size:13px}
+#shopReservationList{gap:12px}
+#shopReservationList>.empty{padding:38px 18px;border:1px dashed #3b5744;border-radius:13px;background:#111a14;color:#b8c8bc}
+#shopReservationList details.item{padding:15px 17px;border:1px solid #304235;border-radius:13px;background:#111a14}
+#shopReservationList details.item[open]{border-color:#477b55;background:#142219}
+#shopReservationList details.item summary{list-style:none;gap:16px}
+#shopReservationList details.item summary::-webkit-details-marker{display:none}
+#shopReservationList details.item summary>span:first-child{min-width:0}
+#shopReservationList details.item summary>span:last-child{justify-content:flex-end}
+@media(max-width:760px){
+ .shop-reservations-card{padding:15px}
+ .shop-reservations-head{align-items:stretch;flex-direction:column;gap:13px}
+ .shop-reservations-head #refreshShopReservations{width:100%}
+ .shop-reservation-tools{grid-template-columns:minmax(0,1fr);padding:12px}
+ .shop-reservation-tools #shopReservationCount{white-space:normal}
+ #shopReservationList details.item summary{align-items:flex-start;flex-direction:column}
+ #shopReservationList details.item summary>span:last-child{justify-content:space-between;width:100%}
+}
+
 </style>
 
 <style>
@@ -814,7 +845,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 <input type="hidden" id="orderSort" value="newest">
 <div class="order-filter-field"><span class="order-filter-label">RENDEZÉS</span><div class="customer-sort"><button type="button" id="orderSortToggle" class="customer-sort-toggle" aria-haspopup="listbox" aria-expanded="false">Legújabb elöl <span aria-hidden="true">⌄</span></button><div id="orderSortMenu" class="customer-sort-menu hidden" role="listbox" aria-label="Rendelések rendezése"><button type="button" role="option" aria-selected="true" data-sort="newest">Legújabb elöl</button><button type="button" role="option" aria-selected="false" data-sort="oldest">Legrégebbi elöl</button><button type="button" role="option" aria-selected="false" data-sort="low">Összeg szerint: növekvő</button><button type="button" role="option" aria-selected="false" data-sort="high">Összeg szerint: csökkenő</button></div></div></div>
 <button type="button" class="btn-edit" id="orderFilterReset">Szűrők törlése</button><small id="orderResultCount" class="muted" aria-live="polite"></small></div><div id="olist" class="list"></div></div></section>
-  <section id="shopReservations" class="hidden"><div class="card"><div class="head"><div><h2>Webshopfoglalások</h2><p class="muted">A webshopból érkező vevői igények. Ezek még nem kerülnek automatikusan a normál rendelésállományba.</p></div><button type="button" class="btn-edit" id="refreshShopReservations">Frissítés</button></div><div class="list-tools order-list-tools"><input id="shopReservationSearch" type="search" placeholder="Keresés név, e-mail vagy azonosító alapján…"><div class="order-filter-field"><span class="order-filter-label">ÁLLAPOT</span><select id="shopReservationStatus" class="input"><option value="">Minden állapot</option><option value="Új">Új</option><option value="Feldolgozás alatt">Feldolgozás alatt</option><option value="Megrendelve">Megrendelve</option><option value="Teljesítve">Teljesítve</option><option value="Törölve">Törölve</option></select></div><small id="shopReservationCount" class="muted" aria-live="polite"></small></div><div id="shopReservationList" class="list"></div></div></section>
+  <section id="shopReservations" class="hidden"><div class="card shop-reservations-card"><div class="head shop-reservations-head"><div><h2>Webshopfoglalások</h2><p class="muted">A webshopból érkező vevői igények. Ezek még nem kerülnek automatikusan a normál rendelésállományba.</p></div><button type="button" class="btn-edit" id="refreshShopReservations">Frissítés</button></div><div class="list-tools shop-reservation-tools"><input id="shopReservationSearch" type="search" placeholder="Keresés név, e-mail vagy azonosító alapján…"><div class="order-filter-field"><span class="order-filter-label">ÁLLAPOT</span><select id="shopReservationStatus" class="input"><option value="">Minden állapot</option><option value="Új">Új</option><option value="Feldolgozás alatt">Feldolgozás alatt</option><option value="Megrendelve">Megrendelve</option><option value="Teljesítve">Teljesítve</option><option value="Törölve">Törölve</option></select></div><small id="shopReservationCount" class="muted" aria-live="polite"></small></div><div id="shopReservationList" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><details id="reorderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reorder-list-tools"><input id="reorderSearch" type="search" placeholder="Keresés ügyfél vagy termék neve alapján..."><div class="order-filter-field"><label class="order-filter-label" for="reorderCustomerFilter">ÜGYFÉL</label><select id="reorderCustomerFilter"><option value="">Minden ügyfél</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderProductFilter">TERMÉK</label><select id="reorderProductFilter"><option value="">Minden termék</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderStatusFilter">ÁLLAPOT</label><select id="reorderStatusFilter"><option value="">Minden állapot</option><option value="upcoming">Közelgő</option><option value="today">Ma esedékes</option><option value="overdue">Lejárt</option><option value="recorded">Rendelés rögzítve</option></select></div><button type="button" class="btn-edit" id="reorderFilterReset">Szűrők törlése</button><small id="reorderResultCount" class="muted" aria-live="polite"></small></div></details><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button type="button" class="primary" id="addReminderFromPage">＋ Új emlékeztető</button></div>
 <details id="reminderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reminder-list-tools">
