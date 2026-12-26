@@ -757,6 +757,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
     <nav class="tabs" id="mainNav" aria-label="Főmenü">
       <button class="active" data-tab="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Áttekintés</span></button>
       <button data-tab="orders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3H7zM5 6h14v15H5zM8 11h8M8 15h8"/></svg><span>Rendelések</span></button>
+      <button data-tab="shopReservations"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-1.5 12h-15zM7 8l2-5h6l2 5M9 12v4M15 12v4"/></svg><span>Webshopfoglalások</span></button>
       <button data-tab="reorders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg><span>Hamarosan újrarendelendő</span></button>
       <button data-tab="reminders"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Emlékeztetők</span></button>
       <button data-tab="customers"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6"/></svg><span>Ügyfelek</span></button>
@@ -813,6 +814,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 <input type="hidden" id="orderSort" value="newest">
 <div class="order-filter-field"><span class="order-filter-label">RENDEZÉS</span><div class="customer-sort"><button type="button" id="orderSortToggle" class="customer-sort-toggle" aria-haspopup="listbox" aria-expanded="false">Legújabb elöl <span aria-hidden="true">⌄</span></button><div id="orderSortMenu" class="customer-sort-menu hidden" role="listbox" aria-label="Rendelések rendezése"><button type="button" role="option" aria-selected="true" data-sort="newest">Legújabb elöl</button><button type="button" role="option" aria-selected="false" data-sort="oldest">Legrégebbi elöl</button><button type="button" role="option" aria-selected="false" data-sort="low">Összeg szerint: növekvő</button><button type="button" role="option" aria-selected="false" data-sort="high">Összeg szerint: csökkenő</button></div></div></div>
 <button type="button" class="btn-edit" id="orderFilterReset">Szűrők törlése</button><small id="orderResultCount" class="muted" aria-live="polite"></small></div><div id="olist" class="list"></div></div></section>
+  <section id="shopReservations" class="hidden"><div class="card"><div class="head"><div><h2>Webshopfoglalások</h2><p class="muted">A webshopból érkező vevői igények. Ezek még nem kerülnek automatikusan a normál rendelésállományba.</p></div><button type="button" class="btn-edit" id="refreshShopReservations">Frissítés</button></div><div class="list-tools order-list-tools"><input id="shopReservationSearch" type="search" placeholder="Keresés név, e-mail vagy azonosító alapján…"><div class="order-filter-field"><span class="order-filter-label">ÁLLAPOT</span><select id="shopReservationStatus" class="input"><option value="">Minden állapot</option><option value="Új">Új</option><option value="Feldolgozás alatt">Feldolgozás alatt</option><option value="Megrendelve">Megrendelve</option><option value="Teljesítve">Teljesítve</option><option value="Törölve">Törölve</option></select></div><small id="shopReservationCount" class="muted" aria-live="polite"></small></div><div id="shopReservationList" class="list"></div></div></section>
   <section id="reorders" class="hidden"><div class="card"><div class="head"><h2>Hamarosan újrarendelendő</h2></div><details id="reorderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reorder-list-tools"><input id="reorderSearch" type="search" placeholder="Keresés ügyfél vagy termék neve alapján..."><div class="order-filter-field"><label class="order-filter-label" for="reorderCustomerFilter">ÜGYFÉL</label><select id="reorderCustomerFilter"><option value="">Minden ügyfél</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderProductFilter">TERMÉK</label><select id="reorderProductFilter"><option value="">Minden termék</option></select></div><div class="order-filter-field"><label class="order-filter-label" for="reorderStatusFilter">ÁLLAPOT</label><select id="reorderStatusFilter"><option value="">Minden állapot</option><option value="upcoming">Közelgő</option><option value="today">Ma esedékes</option><option value="overdue">Lejárt</option><option value="recorded">Rendelés rögzítve</option></select></div><button type="button" class="btn-edit" id="reorderFilterReset">Szűrők törlése</button><small id="reorderResultCount" class="muted" aria-live="polite"></small></div></details><div id="reorderList" class="list"></div></div></section>
   <section id="reminders" class="hidden"><div class="card"><div class="head"><h2>Emlékeztetők</h2><button type="button" class="primary" id="addReminderFromPage">＋ Új emlékeztető</button></div>
 <details id="reminderFilters" class="reminder-filters"><summary>Szűrők</summary><div class="list-tools reminder-list-tools">
@@ -854,14 +856,14 @@ const SUPABASE_ANON_KEY="sb_publishable_cuVQInV7fWiUVhfbOlTXlg_I4Z6ltmb";
 const VAPID_PUBLIC_KEY="BAz14xbKRszYW9VXgLg4CkufOrJmi1IbYmraJWUc8_FORedQpAKf6bnxT_fmj2LXWe_8uoJf0_MHCB6HQt-tfuU";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=x=>document.getElementById(x);
-let d={customers:[],products:[],orders:[],reminders:[],orderItems:[]};
+let d={customers:[],products:[],orders:[],reminders:[],orderItems:[],shopReservations:[],shopReservationItems:[]};
 
 const today=()=>new Date().toLocaleDateString("en-CA");
 const dt=x=>x?new Date(x+"T00:00:00").toLocaleDateString("hu-HU"):"—";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const empty=x=>`<div class="empty">${x}</div>`;
 
-const validTabs=["dashboard","orders","reorders","reminders","customers","products","stats","backup"];
+const validTabs=["dashboard","orders","shopReservations","reorders","reminders","customers","products","stats","backup"];
 const navigationHistory=[];
 const forwardHistory=[];
 const tabScrollPositions=new Map();
@@ -869,7 +871,7 @@ let activeTab=null;
 function refreshBackButton(){const bar=$("globalBackBar");if(!bar)return;const modalOpen=!$("modal").classList.contains("hidden");const visible=modalOpen||(activeTab!=="dashboard"&&navigationHistory.length>0);bar.classList.toggle("hidden",!visible);$("globalBackButton").textContent=$("modal").classList.contains("hidden")?"← Vissza":"← Bezárás";$("globalBackHint").textContent=$("modal").classList.contains("hidden")?"Vissza az előző oldalra":"Vissza az előző nézethez"}
 function navigateBack(){if(!$("modal").classList.contains("hidden")){close();return}const previous=navigationHistory.pop();if(!previous)return;forwardHistory.push({tab:activeTab,scrollY:window.scrollY});tab(previous.tab,{fromHistory:true,restoreScroll:previous.scrollY});}
 function navigateForward(){if(!$("modal").classList.contains("hidden"))return;const next=forwardHistory.pop();if(!next)return;navigationHistory.push({tab:activeTab,scrollY:window.scrollY});tab(next.tab,{fromHistory:true,restoreScroll:next.scrollY});}
-const tabLabels={dashboard:"Áttekintés",orders:"Rendelések",reorders:"Hamarosan újrarendelendő",reminders:"Emlékeztetők",customers:"Ügyfelek",products:"Termékek",stats:"Statisztikák",backup:"Adatmentés"};
+const tabLabels={dashboard:"Áttekintés",orders:"Rendelések",shopReservations:"Webshopfoglalások",reorders:"Hamarosan újrarendelendő",reminders:"Emlékeztetők",customers:"Ügyfelek",products:"Termékek",stats:"Statisztikák",backup:"Adatmentés"};
 function updateCurrentPageIndicator(t){const indicator=$("currentPageIndicator");if(!indicator)return;indicator.dataset.page=t;indicator.querySelector(".current-page-label").textContent=tabLabels[t]||"Áttekintés";}
 function tab(t,options={}){
   if(!validTabs.includes(t))t="dashboard";
@@ -877,7 +879,7 @@ function tab(t,options={}){
   if(t!==activeTab&&activeTab)tabScrollPositions.set(activeTab,window.scrollY);
   const mobileNav=$("mainNav"),mobileMenu=$("mobileMenu");
   if(mobileNav&&mobileMenu){mobileNav.classList.remove("menu-open");mobileMenu.setAttribute("aria-expanded","false");mobileMenu.textContent="☰ Menü";}
-  ["dashboard","customers","products","orders","reorders","reminders","stats","backup"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+  ["dashboard","customers","products","orders","shopReservations","reorders","reminders","stats","backup"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   const nextUrl=t==="dashboard"?location.pathname+location.search:"#"+t;if(location.hash!==(t==="dashboard"?"": "#"+t))history.replaceState(null,"",nextUrl);
   activeTab=t;updateCurrentPageIndicator(t);refreshBackButton();
@@ -1526,7 +1528,24 @@ async function load(){
   const {data:orderItems,error:itemsError}=await sb.from("vom_order_items").select("*");
   if(itemsError)throw Error(itemsError.message);
   d.orderItems=orderItems||[];
+  const {data:shopReservations,error:shopReservationsError}=await sb.from("vom_shop_reservations").select("*").order("submitted_at",{ascending:false});
+  if(shopReservationsError)throw Error("Webshopfoglalások: "+shopReservationsError.message);
+  d.shopReservations=shopReservations||[];
+  const {data:shopReservationItems,error:shopReservationItemsError}=await sb.from("vom_shop_reservation_items").select("*");
+  if(shopReservationItemsError)throw Error("Webshop tételek: "+shopReservationItemsError.message);
+  d.shopReservationItems=shopReservationItems||[];
   render();
+  renderShopReservations();
+  const reservationCode=new URLSearchParams(location.search).get("reservation");
+  if(reservationCode){
+    const reservation=d.shopReservations.find(item=>item.reservation_code===reservationCode);
+    if(reservation){
+      tab("shopReservations");
+      const details=document.querySelector('[data-shop-reservation="'+reservation.id+'"]');
+      if(details)details.open=true;
+      history.replaceState(null,"",location.pathname+"#shopReservations");
+    }
+  }
   const reminderId=new URLSearchParams(location.search).get("reminder");
   if(reminderId){
     const reminder=d.reminders.find(item=>item.id===reminderId);
@@ -1538,6 +1557,39 @@ async function load(){
     }
   }
 }
+function renderShopReservations(){
+  const root=$("shopReservationList");
+  if(!root)return;
+  const query=($("shopReservationSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
+  const status=$("shopReservationStatus")?.value||"";
+  const rows=d.shopReservations.filter(r=>{
+    const hay=[r.reservation_code,r.customer_name,r.customer_email,r.customer_phone].join(" ").toLocaleLowerCase("hu-HU");
+    return (!query||hay.includes(query))&&(!status||r.status===status);
+  });
+  $("shopReservationCount").textContent=rows.length+" / "+d.shopReservations.length+" foglalás";
+  if(!rows.length){root.innerHTML='<div class="empty">'+(d.shopReservations.length?"Nincs a szűrésnek megfelelő foglalás.":"Még nem érkezett webshopfoglalás.")+'</div>';return;}
+  const money=(n,c="HUF")=>Number(n||0).toLocaleString("hu-HU",{maximumFractionDigits:2})+" "+c;
+  root.innerHTML=rows.map(r=>{
+    const items=d.shopReservationItems.filter(i=>i.reservation_id===r.id);
+    const date=r.submitted_at?new Date(r.submitted_at).toLocaleString("hu-HU"):"—";
+    const statusClass=r.status==="Törölve"?"status-cancelled":r.status==="Teljesítve"?"status-completed":"status-new";
+    return '<details class="item" data-shop-reservation="'+esc(r.id)+'" style="margin-bottom:12px"><summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><strong>'+esc(r.customer_name)+'</strong><br><small class="muted">'+esc(r.reservation_code)+' · '+esc(date)+'</small></span><span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><strong>'+esc(money(r.total_amount,r.currency))+'</strong><span class="status-badge">'+esc(r.status)+'</span></span></summary><div style="padding:16px 4px 4px"><div class="row" style="gap:18px;flex-wrap:wrap"><span><b>E-mail:</b> '+esc(r.customer_email)+'</span><span><b>Telefon:</b> '+esc(r.customer_phone||"—")+'</span></div><h3 style="margin:16px 0 8px">Termékek</h3><div style="display:grid;gap:8px">'+(items.length?items.map(i=>'<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--b);padding:8px 0"><span>'+esc(i.product_name)+(i.variant?' · '+esc(i.variant):'')+' × '+esc(i.quantity)+'</span><b>'+esc(money(Number(i.unit_customer_price)*Number(i.quantity),i.customer_currency))+'</b></div>').join(""):'<span class="muted">Nincs tétel.</span>')+'</div>'+(r.customer_note?'<p style="margin-top:14px"><b>Vevői megjegyzés:</b> '+esc(r.customer_note)+'</p>':'')+'<p class="muted" style="margin-top:12px">A foglalás külön kezelendő; nem számít bele automatikusan a normál rendelésekbe vagy a profitba.</p></div></details>';
+  }).join("");
+}
+$("shopReservationSearch")?.addEventListener("input",renderShopReservations);
+$("shopReservationStatus")?.addEventListener("change",renderShopReservations);
+$("refreshShopReservations")?.addEventListener("click",async()=>{
+  const button=$("refreshShopReservations");button.disabled=true;button.textContent="Frissítés…";
+  try{
+    const [{data:reservations,error:reservationsError},{data:items,error:itemsError}]=await Promise.all([
+      sb.from("vom_shop_reservations").select("*").order("submitted_at",{ascending:false}),
+      sb.from("vom_shop_reservation_items").select("*")
+    ]);
+    if(reservationsError)throw reservationsError;if(itemsError)throw itemsError;
+    d.shopReservations=reservations||[];d.shopReservationItems=items||[];renderShopReservations();
+  }catch(error){$("notices").innerHTML='<div class="notice">A webshopfoglalások frissítése nem sikerült: '+esc(error.message)+'</div>';}
+  finally{button.disabled=false;button.textContent="Frissítés";}
+});
 function render(){
   const dueReorders=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder"&&x.reorder_status==="pending"&&!x.followup_order_id);
   const reorderItems=d.reminders.filter(x=>!x.completed&&x.reminder_type==="reorder");
