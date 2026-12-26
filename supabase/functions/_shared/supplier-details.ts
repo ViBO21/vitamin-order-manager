@@ -83,6 +83,16 @@ function canonicalTitle(label: string): string {
   const known = KNOWN_LABELS.find(([pattern]) => pattern.test(label));
   return known?.[1] ?? label;
 }
+
+function dedupeSections(sections: string[]): string[] {
+  const seen = new Set<string>();
+  return sections.filter((section) => {
+    const key = textOnly(section).replace(/\\s+/g, " ").trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 /**
  * Shopify product templates on Vitamins & Shakes use <collapsible-row>
  * wrappers with a <details><summary>label</summary> and a separate
@@ -162,7 +172,7 @@ function extractShopifyDetailsSections(html: string): string[] {
 export function extractSupplierSections(html: string): string | null {
   // Supplier pages contain unrelated account/login widgets and scripts. Only
   // reject protected content inside the selected product panels, not the page shell.
-  const shopifySections = [...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)];
+  const shopifySections = dedupeSections([...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)]);
   if (shopifySections.length) {
     const result = shopifySections.join("\n");
     return !isPageChromeDescription(result) && isValidSupplierDescription(result) ? result : null;
