@@ -412,3 +412,63 @@ Deno.test("deduplicates the same Shopify product accordion found by both extract
   const occurrences = result.split("This detailed product description is intentionally repeated").length - 1;
   assert(occurrences === 1, `Expected one copy of duplicated section, got ${occurrences}`);
 });
+
+Deno.test("extracts labelled tab-content-panel sections linked by aria-controls", () => {
+  const html = `
+    <div class="product-tabs">
+      <div role="tablist">
+        <button role="tab" aria-controls="tab-description">Product Details</button>
+        <button role="tab" aria-controls="tab-ingredients">Ingredients &amp; Allergens</button>
+        <button role="tab" aria-controls="tab-howto">How to use</button>
+        <button role="tab" aria-controls="tab-shipping">Shipping</button>
+      </div>
+      <section id="tab-description" class="tab-content-panel">
+        <p>This vitamin blend provides essential daily nutrients and supports normal wellbeing.</p>
+      </section>
+      <section id="tab-ingredients" class="tab-content-panel">
+        <p>Vitamin C 1000 mg, vitamin D3 2000 IU, zinc 15 mg and magnesium 100 mg.</p>
+      </section>
+      <section id="tab-howto" class="tab-content-panel">
+        <p>Take one capsule daily with a meal and a glass of water.</p>
+      </section>
+      <section id="tab-shipping" class="tab-content-panel">
+        <p>Delivery in two to four business days. Shipping is free over the order threshold.</p>
+      </section>
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "essential daily nutrients");
+  assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
+  assertStringIncludes(result, "vitamin D3 2000 IU");
+  assertStringIncludes(result, "<h2>How to use</h2>");
+  assert(!result.includes("Delivery in two to four"));
+});
+
+Deno.test("extracts tab-content-panel with aria-labelledby and sanitizes unsafe panel markup", () => {
+  const html = `
+    <span id="ingredients-label">Ingredients &amp; Allergens</span>
+    <div class="tab-content-panel" id="ingredients-panel" aria-labelledby="ingredients-label">
+      <h3>Active ingredients</h3>
+      <p>Vitamin C 1000 mg and zinc 15 mg provide daily nutritional support.</p>
+      <script>window.__tabInjected = true;</script>
+      <a href="javascript:alert(1)" onclick="alert(2)">Unsafe supplier link</a>
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Active ingredients");
+  assert(!result.includes("__tabInjected"));
+  assert(!result.includes("javascript:"));
+  assert(!result.includes("onclick"));
+});
+
+Deno.test("does not guess labels for unlinked tab-content-panel blocks", () => {
+  const html = `
+    <div class="tab-content-panel" id="unlinked-panel">
+      <p>This is long enough to look like a description but has no trusted tab label.</p>
+    </div>
+  `;
+  assert(extractSupplierSections(html) === null);
+});
