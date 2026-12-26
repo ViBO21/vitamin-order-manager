@@ -272,13 +272,13 @@ $("vomProductChatLauncher").addEventListener("click",()=>{$("vomProductChatPanel
 $("vomProductChatClose").addEventListener("click",()=>{$("vomProductChatPanel").classList.remove("open");$("vomProductChatLauncher").setAttribute("aria-expanded","false")});
 $("vomProductChatForm").addEventListener("submit",async e=>{
  e.preventDefault();const q=$("vomProductChatInput").value.trim();if(!q)return;$("vomProductChatInput").value="";productChatSay(q);
- const normalized=q.toLocaleLowerCase("hu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
- if(/^(adam|adammal|adamnak|vele|emberrel|szemelyes segitseg)$/.test(normalized)){
-  productChatSay("Itt tudsz közvetlenül üzenni Ádámnak Messengerben:");const a=document.createElement("a");a.className="vom-product-chat-link";a.href="https://m.me/nemes.adam.9";a.target="_blank";a.rel="noopener noreferrer";a.textContent="Üzenet küldése Messengerben";productChatMessages.appendChild(a);return;
+ const normalized=q.toLocaleLowerCase("hu").replace(/[áàâä]/g,"a").replace(/[éèêë]/g,"e").replace(/[íìîï]/g,"i").replace(/[óòôöő]/g,"o").replace(/[úùûüű]/g,"u").trim();
+ if(/(^|\\s)(adam|adammal|adamnak)(\\s|$)/.test(normalized)||/^(vele|emberrel|szemelyes segitseg)$/.test(normalized)){
+  productChatSay("Rendben! Itt tudsz közvetlenül üzenetet küldeni Ádámnak Messengerben:");const a=document.createElement("a");a.className="vom-product-chat-link";a.href="https://m.me/nemes.adam.9";a.target="_blank";a.rel="noopener noreferrer";a.textContent="Üzenet küldése Ádámnak Messengerben";productChatMessages.appendChild(a);productChatMessages.scrollTop=productChatMessages.scrollHeight;return;
  }
  try{
   if(!productChatCache.items)productChatCache.items=await rest("vom_shop_products?select=id,name,brand,description,customer_price,customer_currency&active=eq.true&catalog_status=eq.ready&order=name.asc&limit=2000");
-  const tokens=normalized.split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
+  const tokens=normalized.split(/[^a-z0-9]+/).filter(Boolean);
   const hits=productChatCache.items.filter(p=>{const hay=[p.name,p.brand,p.description].join(" ").replace(/<[^>]*>/g," ").toLocaleLowerCase("hu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");return tokens.length&&tokens.every(t=>hay.includes(t))}).slice(0,8);
   if(!hits.length){productChatSay("Most nem találtam egyértelmű egyezést a katalógusban. Próbálj meg egy konkrét terméknevet, márkát vagy összetevőt.");return}
   productChatSay("Ezeket a termékeket találtam a katalógusban:");
