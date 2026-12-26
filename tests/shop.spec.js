@@ -86,7 +86,7 @@ test('shop loads products and provides category and brand filters without exposi
   await expect(page.locator('#searchSuggestions')).toContainText('C-vitamin 1000 mg');
 });
 
-test('reservation form validates customer details and submits selected product snapshot request', async ({ page }) => {
+test('checkout validates customer details and submits a personal pickup order', async ({ page }) => {
   await mockShopBackend(page);
   await page.goto('../shop.html');
 
@@ -100,6 +100,7 @@ test('reservation form validates customer details and submits selected product s
   await page.locator('#customerName').fill('Teszt Vásárló');
   await page.locator('#customerEmail').fill('teszt@example.com');
   await page.locator('#customerPhone').fill('+36301234567');
+  await page.locator('#fulfillmentMethod').selectOption('personal');
   await page.locator('#customerNote').fill('Automatizált teszt');
   await page.locator('#submit').click();
 
@@ -109,9 +110,31 @@ test('reservation form validates customer details and submits selected product s
   expect(rpcCalls[0].name).toBe('submit_vom_shop_reservation');
   expect(rpcCalls[0].args.p_customer_name).toBe('Teszt Vásárló');
   expect(rpcCalls[0].args.p_customer_email).toBe('teszt@example.com');
+  expect(rpcCalls[0].args.p_fulfillment_method).toBe('personal');
+  expect(rpcCalls[0].args.p_delivery_address).toBeNull();
   expect(rpcCalls[0].args.p_items).toEqual([{ product_id: 'p-vitamin', quantity: 1 }]);
   await expect(page.locator('#count')).toBeEmpty();
   await expect(page.locator('#submit')).toBeDisabled();
+});
+
+test('checkout requires a delivery address and submits home delivery details', async ({ page }) => {
+  await mockShopBackend(page);
+  await page.goto('../shop.html');
+  await page.locator('[data-add="p-vitamin"]').click();
+  await page.locator('#customerName').fill('Teszt Vásárló');
+  await page.locator('#customerEmail').fill('teszt@example.com');
+  await page.locator('#customerPhone').fill('+36301234567');
+  await page.locator('#fulfillmentMethod').selectOption('delivery');
+  await expect(page.locator('#deliveryAddressField')).toBeVisible();
+  await page.locator('#submit').click();
+  await expect(page.locator('#message')).toContainText('teljes címet');
+  await page.locator('#deliveryAddress').fill('1111 Budapest, Teszt utca 1.');
+  await page.locator('#submit').click();
+  await expect(page.locator('#message')).toContainText('VOM-TEST-001');
+  const rpcCalls = await page.evaluate(() => window.__shopRpcCalls);
+  expect(rpcCalls).toHaveLength(1);
+  expect(rpcCalls[0].args.p_fulfillment_method).toBe('delivery');
+  expect(rpcCalls[0].args.p_delivery_address).toBe('1111 Budapest, Teszt utca 1.');
 });
 
 test('Vitamins & Shakes product detail renders supplier sections visibly inline', async ({ page }) => {
