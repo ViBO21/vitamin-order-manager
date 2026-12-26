@@ -107,8 +107,8 @@ function extractShopifyDetailsSections(html: string): string[] {
   const detailBlocks: string[] = [];
   // Shopify themes may put the product__accordion class on a wrapper
   // (for example <div class="product__accordion"><details>...</details></div>).
-  for (const wrapper of html.matchAll(/<(div|section|collapsible-row)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    for (const details of wrapper[2].matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
+  for (const wrapper of html.matchAll(/<(?:div|section|collapsible-row)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/(?:div|section|collapsible-row)>/gi)) {
+    for (const details of wrapper[1].matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
   }
   // Also accept themes that put product__accordion directly on <details>.
   for (const details of html.matchAll(/<details\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bproduct__accordion\b[^"']*["'])[^>]*>([\s\S]*?)<\/details>/gi)) detailBlocks.push(details[1]);
