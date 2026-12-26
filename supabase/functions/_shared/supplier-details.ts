@@ -164,6 +164,59 @@ function extractShopifyDetailsSections(html: string): string[] {
   return sections;
 }
 
+function extractTabContentPanels(html: string): string[] {
+  const sections: string[] = [];
+  const seen = new Set<string>();
+  const panels = /<([a-z][\w:-]*)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\btab-content-panel\b[^"']*["'])[^>]*>/gi;
+  for (const match of html.matchAll(panels)) {
+    const start = match.index ?? 0;
+    const opening = match[0];
+    const panel = balancedElementAt(html, start, match[1]);
+    if (!panel) continue;
+    const panelId = attr(opening, "id");
+    const labelledBy = attr(opening, "aria-labelledby");
+    let label = attr(opening, "aria-label") ?? attr(opening, "data-title") ?? attr(opening, "title");
+    if (!label && panelId) {
+      for (const control of html.matchAll(/<(button|a|div|li|span)\b[^>]*>/gi)) {
+        const controlOpening = control[0];
+        const target = attr(controlOpening, "aria-controls")
+          ?? attr(controlOpening, "data-target")
+          ?? attr(controlOpening, "data-bs-target")
+          ?? attr(controlOpening, "data-tab-target")
+          ?? attr(controlOpening, "href");
+        if (target?.trim().replace(/^#/, "") === panelId) {
+          const controlStart = control.index ?? 0;
+          const controlClosing = new RegExp("</" + control[1] + "\\s*>", "ig");
+          controlClosing.lastIndex = controlStart + controlOpening.length;
+          const end = controlClosing.exec(html);
+          if (end) label = textOnly(html.slice(controlStart, controlClosing.lastIndex));
+          if (label) break;
+        }
+      }
+    }
+    if (!label && labelledBy) {
+      const labelElement = elementAt(html, labelledBy);
+      if (labelElement) label = textOnly(labelElement);
+    }
+    if (!label) {
+      const heading = panel.match(/<(h[1-6]|summary)\b[^>]*>([\s\S]*?)<\/\1>/i);
+      if (heading) label = textOnly(heading[2]);
+    }
+    if (!label) continue;
+    label = label.trim();
+    if (EXCLUDED_LABEL.test(label) || label.length > 90) continue;
+    if (hasInvalidContent(panel)) continue;
+    const cleaned = cleanPanel(panel);
+    const body = textOnly(cleaned);
+    if (body.length < 8) continue;
+    const key = panelId || label.toLowerCase() + ":" + body.slice(0, 100).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
+  }
+  return sections;
+}
+
 /**
  * Extracts product information from Shopify accordion panels first, then
  * falls back to explicitly linked tab implementations used by other themes.
@@ -172,7 +225,7 @@ function extractShopifyDetailsSections(html: string): string[] {
 export function extractSupplierSections(html: string): string | null {
   // Supplier pages contain unrelated account/login widgets and scripts. Only
   // reject protected content inside the selected product panels, not the page shell.
-  const shopifySections = dedupeSections([...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)]);
+  const shopifySections = dedupeSections([...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html), ...extractTabContentPanels(html)]);
   if (shopifySections.length) {
     const result = shopifySections.join("\n");
     return !isPageChromeDescription(result) && isValidSupplierDescription(result) ? result : null;
