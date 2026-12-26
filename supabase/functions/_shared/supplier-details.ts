@@ -139,7 +139,8 @@ function extractShopifyDetailsSections(html: string): string[] {
  * It deliberately refuses to guess when a label has no corresponding panel.
  */
 export function extractSupplierSections(html: string): string | null {
-  if (hasInvalidContent(html)) return null;
+  // Supplier pages contain unrelated account/login widgets and scripts. Only
+  // reject protected content inside the selected product panels, not the page shell.
   const shopifySections = [...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)];
   if (shopifySections.length) {
     const result = shopifySections.join("\n");
