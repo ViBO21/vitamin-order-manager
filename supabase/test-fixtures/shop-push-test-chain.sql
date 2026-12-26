@@ -19,7 +19,7 @@ create table if not exists public.vom_shop_push_test_events (
 alter table public.vom_shop_push_test_events enable row level security;
 revoke all on public.vom_shop_push_test_events from anon, authenticated;
 grant select on public.vom_shop_reservations to service_role;
-grant insert, select on public.vom_shop_push_test_events to service_role;
+grant insert, select, update on public.vom_shop_push_test_events to service_role;
 
 create or replace function public.notify_owner_new_shop_reservation_test()
 returns trigger
