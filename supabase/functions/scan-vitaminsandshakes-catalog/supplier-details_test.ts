@@ -207,3 +207,26 @@ Deno.test("detects protected supplier responses before feed-description fallback
   assert(isRejectedSupplierContent("This content is protected. Please log in with your customer account to continue."));
   assert(!isRejectedSupplierContent("<h2>Product Details</h2><p>Vitamin C 1000 mg, 100 capsules.</p>"));
 });
+
+
+Deno.test("extracts Shopify product__accordion details without collapsible-row wrapper", () => {
+  const html = `
+    <details class="product__accordion">
+      <summary>Product Details</summary>
+      <div class="accordion__content rte" id="details"><ul><li>Vitamin C 1000 mg</li></ul></div>
+    </details>
+    <details class="product__accordion">
+      <summary>Ingredients &amp; Allergens</summary>
+      <div class="accordion__content rte" id="ingredients"><p>Ascorbic acid.</p></div>
+    </details>
+    <details class="footer-accordion">
+      <summary>Shipping &amp; Returns</summary>
+      <div class="accordion__content"><p>Not product information.</p></div>
+    </details>`;
+  const result = extractSupplierSections(html);
+  assert(result);
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "Vitamin C 1000 mg");
+  assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
+  assert(!result.includes("Shipping"));
+});
