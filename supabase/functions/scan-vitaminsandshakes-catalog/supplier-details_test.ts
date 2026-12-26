@@ -362,3 +362,26 @@ Deno.test("decodes decimal and hexadecimal HTML entities in supplier product tex
   assert(result !== null);
   assertStringIncludes(result, "Vitamin C &#49;000 mg &amp; zinc &#x3C; daily serving details &#x3E;.");
 });
+
+Deno.test("does not mistake homepage collapsible rows for product description panels", () => {
+  const homepage = `
+    <collapsible-row class="header-accordion">
+      <details><summary>Skip to content</summary>
+      <div class="accordion__content rte" id="home-panel">
+        <p>Shop by Goal. Subscribe &amp; Save. Join our newsletter today and receive ten percent off.</p>
+      </div></details>
+    </collapsible-row>
+    <footer><p>Open 24x7. Same day shipping. Free shipping.</p></footer>
+  `;
+  assert(extractSupplierSections(homepage) === null);
+});
+
+Deno.test("rejects page chrome even when a non-product accordion has enough text", () => {
+  const homepage = `
+    <button aria-controls="details">Skip to content</button>
+    <div id="details"><h3>Shop by Goal</h3>
+      <p>Subscribe &amp; Save and join our newsletter today. Browse on basis of your health objectives.</p>
+    </div>
+  `;
+  assert(extractSupplierSections(homepage) === null);
+});
