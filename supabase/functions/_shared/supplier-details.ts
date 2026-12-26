@@ -32,16 +32,16 @@ function balancedElementAt(html: string, start: number, tagName: string): string
   token.lastIndex = start;
   let depth = 0, tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = token.exec(html))) {
-    if (/^<\\//.test(tokenMatch[0])) depth--;
-    else if (!/\\/>$/.test(tokenMatch[0])) depth++;
+    if (/^<\//.test(tokenMatch[0])) depth--;
+    else if (!/\/>$/.test(tokenMatch[0])) depth++;
     if (depth === 0) return html.slice(start, token.lastIndex);
   }
   return null;
 }
 function elementAt(html: string, id: string): string | null {
-  if (!/^[\\w:-]+$/.test(id)) return null;
-  const escaped = id.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
-  const open = new RegExp(String.raw`<([a-z][\\w:-]*)\\b(?=[^>]*\\bid\\s*=\\s*["']${escaped}["'])[^>]*>`, "i");
+  if (!/^[\w:-]+$/.test(id)) return null;
+  const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+  const open = new RegExp(String.raw\`<([a-z][\w:-]*)\b(?=[^>]*\bid\s*=\s*["']\${escaped}["'])[^>]*>\`, "i");
   const match = open.exec(html);
   if (!match || match.index === undefined) return null;
   return balancedElementAt(html, match.index, match[1]);
