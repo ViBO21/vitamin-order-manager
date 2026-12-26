@@ -1,4 +1,4 @@
-import { extractSupplierSections } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isPageChromeDescription } from "../_shared/supplier-details.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DOMAIN = "https://vitaminsandshakes.com";
@@ -47,7 +47,9 @@ function normalize(product: Record<string, unknown>) {
   const vendor = typeof product.vendor === "string" ? product.vendor.trim() : null;
   const type = typeof product.product_type === "string" ? product.product_type.trim() : null;
   // Preserve the supplier HTML: section headings, ingredient lists and nutrition tables are product facts.
-  const description = typeof product.body_html === "string" ? product.body_html.trim() : null;
+  const rawDescription = typeof product.body_html === "string" ? product.body_html.trim() : null;
+  // Never publish the Shopify theme shell (navigation, newsletter, locale selector) as product copy.
+  const description = rawDescription && !isPageChromeDescription(rawDescription) ? rawDescription : null;
   if (!title || !handle) return [];
   return variants.map((v) => {
     const variantId = String(v.id ?? v.sku ?? "");
