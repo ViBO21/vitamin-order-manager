@@ -1,5 +1,5 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { extractSupplierSections, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
+import { extractSupplierSections, isPageChromeDescription, isRejectedSupplierContent, isValidSupplierDescription } from "../_shared/supplier-details.ts";
 
 Deno.test("extracts linked product information panels and excludes page chrome", () => {
   const html = `
@@ -283,4 +283,11 @@ Deno.test("does not reject valid supplier pages merely because they contain a sk
   assertStringIncludes(result, "<h2>Product Details</h2>");
   assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
   assertStringIncludes(result, "<h2>How to use</h2>");
+});
+
+
+Deno.test("rejects Shopify storefront shell accidentally stored as product body HTML", () => {
+  const polluted = "<h2>Skip to content</h2><p>Shop electrolytes</p><p>Subscribe &amp; Save</p><p>Join our newsletter today</p><h2>Shop by Goal</h2>";
+  assert(isPageChromeDescription(polluted));
+  assert(!isPageChromeDescription("<p>Organic All Blend Oil, 32 oz. Cold pressed oils.</p>"));
 });
