@@ -20,7 +20,7 @@ const product = {
   customer_price: 245, customer_currency: 'EUR'
 };
 
-test('Vitamins & Shakes product page renders all supplier sections as working tabs', async ({ page }) => {
+test('Vitamins & Shakes product page renders all supplier sections visibly inline', async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: `
       window.supabase = { createClient: () => ({ auth: {
@@ -43,24 +43,16 @@ test('Vitamins & Shakes product page renders all supplier sections as working ta
   });
 
   await page.goto('../product.html?id=vns-personal-kit');
-  await expect(page.locator('.supplier-detail-tab')).toHaveCount(3);
-  await expect(page.locator('.supplier-detail-tab').nth(0)).toHaveText('Product Details');
-  await expect(page.locator('.supplier-detail-tab').nth(1)).toHaveText('Ingredients & Allergens');
-  await expect(page.locator('.supplier-detail-tab').nth(2)).toHaveText('How to use');
-
-  const details = page.locator('[data-detail-panel="0"]');
-  await expect(details).toBeVisible();
+  await expect(page.locator('.supplier-detail-tab')).toHaveCount(0);
+  await expect(page.locator('[data-detail-panel]')).toHaveCount(0);
+  const details = page.locator('.description');
+  await expect(details).toContainText('Product Details');
   await expect(details).toContainText('Calcium Gluconate 9% -- 16 oz.');
   await expect(details.locator('li')).toHaveCount(18);
-
-  await page.locator('[data-detail-tab="1"]').click();
-  await expect(page.locator('[data-detail-panel="1"]')).toBeVisible();
-  await expect(page.locator('[data-detail-panel="1"]')).toContainText('Calcium Gluconate 9% – 16 oz.');
-  await expect(details).toBeHidden();
-
-  await page.locator('[data-detail-tab="2"]').click();
-  await expect(page.locator('[data-detail-panel="2"]')).toBeVisible();
-  await expect(page.locator('[data-detail-panel="2"]')).toContainText('doctor’s instructions');
+  await expect(details).toContainText('Ingredients & Allergens');
+  await expect(details).toContainText('Calcium Gluconate 9% – 16 oz.');
+  await expect(details).toContainText('How to use');
+  await expect(details).toContainText('doctor’s instructions');
   await expect(page.locator('.description')).not.toContainText('Shipping & Returns');
   await expect(page.locator('.description')).not.toContainText('Get insured');
 });
