@@ -96,13 +96,46 @@ function extractShopifyAccordionSections(html: string): string[] {
 }
 
 /**
+ * Some Shopify themes render the product accordion directly as a
+ * .product__accordion/details pair instead of wrapping it in <collapsible-row>.
+ * Restrict extraction to that product-specific container so footer accordions
+ * and shipping widgets cannot be mistaken for product information.
+ */
+function extractShopifyDetailsSections(html: string): string[] {
+  const sections: string[] = [];
+  const seen = new Set<string>();
+  for (const wrapper of html.matchAll(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bproduct__accordion\\b[^"']*["'])[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) {
+    const block = wrapper[2];
+    for (const details of block.matchAll(/<details\\b[^>]*>([\\s\\S]*?)<\\/details>/gi)) {
+      const content = details[1];
+      const summary = content.match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1];
+      const panelOpening = content.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*(?:accordion__content|collapsible__content|rte)[^"']*["'])[^>]*>/i)?.[0];
+      if (!summary || !panelOpening) continue;
+      const label = textOnly(summary);
+      if (!label || EXCLUDED_LABEL.test(label) || label.length > 90) continue;
+      const panelId = attr(panelOpening, "id");
+      const panel = panelId ? elementAt(html, panelId) : null;
+      const rawPanel = panel ?? content.slice(content.indexOf(panelOpening));
+      if (hasInvalidContent(rawPanel)) continue;
+      const cleaned = cleanPanel(rawPanel);
+      if (!textOnly(cleaned) || textOnly(cleaned).length < 8) continue;
+      const key = panelId || label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sections.push("<h2>" + canonicalTitle(label).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</h2>" + cleaned);
+    }
+  }
+  return sections;
+}
+
+/**
  * Extracts product information from Shopify accordion panels first, then
  * falls back to explicitly linked tab implementations used by other themes.
  * It deliberately refuses to guess when a label has no corresponding panel.
  */
 export function extractSupplierSections(html: string): string | null {
   if (hasInvalidContent(html)) return null;
-  const shopifySections = extractShopifyAccordionSections(html);
+  const shopifySections = [...extractShopifyAccordionSections(html), ...extractShopifyDetailsSections(html)];
   if (shopifySections.length) {
     const result = shopifySections.join("\n");
     return isValidSupplierDescription(result) ? result : null;
