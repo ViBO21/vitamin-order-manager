@@ -87,7 +87,7 @@ function canonicalTitle(label: string): string {
 function dedupeSections(sections: string[]): string[] {
   const seen = new Set<string>();
   return sections.filter((section) => {
-    const key = textOnly(section).replace(/\\s+/g, " ").trim().toLowerCase();
+    const key = textOnly(section).replace(/\s+/g, " ").trim().toLowerCase();
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
