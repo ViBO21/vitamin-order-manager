@@ -6,7 +6,7 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("x-test-parser-secret") !== TEST_TOKEN) return new Response("Unauthorized", { status: 401 });
   try {
     const body = await req.json();
-    const handle = typeof body?.handle === "string" ? body.handle : "personal-vitamin-kit-30-days";
+    const handle = typeof body?.handle === "string" ? body.handle : "daily-vites-30-individual-packets";
     if (!/^[a-z0-9-]{2,120}$/i.test(handle)) return Response.json({ error: "Invalid product handle" }, { status: 400 });
     const url = "https://vitaminsandshakes.com/products/" + encodeURIComponent(handle);
     const response = await fetch(url, {
