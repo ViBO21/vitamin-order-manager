@@ -16,3 +16,5 @@ verify_jwt = false
 
 [functions.scan-vitaminsandshakes-catalog]
 verify_jwt = true
+[functions.update-shop-exchange-rate-test]
+verify_jwt = false
