@@ -2,6 +2,8 @@ const { test, expect } = require('@playwright/test');
 
 const testEmail = process.env.TEST_EMAIL;
 const testPassword = process.env.TEST_PASSWORD;
+// The live admin reads real test-account contact details; never save trace, screenshot or video artifacts.
+test.use({ screenshot: 'off', trace: 'off', video: 'off' });
 const previewUrl = 'https://vitamin-order-manager-shop-preview-q4wzojzp3-adamnemes21-7464.vercel.app';
 test('authenticated VOM test account can read an isolated preview order without changing it', async ({ page }) => {
   test.setTimeout(60000);
