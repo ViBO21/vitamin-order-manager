@@ -15,9 +15,24 @@ test('real Web Push reaches an isolated CI browser subscription and cleans it up
     await page.goto('../shop-admin.html');
     const pageOrigin = new URL(page.url()).origin;
     await context.grantPermissions(['notifications'], { origin: pageOrigin });
-    const notificationPermission = await page.evaluate(() => Notification.permission);
-    console.log('[REAL PUSH TEST] notification permission:', notificationPermission, 'origin:', pageOrigin);
-    expect(notificationPermission).toBe('granted');
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Browser.grantPermissions', {
+      origin: pageOrigin,
+      permissions: ['notifications']
+    });
+    await cdp.send('Browser.setPermission', {
+      origin: pageOrigin,
+      permission: { name: 'notifications' },
+      setting: 'granted'
+    });
+    await page.reload();
+    const permissionState = await page.evaluate(async () => ({
+      notification: Notification.permission,
+      secure: window.isSecureContext,
+      permissionApi: (await navigator.permissions.query({ name: 'notifications' })).state
+    }));
+    console.log('[REAL PUSH TEST] permission diagnostics:', JSON.stringify({ origin: pageOrigin, ...permissionState }));
+    expect(permissionState.notification).toBe('granted');
     await page.locator('#adminEmail').fill(testEmail);
     await page.locator('#adminPassword').fill(testPassword);
     await page.locator('#adminLogin').click();
