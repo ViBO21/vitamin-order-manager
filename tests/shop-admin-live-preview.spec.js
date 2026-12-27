@@ -21,12 +21,17 @@ test('live isolated Preview admin can read Nemes test reservation without changi
 
   const reservation = page.locator('.reservation').filter({ hasText: 'VOM-A489B96563' });
   await expect(reservation).toBeVisible();
-  await expect(reservation).toContainText('TESZT – Magnézium 375 mg');
-  await expect(reservation).toContainText('90 tabletta');
-  await expect(reservation).toContainText('3 500');
-  await expect(reservation).toContainText('Új');
-  await expect(reservation).toContainText('Személyes átvétel');
+  // Scope assertions to non-personal-data elements; do not dump customer contact
+  // details into CI logs when an assertion fails.
+  const item = reservation.locator('.item').filter({ hasText: 'TESZT – Magnézium 375 mg' });
+  await expect(item).toContainText('90 tabletta');
+  await expect(reservation.locator('.code')).toHaveText('VOM-A489B96563');
+  const totalText = await reservation.locator('.head > div:nth-child(2) > strong').textContent();
+  expect((totalText || '').replace(/[^0-9]/g, '')).toBe('3500');
+  await expect(reservation.locator('.head > div:nth-child(2) .meta')).toHaveText('Új');
+  await expect(reservation.locator('.meta strong').filter({ hasText: 'Személyes átvétel' })).toBeVisible();
 
   // Read-only check: deliberately do not touch the status select or save button.
+  await expect(reservation.locator('[data-status]')).toHaveValue('Új');
   await expect(reservation.locator('[data-save]')).toBeVisible();
 });
