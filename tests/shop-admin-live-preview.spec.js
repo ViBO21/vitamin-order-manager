@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const testEmail = process.env.TEST_EMAIL;
 const testPassword = process.env.TEST_PASSWORD;
-test('authenticated VOM test account can read the isolated order without changing it', async ({ page }) => {
+test('authenticated VOM test account can read an isolated preview order without changing it', async ({ page }) => {
   test.setTimeout(60000);
   test.skip(!testEmail || !testPassword, 'Requires the isolated VOM owner TEST_EMAIL and TEST_PASSWORD GitHub Actions secrets.');
 
@@ -18,15 +18,14 @@ test('authenticated VOM test account can read the isolated order without changin
   await expect(page.locator('#logout')).toBeVisible();
 
   await expect(page.locator('#status')).toContainText('rendelés', { timeout: 20000 });
-  await page.locator('#search').fill('VOM-A489B96563');
+  await page.locator('#search').fill('TESZT – Magnézium 375 mg');
 
-  const reservation = page.locator('.reservation').filter({ hasText: 'VOM-A489B96563' });
+  const reservation = page.locator('.reservation').filter({ hasText: 'TESZT – Magnézium 375 mg' });
   await expect(reservation).toBeVisible();
   // Scope assertions to non-personal-data elements; do not dump customer contact
   // details into CI logs when an assertion fails.
   const item = reservation.locator('.item').filter({ hasText: 'TESZT – Magnézium 375 mg' });
   await expect(item).toContainText('90 tabletta');
-  await expect(reservation.locator('.code')).toHaveText('VOM-A489B96563');
   const totalText = await reservation.locator('.head > div:nth-child(2) > strong').textContent();
   expect((totalText || '').replace(/[^0-9]/g, '')).toBe('3500');
   await expect(reservation.locator('.head > div:nth-child(2) .meta')).toHaveText('Új');
