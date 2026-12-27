@@ -8,7 +8,7 @@
 <h2 style="margin:0 0 8px">Web Push teszt</h2>
 <p class="muted">Kizárólag a teszt VOM-fiókhoz tartozó eszközre küld próbaértesítést. Az engedélyezés és a küldés külön, kézi kattintást igényel.</p>
 <div class="toolbar">
-<button class="btn secondary" id="enableTestPush" type="button">Értesítések engedélyezése ezen az eszközön</button>
+<button class="btn secondary" id="enableTestPush" type="button" disabled>Értesítések engedélyezése ezen az eszközön</button>
 <button class="btn" id="sendTestPush" type="button" disabled>Teszt push küldése</button>
 <span id="testPushStatus" class="muted" aria-live="polite">Jelentkezz be, majd engedélyezd a böngészős értesítéseket.</span>
 </div>
@@ -36,19 +36,22 @@ function testVapidKeyBytes(value){
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
 async function refreshTestPushPanel(){
- const button=$("sendTestPush"),status=$("testPushStatus");
- button.disabled=true;
+ const enable=$("enableTestPush"),send=$("sendTestPush"),status=$("testPushStatus");
+ enable.disabled=true;send.disabled=true;
  if(!await auth()){status.textContent="Jelentkezz be a teszt VOM-fiókkal.";return}
  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
   status.textContent="Ez a böngésző nem támogatja a Web Push értesítéseket.";
   return;
  }
+ enable.disabled=false;
  try{
   const registration=await navigator.serviceWorker.getRegistration();
   const subscription=await registration?.pushManager?.getSubscription();
   if(subscription){
-   button.disabled=false;
-   status.textContent="Ezen az eszközön már van teszt push-előfizetés.";
+   const expected=testVapidKeyBytes(TEST_VAPID_PUBLIC_KEY),current=subscription.options.applicationServerKey;
+   const matches=current&&new Uint8Array(current).length===expected.length&&new Uint8Array(current).every((byte,index)=>byte===expected[index]);
+   if(matches){send.disabled=false;status.textContent="Ezen az eszközön már van teszt push-előfizetés.";}
+   else status.textContent="Korábbi vagy eltérő VAPID-kulcshoz tartozó előfizetés található. Engedélyezd újra a teszt-előfizetést.";
   }else{
    status.textContent=Notification.permission==="denied"?"A böngésző letiltotta az értesítéseket. A webhelyengedélyeknél engedélyezd.":"Még nincs regisztrált push-előfizetés ezen az eszközön.";
   }
@@ -57,10 +60,11 @@ async function refreshTestPushPanel(){
 $("enableTestPush").addEventListener("click",async()=>{
  const button=$("enableTestPush"),status=$("testPushStatus");button.disabled=true;
  try{
-  if(!await auth())throw new Error("Először jelentkezz be a teszt VOM-fiókkal.");
   if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("Ez a böngésző nem támogatja a Web Push értesítéseket.");
-  let permission=Notification.permission;
-  if(permission!=="granted")permission=await Notification.requestPermission();
+  // Request permission immediately inside the user's click handler, before awaiting session checks.
+  const permissionPromise=Notification.permission==="granted"?Promise.resolve("granted"):Notification.requestPermission();
+  if(!await auth())throw new Error("Először jelentkezz be a teszt VOM-fiókkal.");
+  const permission=await permissionPromise;
   if(permission!=="granted")throw new Error("Az értesítési engedélyt nem adtad meg.");
   const registration=await navigator.serviceWorker.register("./sw.js");
   await navigator.serviceWorker.ready;
