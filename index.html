@@ -18,7 +18,7 @@ if(location.hostname.includes("vitamin-order-manager-shop-preview") && location.
 /* A dashboard fragmentum ne görgesse le automatikusan a fejlécet betöltéskor. */
 if(location.hash==="#dashboard")history.replaceState(null,"",location.pathname+location.search);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./vom-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--p:#17211a;--p2:#1d2b21;--line:#304235;--t:#f2f7f2;--m:#a8b7aa;--g:#63d38b;--red:#ff9999}
 *{box-sizing:border-box}
@@ -739,7 +739,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 </style>
 </head>
 <body>
-<div id="testEnvironmentBanner" role="status" style="position:sticky;top:0;z-index:1000;padding:10px 14px;text-align:center;background:#fff2cc;color:#684d00;border-bottom:1px solid #e8cf83;font-weight:800;letter-spacing:.03em">TESZT KÖRNYEZET – kizárólag tesztadatok; az éles rendszerhez nincs kapcsolat.</div>
+<div id="testEnvironmentBanner" data-vom-test-banner hidden role="status" style="position:sticky;top:0;z-index:1000;padding:10px 14px;text-align:center;background:#fff2cc;color:#684d00;border-bottom:1px solid #e8cf83;font-weight:800;letter-spacing:.03em">TESZT KÖRNYEZET – kizárólag tesztadatok; az éles rendszerhez nincs kapcsolat.</div>
 <div id="auth" class="wrap auth">
   <div class="card">
     <div class="brand"><div class="logo">💊</div><div><h1>Vitamin Order Manager</h1><small>Csapatmunka • rendeléskövetés</small></div></div>
@@ -852,8 +852,8 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 <div id="modal" class="modal hidden"><div class="modalbox"><div class="head"><h2 id="mt"></h2><button id="close">✕</button></div><div id="mb"></div></div></div>
 
 <script>
-const SUPABASE_URL="https://ocfktmzyriqbgckhnnji.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi";
+const SUPABASE_URL=window.VOM_CONFIG.supabaseUrl;
+const SUPABASE_ANON_KEY=window.VOM_CONFIG.supabaseAnonKey;
 const VAPID_PUBLIC_KEY="BA1JV1cNWPLzYmANsHD0dHxSnuFC0lHzRAzFZ_NofYOX1THOF3RWnFRZSz-ohaDzmPZbTbtk65XS-pth0KUQM_c";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=x=>document.getElementById(x);
