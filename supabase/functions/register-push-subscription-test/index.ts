@@ -30,12 +30,24 @@ Deno.serve(async (req: Request) => {
     if (user.id !== TEST_OWNER_ID) return Response.json({ error: "Only the isolated VOM test owner may register push devices" }, { status: 403, headers: cors });
 
     const body = await req.json();
+    const admin = createClient(url, service);
+
+    if (body?.action === "unsubscribe") {
+      const endpoint = body?.endpoint;
+      if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
+        return Response.json({ error: "Valid HTTPS endpoint required" }, { status: 400, headers: cors });
+      }
+      const { error } = await admin.from("vom_push_subscriptions")
+        .delete().eq("user_id", user.id).eq("endpoint", endpoint);
+      if (error) throw error;
+      return Response.json({ ok: true, unregistered: true }, { headers: cors });
+    }
+
     const sub = body?.subscription;
     if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth || !String(sub.endpoint).startsWith("https://")) {
       return Response.json({ error: "Invalid push subscription" }, { status: 400, headers: cors });
     }
 
-    const admin = createClient(url, service);
     const { error } = await admin.from("vom_push_subscriptions").upsert({
       user_id: user.id,
       endpoint: String(sub.endpoint),
