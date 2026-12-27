@@ -4,6 +4,15 @@
 :root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b;--red:#ff9999}*{box-sizing:border-box}body{margin:0;background:#0d1410;color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1180px;margin:auto;padding:25px 15px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.muted{color:var(--muted)}h1{font-size:30px;margin:26px 0 8px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin:16px 0}.btn,select,input{font:inherit;border-radius:9px;padding:10px 12px}.btn{border:0;background:var(--green);color:#092012;font-weight:800;cursor:pointer}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}input,select{background:#101812;color:var(--text);border:1px solid var(--line)}.toolbar{display:flex;gap:10px;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.list{display:grid;gap:12px}.reservation{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.code{font-weight:850;color:var(--green)}.meta{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 0}.items{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0;margin:10px 0}.item{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls select{min-width:180px}.empty{padding:30px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.error{color:#ffc1c1}.hide{display:none!important}@media(max-width:600px){.controls select{flex:1}.head{display:block}}
 </style></head><body>
 <div role="status" style="position:sticky;top:0;z-index:1000;padding:10px 14px;text-align:center;background:#fff2cc;color:#684d00;border-bottom:1px solid #e8cf83;font-weight:800">TESZT KÖRNYEZET – kizárólag tesztadatok; az éles rendszerhez nincs kapcsolat.</div><main class="wrap"><header class="top"><div><strong>VOM · RENDELÉSKEZELÉS</strong><div class="muted">Belső adminisztráció</div></div><div class="toolbar"><a href="./shop.html" class="btn secondary" style="text-decoration:none">Webshop megnyitása</a><button class="btn secondary" id="logout">Kijelentkezés</button></div></header>
+<section class="panel" id="testPushPanel">
+<h2 style="margin:0 0 8px">Web Push teszt</h2>
+<p class="muted">Kizárólag a teszt VOM-fiókhoz tartozó eszközre küld próbaértesítést. Az engedélyezés és a küldés külön, kézi kattintást igényel.</p>
+<div class="toolbar">
+<button class="btn secondary" id="enableTestPush" type="button">Értesítések engedélyezése ezen az eszközön</button>
+<button class="btn" id="sendTestPush" type="button" disabled>Teszt push küldése</button>
+<span id="testPushStatus" class="muted" aria-live="polite">Jelentkezz be, majd engedélyezd a böngészős értesítéseket.</span>
+</div>
+</section>
 <section class="panel">
 <div id="previewLogin" class="toolbar" style="margin-bottom:14px"><input id="adminEmail" type="email" autocomplete="username" placeholder="VOM e-mail cím"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Jelszó"><button class="btn" id="adminLogin">Bejelentkezés</button><span id="loginStatus" class="muted"></span></div>
 <h2 style="margin:0 0 8px">Termékkatalógus importálása</h2>
@@ -20,12 +29,75 @@
 <div id="reservations" class="list"></div></main>
 <script>
 const SUPABASE_URL="https://ocfktmzyriqbgckhnnji.supabase.co",SUPABASE_ANON_KEY="sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi",sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
+const TEST_VAPID_PUBLIC_KEY="BA1JV1cNWPLzYmANsHD0dHxSnuFC0lHzRAzFZ_NofYOX1THOF3RWnFRZSz-ohaDzmPZbTbtk65XS-pth0KUQM_c";
+function testVapidKeyBytes(value){
+ const pad="=".repeat((4-value.length%4)%4);
+ const raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function refreshTestPushPanel(){
+ const button=$("sendTestPush"),status=$("testPushStatus");
+ button.disabled=true;
+ if(!await auth()){status.textContent="Jelentkezz be a teszt VOM-fiókkal.";return}
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+  status.textContent="Ez a böngésző nem támogatja a Web Push értesítéseket.";
+  return;
+ }
+ try{
+  const registration=await navigator.serviceWorker.getRegistration();
+  const subscription=await registration?.pushManager?.getSubscription();
+  if(subscription){
+   button.disabled=false;
+   status.textContent="Ezen az eszközön már van teszt push-előfizetés.";
+  }else{
+   status.textContent=Notification.permission==="denied"?"A böngésző letiltotta az értesítéseket. A webhelyengedélyeknél engedélyezd.":"Még nincs regisztrált push-előfizetés ezen az eszközön.";
+  }
+ }catch(error){status.textContent="Push állapot ellenőrzése sikertelen: "+(error.message||"Ismeretlen hiba")}
+}
+$("enableTestPush").addEventListener("click",async()=>{
+ const button=$("enableTestPush"),status=$("testPushStatus");button.disabled=true;
+ try{
+  if(!await auth())throw new Error("Először jelentkezz be a teszt VOM-fiókkal.");
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("Ez a böngésző nem támogatja a Web Push értesítéseket.");
+  let permission=Notification.permission;
+  if(permission!=="granted")permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Az értesítési engedélyt nem adtad meg.");
+  const registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  const expected=testVapidKeyBytes(TEST_VAPID_PUBLIC_KEY);
+  let subscription=await registration.pushManager.getSubscription();
+  if(subscription){
+   const current=subscription.options.applicationServerKey;
+   const matches=current&&new Uint8Array(current).length===expected.length&&new Uint8Array(current).every((byte,index)=>byte===expected[index]);
+   if(!matches){await subscription.unsubscribe();subscription=null;}
+  }
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
+  const {error}=await sb.functions.invoke("register-push-subscription-test",{body:{subscription:subscription.toJSON(),userAgent:navigator.userAgent}});
+  if(error)throw error;
+  $("sendTestPush").disabled=false;
+  status.textContent="Az eszköz teszt-előfizetése sikeresen mentve. A tesztküldés külön gombbal indítható.";
+ }catch(error){status.textContent="Push regisztráció sikertelen: "+(error.message||"Ismeretlen hiba")}
+ finally{button.disabled=false}
+});
+$("sendTestPush").addEventListener("click",async()=>{
+ const button=$("sendTestPush"),status=$("testPushStatus");button.disabled=true;
+ try{
+  if(!await auth())throw new Error("Először jelentkezz be a teszt VOM-fiókkal.");
+  const {data,error}=await sb.functions.invoke("send-test-web-push",{body:{}});
+  if(error)throw error;
+  status.textContent=data?.sent>0?"Teszt push elküldve erre az eszközre. Sikertelen kézbesítés: "+(data.failed||0):"Nem sikerült kézbesíteni a teszt push értesítést.";
+ }catch(error){status.textContent="Teszt push küldése sikertelen: "+(error.message||"Ismeretlen hiba")}
+ finally{button.disabled=false}
+});
+
 const statuses=["Új","Ellenőrzés alatt","Beszerzés alatt","Megrendelve","Teljesítve","Elutasítva"];let rows=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
 async function auth(){const {data:{user},error}=await sb.auth.getUser();if(error||!user){$("status").textContent="Jelentkezz be a VOM-fiókoddal a fenti mezőkben.";return false}return true}
 $("adminLogin").addEventListener("click",async()=>{const b=$("adminLogin"),s=$("loginStatus");b.disabled=true;s.textContent="Bejelentkezés…";const {data,error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});b.disabled=false;if(error){s.textContent="Sikertelen bejelentkezés: "+error.message;return}s.textContent="Sikeres bejelentkezés.";});
 sb.auth.onAuthStateChange((_event,session)=>{if(session){$("loginStatus").textContent="Bejelentkezve.";load();loadProductNotifications();loadReviewProducts();loadCategoryProducts();}});
+if(sb.auth.getSession)sb.auth.getSession().then(({data})=>{if(data?.session)refreshTestPushPanel()});
+sb.auth.onAuthStateChange((_event,session)=>{if(session)refreshTestPushPanel()});
 async function loadProductNotifications(){
  if(!await auth())return;
  const host=$("productNotifications"),count=$("productNotificationCount");
