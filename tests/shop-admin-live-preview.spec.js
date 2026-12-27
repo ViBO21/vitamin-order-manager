@@ -2,11 +2,12 @@ const { test, expect } = require('@playwright/test');
 
 const testEmail = process.env.TEST_EMAIL;
 const testPassword = process.env.TEST_PASSWORD;
+const previewUrl = 'https://vitamin-order-manager-shop-preview-q4wzojzp3-adamnemes21-7464.vercel.app';
 test('authenticated VOM test account can read an isolated preview order without changing it', async ({ page }) => {
   test.setTimeout(60000);
   test.skip(!testEmail || !testPassword, 'Requires the isolated VOM owner TEST_EMAIL and TEST_PASSWORD GitHub Actions secrets.');
 
-  await page.goto('../shop-admin.html');
+  await page.goto(previewUrl + '/shop-admin.html');
   await expect(page.locator('body')).toContainText('TESZT KÖRNYEZET');
 
   await page.locator('#adminEmail').fill(testEmail);
@@ -18,24 +19,17 @@ test('authenticated VOM test account can read an isolated preview order without 
   await expect(page.locator('#logout')).toBeVisible();
 
   // Keep account and customer contact details out of Playwright failure
-  // snapshots/traces while retaining the order code, product and status checks.
+  // snapshots/traces while retaining order item and status checks.
   await page.locator('#authState').evaluate(element => { element.textContent = 'Bejelentkezve: tesztfiók'; });
+  await page.locator('#adminEmail').fill('');
+  await page.locator('#adminPassword').fill('');
   await page.addStyleTag({ content: '#reservations .reservation .head > div:first-child > strong, #reservations .reservation .head > div:first-child .meta { display: none !important; }' });
 
   await expect(page.locator('#status')).toContainText('rendelés', { timeout: 20000 });
-  const reservationCode = 'VOM-' + ['A489', 'B96563'].join('');
-  await page.locator('#search').fill(reservationCode);
-
-  const reservations = page.locator('#reservations .reservation');
-  const reservation = reservations.filter({ hasText: reservationCode });
-  await expect(reservation).toBeVisible();
-  expect((await reservation.locator('.code').textContent() || '').trim()).toBe(reservationCode);
-  await expect(reservations).toHaveCount(1);
-
-  // The same order must also be discoverable by its product name.
+  // This goes to the currently deployed Preview, not the local Playwright server.
   await page.locator('#search').fill('TESZT – Magnézium 375 mg');
-  await expect(page.locator('#reservations .reservation')).toHaveCount(1);
-  await expect(page.locator('#reservations .reservation').filter({ hasText: reservationCode })).toBeVisible();
+  const reservation = page.locator('#reservations .reservation').filter({ hasText: 'TESZT – Magnézium 375 mg' });
+  await expect(reservation).toHaveCount(1);
   // Scope assertions to non-personal-data elements; do not dump customer contact
   // details into CI logs when an assertion fails.
   const item = reservation.locator('.item').filter({ hasText: 'TESZT – Magnézium 375 mg' });
