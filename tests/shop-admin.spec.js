@@ -86,11 +86,13 @@ test('shop admin registers a test push subscription and sends only after explici
         return { endpoint: this.endpoint, keys: this.keys };
       }
     };
+    let activeSubscription = null;
     const registration = {
       pushManager: {
-        async getSubscription() { return null; },
+        async getSubscription() { return activeSubscription; },
         async subscribe(options) {
           subscription.options.applicationServerKey = options.applicationServerKey;
+          activeSubscription = subscription;
           return subscription;
         }
       }
@@ -104,7 +106,7 @@ test('shop admin registers a test push subscription and sends only after explici
       configurable: true,
       value: {
         async register() { return registration; },
-        async getRegistration() { return null; },
+        async getRegistration() { return registration; },
         ready: Promise.resolve(registration)
       }
     });
