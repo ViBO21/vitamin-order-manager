@@ -100,7 +100,7 @@ $("sendTestPush").addEventListener("click",async()=>{
 const statuses=["Új","Ellenőrzés alatt","Beszerzés alatt","Megrendelve","Teljesítve","Elutasítva"];let rows=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,c="HUF")=>new Intl.NumberFormat("hu-HU",{style:"currency",currency:c,maximumFractionDigits:c==="HUF"?0:2}).format(Number(n)||0);
-let currentSession=null,authLoadUserId=null,authBootComplete=false;
+let currentSession=null,authLoadUserId=null,authBootComplete=false,authStateRevision=0;
 function setAuthenticationView(session){
  currentSession=session?.user?session:null;
  const signedIn=Boolean(currentSession);
@@ -108,7 +108,7 @@ function setAuthenticationView(session){
  $("logout").classList.toggle("hide",!signedIn);
  $("logout").disabled=!signedIn;
  $("authState").textContent=signedIn
-  ? "Bejelentkezve."
+  ? "Bejelentkezve: "+(currentSession.user.email||"VOM-felhasználó")
   : (authBootComplete?"Kijelentkezve. Jelentkezz be a VOM-tesztfiókkal.":"Munkamenet ellenőrzése…");
  if(signedIn){
   $("importStatus").textContent="Válassz ki egy CSV-fájlt az importáláshoz.";
@@ -146,28 +146,34 @@ function queueAuthenticatedLoads(session){
 }
 async function auth(){
  if(currentSession?.user)return true;
+ const revisionAtStart=authStateRevision;
  try{
   const {data,error}=await sb.auth.getSession();
+  // A pending session read must never overwrite a newer sign-in/sign-out event.
+  if(revisionAtStart!==authStateRevision)return Boolean(currentSession?.user);
   if(!error&&data?.session?.user){
    authBootComplete=true;
    setAuthenticationView(data.session);
    return true;
   }
  }catch(error){
-  $("loginStatus").textContent="A munkamenet ellenőrzése nem sikerült: "+(error.message||"Ismeretlen hiba");
+  if(revisionAtStart===authStateRevision)$("loginStatus").textContent="A munkamenet ellenőrzése nem sikerült: "+(error.message||"Ismeretlen hiba");
  }
  $("status").textContent="Jelentkezz be a VOM-tesztfiókkal a művelet folytatásához.";
  return false;
 }
 sb.auth.onAuthStateChange((_event,session)=>{
+ authStateRevision++;
  authBootComplete=true;
  setAuthenticationView(session);
  if(session)queueAuthenticatedLoads(session);
  else authLoadUserId=null;
 });
 async function initializeAuthentication(){
+ const revisionAtStart=authStateRevision;
  try{
   const {data,error}=await sb.auth.getSession();
+  if(revisionAtStart!==authStateRevision)return;
   authBootComplete=true;
   if(error){
    setAuthenticationView(null);
@@ -177,6 +183,7 @@ async function initializeAuthentication(){
   setAuthenticationView(data?.session||null);
   if(data?.session)queueAuthenticatedLoads(data.session);
  }catch(error){
+  if(revisionAtStart!==authStateRevision)return;
   authBootComplete=true;
   setAuthenticationView(null);
   $("loginStatus").textContent="A munkamenet ellenőrzése nem sikerült: "+(error.message||"Ismeretlen hiba");
@@ -193,6 +200,7 @@ $("adminLogin").addEventListener("click",async()=>{
   });
   if(error)throw error;
   if(!data?.session?.user)throw new Error("A bejelentkezés nem hozott létre érvényes munkamenetet.");
+  authStateRevision++;
   authBootComplete=true;
   setAuthenticationView(data.session);
   message.textContent="Sikeres bejelentkezés.";
@@ -231,7 +239,7 @@ $("logout").addEventListener("click",async()=>{
  const button=$("logout");button.disabled=true;
  const {error}=await sb.auth.signOut();button.disabled=false;
  if(error){$("authState").textContent="A kijelentkezés nem sikerült: "+(error.message||"Ismeretlen hiba");return;}
- authBootComplete=true;authLoadUserId=null;setAuthenticationView(null);
+ authStateRevision++;authBootComplete=true;authLoadUserId=null;setAuthenticationView(null);
  $("loginStatus").textContent="Sikeresen kijelentkeztél.";
 });
 
