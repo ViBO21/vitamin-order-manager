@@ -35,3 +35,13 @@ A GitHub Actions Playwright workflow a négy checkout/listázási/termékoldali 
 https://github.com/ViBO21/vitamin-order-manager/actions/workflows/playwright.yml
 
 Ez a branch previewként nem publikálódik a production Pages útvonalra. A helyi teszteléshez a fenti statikus szerver vagy a letölthető CI preview-csomag használható.
+
+## Preview webshop-admin
+
+A Preview-ban a gyökér és az `/index.html` szándékosan a webshopra irányít. A webshop-rendelések külön adminoldala közvetlenül itt nyílik meg:
+
+`https://vitamin-order-manager-shop-preview-c1h0pi408-adamnemes21-7464.vercel.app/shop-admin.html`
+
+A bejelentkezés a Supabase Auth tesztfelhasználó e-mail/jelszó párosával történik. Sikeres belépés után a **Beérkezett rendelések** rész listázza a rendeléseket; a keresőbe beírható a rendelési kód. A státusz legördülő mezője menthető, ezért ellenőrzés közben ne változtass státuszt, ha csak megtekintés a cél.
+
+A tesztpush későbbi kipróbálásához az adminoldalon külön **Web Push teszt** panel van. Az **Értesítések engedélyezése ezen az eszközön** gomb a böngésző engedélykérését és teszt-előfizetését indítja; a **Teszt push küldése** külön kattintással küld próbaüzenetet. A küldő végpont kizárólag a teszt tulajdonosi fiókhoz tartozó eszközre küld, a Vaultban tárolt elkülönített teszt VAPID-kulcspárral.
