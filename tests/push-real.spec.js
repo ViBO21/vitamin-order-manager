@@ -6,6 +6,7 @@ const testPassword = process.env.TEST_PASSWORD;
 test('real Web Push reaches an isolated CI browser subscription and cleans it up', async ({ browser }) => {
   test.setTimeout(90000);
   test.skip(!testEmail || !testPassword, 'Requires the isolated VOM test owner credentials from GitHub Actions secrets.');
+  test.skip(process.env.RUN_REAL_PUSH_E2E !== 'true', 'Actual Web Push runs in a separate headed Chromium test step.');
 
   const context = await browser.newContext({ permissions: ['notifications'] });
   const page = await context.newPage();
