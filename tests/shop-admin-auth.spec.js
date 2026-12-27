@@ -13,8 +13,8 @@ async function installShopAdminAuthMock(page, { delayInitialSession = false } = 
     window.__shopAdminOrderUpdates = [];
     window.__shopAdminReads = [];
     const order = {
-      id: '64111ceb-33ec-4281-81fd-e1622aa63140',
-      reservation_code: 'VOM-A489B96563',
+      id: '00000000-0000-4000-8000-000000000001',
+      reservation_code: 'VOM-MOCK-ADMIN-001',
       customer_name: 'Teszt Vásárló',
       customer_email: 'order-customer@example.invalid',
       customer_phone: '+36300000000',
@@ -146,10 +146,10 @@ test('a late initial session read cannot overwrite a newer authenticated state',
 
   await page.evaluate(() => window.__releaseInitialAuthRead());
   await expect(page.locator('#authState')).toHaveText('Bejelentkezve: ' + syntheticAdminEmail);
-  await expect(page.locator('#reservations')).toContainText('VOM-A489B96563');
+  await expect(page.locator('#reservations')).toContainText('VOM-MOCK-ADMIN-001');
 });
 
-test('successful VOM login loads and searches VOM-A489B96563 without changing it', async ({ page }) => {
+test('successful VOM login loads and searches VOM-MOCK-ADMIN-001 without changing it', async ({ page }) => {
   await installShopAdminAuthMock(page);
   await page.goto('../shop-admin.html');
 
@@ -161,14 +161,14 @@ test('successful VOM login loads and searches VOM-A489B96563 without changing it
   await expect(page.locator('#previewLogin')).toBeHidden();
   await expect(page.locator('#logout')).toBeVisible();
   await expect(page.locator('#importStatus')).toContainText('Válassz ki egy CSV-fájlt');
-  const order = page.locator('#reservations .reservation').filter({ hasText: 'VOM-A489B96563' });
+  const order = page.locator('#reservations .reservation').filter({ hasText: 'VOM-MOCK-ADMIN-001' });
   await expect(order).toHaveCount(1);
   await expect(order).toContainText('TESZT – C-vitamin');
   await expect(order.locator('[data-status]')).toHaveValue('Új');
 
-  await page.locator('#search').fill('VOM-A489B96563');
+  await page.locator('#search').fill('VOM-MOCK-ADMIN-001');
   await expect(page.locator('#reservations .reservation')).toHaveCount(1);
-  await expect(page.locator('#reservations')).toContainText('VOM-A489B96563');
+  await expect(page.locator('#reservations')).toContainText('VOM-MOCK-ADMIN-001');
 
   const updatesBeforeLogout = await page.evaluate(() => window.__shopAdminOrderUpdates);
   expect(updatesBeforeLogout).toEqual([]);
@@ -177,7 +177,7 @@ test('successful VOM login loads and searches VOM-A489B96563 without changing it
   await expect(page.locator('#authState')).toContainText('Kijelentkezve');
   await expect(page.locator('#logout')).toBeHidden();
   await expect(page.locator('#previewLogin')).toBeVisible();
-  await expect(page.locator('#reservations')).not.toContainText('VOM-A489B96563');
+  await expect(page.locator('#reservations')).not.toContainText('VOM-MOCK-ADMIN-001');
 
   const allUpdates = await page.evaluate(() => window.__shopAdminOrderUpdates);
   expect(allUpdates).toEqual([]);
