@@ -2,12 +2,13 @@
    every other host uses production. Publishable keys are safe to ship. */
 (function () {
   var host = (window.location.hostname || "").toLowerCase();
+  var path = (window.location.pathname || "").toLowerCase();
   var isTest =
     host === "" ||
     host === "localhost" ||
     host === "127.0.0.1" ||
     host === "::1" ||
-    host.endsWith(".github.io") ||
+    (host.endsWith(".github.io") && !path.startsWith("/vom-shop-live/")) ||
     (host.endsWith(".vercel.app") &&
       (host.includes("preview") || host.startsWith("vitamin-order-manager-shop-preview")));
   window.VOM_CONFIG = {
