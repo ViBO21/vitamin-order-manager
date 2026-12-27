@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5faf5"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>Vitamin rendelés – VOM</title>
+<script>
+// Keep the legacy admin-login URL working while routing it to the dedicated shop admin.
+if (new URLSearchParams(window.location.search).get("login") === "1") {
+  window.location.replace(new URL("./shop-admin.html", window.location.href).href);
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b;--red:#ff9999}

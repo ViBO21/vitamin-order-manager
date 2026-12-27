@@ -61,6 +61,15 @@ async function mockShopBackend(page, seedProducts = products) {
   );
 }
 
+test('legacy shop.html?login=1 redirects to the dedicated shop admin', async ({ page }) => {
+  await mockShopBackend(page);
+  await page.goto('../shop.html?login=1');
+  await expect(page).toHaveURL(/shop-admin[.]html$/);
+  await expect(page.locator('#previewLogin')).toBeVisible();
+  await expect(page.locator('#logout')).toBeHidden();
+  await expect(page.locator('#authState')).toContainText('Kijelentkezve');
+});
+
 test('shop loads products and provides category and brand filters without exposing suppliers', async ({ page }) => {
   await mockShopBackend(page);
   await page.goto('../shop.html');

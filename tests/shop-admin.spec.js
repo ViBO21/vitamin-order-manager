@@ -31,6 +31,7 @@ test('standalone shop admin lists a test order and persists a status update', as
         };
         window.supabase = { createClient: () => ({
           auth: {
+            async getSession() { return { data: { session: { user: { id: 'test-admin', email: 'standalone-test@example.invalid' } } }, error: null }; },
             async getUser() { return { data: { user: { id: 'test-admin', email: 'standalone-test@example.invalid' } }, error: null }; },
             onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
             async signInWithPassword() { return { data: { user: { id: 'test-admin' } }, error: null }; },
@@ -121,6 +122,7 @@ test('shop admin registers a test push subscription and sends only after explici
         window.__pushInvocations = [];
         window.supabase = { createClient: () => ({
           auth: {
+            async getSession() { return { data: { session: { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98', email: 'push-test@example.invalid' } } }, error: null }; },
             async getUser() { return { data: { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98' } }, error: null }; },
             onAuthStateChange(callback) {
               queueMicrotask(() => callback('SIGNED_IN', { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98' } }));
