@@ -87,9 +87,12 @@ $("sendTestPush").addEventListener("click",async()=>{
  const button=$("sendTestPush"),status=$("testPushStatus");button.disabled=true;
  try{
   if(!await auth())throw new Error("Először jelentkezz be a teszt VOM-fiókkal.");
-  const {data,error}=await sb.functions.invoke("send-test-web-push",{body:{}});
+  const registration=await navigator.serviceWorker.getRegistration();
+  const subscription=await registration?.pushManager?.getSubscription();
+  if(!subscription)throw new Error("Ezen az eszközön nincs aktív teszt-előfizetés.");
+  const {data,error}=await sb.functions.invoke("send-test-web-push",{body:{endpoint:subscription.endpoint}});
   if(error)throw error;
-  status.textContent=data?.sent>0?"Teszt push elküldve erre az eszközre. Sikertelen kézbesítés: "+(data.failed||0):"Nem sikerült kézbesíteni a teszt push értesítést.";
+  status.textContent=data?.sent>0?"Teszt push kézbesítése sikeres erre az eszközre.":"Nem sikerült kézbesíteni a teszt push értesítést.";
  }catch(error){status.textContent="Teszt push küldése sikertelen: "+(error.message||"Ismeretlen hiba")}
  finally{button.disabled=false}
 });
