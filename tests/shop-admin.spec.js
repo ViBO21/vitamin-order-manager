@@ -163,7 +163,7 @@ test('shop admin registers a test push subscription and sends only after explici
   await expect(page.locator('#sendTestPush')).toBeEnabled();
 
   await page.locator('#sendTestPush').click();
-  await expect(page.locator('#testPushStatus')).toContainText('Teszt push elküldve');
+  await expect(page.locator('#testPushStatus')).toContainText('Teszt push kézbesítése sikeres erre az eszközre.');
 
   const invocations = await page.evaluate(() => window.__pushInvocations);
   expect(invocations.map(x => x.name)).toEqual([
