@@ -169,4 +169,5 @@ test('shop admin registers a test push subscription and sends only after explici
     'send-test-web-push'
   ]);
   expect(invocations[0].args.body.subscription.endpoint).toBe('https://push.example.invalid/test-subscription');
+  expect(invocations[1].args.body.endpoint).toBe('https://push.example.invalid/test-subscription');
 });
