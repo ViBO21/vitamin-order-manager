@@ -13,11 +13,10 @@ A Preview gyökere és az `/index.html` szándékosan a webshopra irányít át.
 
 1. Nyisd meg a fenti **Webshop admin / rendelések** linket.
 2. A VOM teszt tulajdonosi fiókkal lépj be e-mail-cím és jelszó használatával. A teszt tulajdonosi fiók belépési adatai a GitHub Actions titkos változóiban vannak kezelve; az e-mail-cím és a jelszó nincs a repóban vagy ebben a leírásban.
-3. A **Beérkezett rendelések** részen a keresőbe írd be: `VOM-A489B96563`.
+3. A **Beérkezett rendelések** részen a keresőbe írd be: `TESZT – Magnézium 375 mg`.
 4. A rendelés kártyáján ellenőrizd az időpontot, a vevői adatokat, a tételeket és a státuszt. Pusztán megtekintéshez ne változtasd meg a státusz legördülő mezőjét, és ne kattints a **Státusz mentése** gombra.
 
 A 2026-12-27-i tesztvásárlás a tesztadatbázisban ellenőrizve:
-- Rendelési kód: `VOM-A489B96563`
 - Időpont: 2026-12-27 00:45:45 (Europe/Madrid)
 - Státusz: `Új`
 - Átvétel: személyes átvétel
