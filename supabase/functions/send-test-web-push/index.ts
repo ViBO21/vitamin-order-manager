@@ -40,13 +40,21 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Dedicated test VAPID configuration is incomplete" }, { status: 503, headers: cors });
     }
 
-    const { data: subscriptions, error: subscriptionError } = await admin
+    const body = await req.json();
+    const endpoint = body?.endpoint;
+    if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
+      return Response.json({ error: "The current device's HTTPS push endpoint is required" }, { status: 400, headers: cors });
+    }
+
+    const { data: subscription, error: subscriptionError } = await admin
       .from("vom_push_subscriptions")
       .select("id,endpoint,subscription")
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .eq("endpoint", endpoint)
+      .maybeSingle();
     if (subscriptionError) throw subscriptionError;
-    if (!subscriptions?.length) {
-      return Response.json({ error: "No test push subscription is registered for this account yet" }, { status: 409, headers: cors });
+    if (!subscription) {
+      return Response.json({ error: "No registered test subscription exists for this device" }, { status: 404, headers: cors });
     }
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
@@ -57,25 +65,19 @@ Deno.serve(async (req: Request) => {
       tag: "vom-isolated-test-push",
     });
 
-    let sent = 0;
-    let failed = 0;
-    for (const row of subscriptions) {
-      try {
-        await webpush.sendNotification(row.subscription, payload, { TTL: 60 });
-        sent++;
-      } catch (error) {
-        failed++;
-        const statusCode = typeof error === "object" && error !== null && "statusCode" in error
-          ? Number((error as { statusCode?: number }).statusCode)
-          : 0;
-        console.error("Test Web Push delivery failed; status:", statusCode);
-        if (statusCode === 404 || statusCode === 410) {
-          await admin.from("vom_push_subscriptions").delete().eq("id", row.id);
-        }
+    try {
+      await webpush.sendNotification(subscription.subscription, payload, { TTL: 60 });
+      return Response.json({ ok: true, sent: 1, failed: 0 }, { headers: cors });
+    } catch (error) {
+      const statusCode = typeof error === "object" && error !== null && "statusCode" in error
+        ? Number((error as { statusCode?: number }).statusCode)
+        : 0;
+      console.error("Test Web Push delivery failed; status:", statusCode);
+      if (statusCode === 404 || statusCode === 410) {
+        await admin.from("vom_push_subscriptions").delete().eq("id", subscription.id);
       }
+      return Response.json({ ok: false, sent: 0, failed: 1, deliveryStatus: statusCode || "unknown" }, { status: 502, headers: cors });
     }
-
-    return Response.json({ ok: sent > 0, sent, failed }, { headers: cors });
   } catch (error) {
     console.error("send-test-web-push:", error);
     return Response.json({ error: error instanceof Error ? error.message : "Test push failed" }, { status: 500, headers: cors });
