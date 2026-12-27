@@ -13,6 +13,11 @@ test('real Web Push reaches an isolated CI browser subscription and cleans it up
 
   try {
     await page.goto('../shop-admin.html');
+    const pageOrigin = new URL(page.url()).origin;
+    await context.grantPermissions(['notifications'], { origin: pageOrigin });
+    const notificationPermission = await page.evaluate(() => Notification.permission);
+    console.log('[REAL PUSH TEST] notification permission:', notificationPermission, 'origin:', pageOrigin);
+    expect(notificationPermission).toBe('granted');
     await page.locator('#adminEmail').fill(testEmail);
     await page.locator('#adminPassword').fill(testPassword);
     await page.locator('#adminLogin').click();
