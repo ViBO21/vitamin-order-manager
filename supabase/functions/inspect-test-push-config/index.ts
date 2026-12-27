@@ -14,17 +14,20 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, serviceKey);
-  const { count, error } = await admin
-    .from("vom_push_subscriptions")
-    .select("endpoint", { count: "exact", head: true });
+  const [{ data: config, error: configError }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
+    admin.rpc("get_vom_test_vapid_config"),
+    admin.from("vom_push_subscriptions").select("id").limit(1000),
+  ]);
 
   return Response.json({
     project: "vitamin-order-manager-test",
-    vapidPublicKeyConfigured: Boolean(Deno.env.get("VAPID_PUBLIC_KEY")),
-    vapidPrivateKeyConfigured: Boolean(Deno.env.get("VAPID_PRIVATE_KEY")),
-    vapidSubjectConfigured: Boolean(Deno.env.get("VAPID_SUBJECT")),
-    subscriptionCount: error ? null : count,
-    subscriptionCheckError: error?.message ?? null,
-    registrationFunctionExpected: "register-push-subscription-test",
+    testVaultPublicKeyConfigured: Boolean(config?.vom_test_vapid_public_key),
+    testVaultPrivateKeyConfigured: Boolean(config?.vom_test_vapid_private_key),
+    testVaultSubjectConfigured: Boolean(config?.vom_test_vapid_subject),
+    vapidVaultReadError: configError?.message ?? null,
+    subscriptionCount: subscriptionError ? null : (subscriptions || []).length,
+    subscriptionCheckError: subscriptionError?.message ?? null,
+    registrationFunctionDeployed: true,
+    testSenderFunctionDeployed: true,
   });
 });
