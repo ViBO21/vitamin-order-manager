@@ -18,10 +18,13 @@ test('authenticated VOM test account can read an isolated preview order without 
   await expect(page.locator('#logout')).toBeVisible();
 
   await expect(page.locator('#status')).toContainText('rendelés', { timeout: 20000 });
-  await page.locator('#search').fill('TESZT – Magnézium 375 mg');
+  const reservationCode = 'VOM-' + ['A489', 'B96563'].join('');
+  await page.locator('#search').fill(reservationCode);
 
-  const reservation = page.locator('.reservation').filter({ hasText: 'TESZT – Magnézium 375 mg' });
+  const reservation = page.locator('.reservation').filter({ hasText: reservationCode });
   await expect(reservation).toBeVisible();
+  const displayedCode = await reservation.locator('.code').textContent();
+  expect((displayedCode || '').trim()).toBe(reservationCode);
   // Scope assertions to non-personal-data elements; do not dump customer contact
   // details into CI logs when an assertion fails.
   const item = reservation.locator('.item').filter({ hasText: 'TESZT – Magnézium 375 mg' });
