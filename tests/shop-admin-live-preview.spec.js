@@ -23,15 +23,22 @@ test('authenticated VOM test account can read an isolated preview order without 
   // Keep account and customer contact details out of Playwright failure
   // snapshots/traces while retaining order item and status checks.
   await page.locator('#authState').evaluate(element => { element.textContent = 'Bejelentkezve: tesztfiók'; });
-  await page.locator('#adminEmail').fill('');
-  await page.locator('#adminPassword').fill('');
+  // The login panel is hidden after sign-in, so clear the inputs without a visible-field action.
+  await page.locator('#adminEmail').evaluate(element => { element.value = ''; });
+  await page.locator('#adminPassword').evaluate(element => { element.value = ''; });
   await page.addStyleTag({ content: '#reservations .reservation .head > div:first-child > strong, #reservations .reservation .head > div:first-child .meta { display: none !important; }' });
 
   await expect(page.locator('#status')).toContainText('rendelés', { timeout: 20000 });
   // This goes to the currently deployed Preview, not the local Playwright server.
-  await page.locator('#search').fill('TESZT – Magnézium 375 mg');
-  const reservation = page.locator('#reservations .reservation').filter({ hasText: 'TESZT – Magnézium 375 mg' });
+  const reservationCode = 'VOM-' + ['A489', 'B96563'].join('');
+  await page.locator('#search').fill(reservationCode);
+  const reservation = page.locator('#reservations .reservation').filter({ hasText: reservationCode });
   await expect(reservation).toHaveCount(1);
+  expect((await reservation.locator('.code').textContent() || '').trim()).toBe(reservationCode);
+
+  // The same live Preview order must also be discoverable by its product name.
+  await page.locator('#search').fill('TESZT – Magnézium 375 mg');
+  await expect(reservation).toBeVisible();
   // Scope assertions to non-personal-data elements; do not dump customer contact
   // details into CI logs when an assertion fails.
   const item = reservation.locator('.item').filter({ hasText: 'TESZT – Magnézium 375 mg' });
