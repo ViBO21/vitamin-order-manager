@@ -9,7 +9,7 @@ if (new URLSearchParams(window.location.search).get("login") === "1") {
   window.location.replace(new URL("./shop-admin.html", window.location.href).href);
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./vom-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0d1410;--panel:#17211a;--panel2:#1d2b21;--line:#304235;--text:#f2f7f2;--muted:#a8b7aa;--green:#63d38b;--red:#ff9999}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a13,#0b100d 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -477,10 +477,10 @@ header.top{position:sticky!important;top:0!important;z-index:1000!important;box-
 <footer id="footer" class="store-note">VOM · Elérhető egészség – termékfoglalás egyszerűen, személyes egyeztetéssel.</footer></main>
 <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle"><section class="auth-dialog"><button class="auth-close" id="authClose" aria-label="Bezárás">×</button><h2 id="authTitle">Bejelentkezés</h2><p id="authIntro">Lépj be a vásárlói fiókodba, vagy hozz létre egyet.</p><div id="authNameField" class="field hide"><label for="authName">Teljes név</label><input id="authName" autocomplete="name" placeholder="Teljes név"></div><div class="field"><label for="authEmail">E-mail-cím</label><input id="authEmail" type="email" autocomplete="email" placeholder="email@pelda.hu"></div><div class="field"><label for="authPassword">Jelszó</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Legalább 8 karakter"></div><div class="auth-buttons"><button id="authSubmit" class="btn" type="button">Bejelentkezés</button><button id="authLogout" class="btn secondary hide" type="button">Kijelentkezés</button></div><button id="authSwitch" class="auth-switch" type="button">Még nincs fiókod? Regisztráció</button><p id="authStatus" class="auth-status" aria-live="polite"></p></section></div>
 <button id="vomChatLauncher" type="button" aria-expanded="false">💬 Segíthetek?</button><section id="vomChatPanel" aria-label="VOM termékasszisztens"><div class="vom-chat-head"><div><strong>VOM termékasszisztens</strong><small>Segítek eligazodni a kínálatban</small></div><button id="vomChatClose" type="button" aria-label="Bezárás">×</button></div><div id="vomChatMessages"><div class="vom-chat-message bot">Szia! Miben segíthetek? Kérdezhetsz termékekről, márkákról vagy kategóriákról. Vagy írd be, hogy „Ádám”, ha velem szeretnél chatelni.</div></div><div class="vom-chat-actions"><form id="vomChatForm"><input id="vomChatInput" placeholder="Írd be a kérdésed…" autocomplete="off" required><button type="submit">Küldés</button></form><p class="vom-chat-footnote">A válaszok a webshop aktuális termékkatalógusából készülnek.</p></div></section><script>
-const SUPABASE_URL="https://ocfktmzyriqbgckhnnji.supabase.co";
-const IS_ISOLATED_TEST_PREVIEW=location.hostname.endsWith(".vercel.app")&&location.hostname.startsWith("vitamin-order-manager-shop-preview")&&SUPABASE_URL==="https://ocfktmzyriqbgckhnnji.supabase.co";
-const PREVIEW_MODE=location.hostname.endsWith(".vercel.app")&&!IS_ISOLATED_TEST_PREVIEW;
-const SUPABASE_ANON_KEY="sb_publishable_7hcsXD7WJU2ayhWlfPZF6g_4pqP2NEi";
+const SUPABASE_URL=window.VOM_CONFIG.supabaseUrl;
+const IS_ISOLATED_TEST_PREVIEW=window.VOM_CONFIG.isTest;
+const PREVIEW_MODE=false;
+const SUPABASE_ANON_KEY=window.VOM_CONFIG.supabaseAnonKey;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);let products=[],rate=null,lastChatProducts=[],chatHistory=[],chatRestored=false,cart=new Map(),favorites=new Set(JSON.parse(localStorage.getItem("vom_shop_favorites")||"[]")),favoritesOnly=false,compareIds=new Set();
 try{cart=new Map(Object.entries(JSON.parse(localStorage.getItem("vom_shop_cart")||"{}")).map(([id,q])=>[id,Math.max(1,Math.min(100,Number(q)||1))]));}catch{cart=new Map()}
@@ -712,7 +712,7 @@ $("submit").addEventListener("click",async()=>{
  finally{$("submit").disabled=cart.size===0;$("submit").textContent="Rendelés leadása"}
 });
 if(PREVIEW_MODE){const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="ELŐNÉZETI MÓD – a katalógus megtekinthető, foglalás küldése le van tiltva.";document.querySelector(".intro").appendChild(n);$("submit").textContent="Foglalás tesztoldalon letiltva";}
-else{const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="TESZT KÖRNYEZET – a rendelések kizárólag a teszt adatbázisba kerülnek.";document.querySelector(".intro").appendChild(n);}
+else if(IS_ISOLATED_TEST_PREVIEW){const n=document.createElement("div");n.className="message ok";n.style.display="block";n.textContent="TESZT KÖRNYEZET – a rendelések kizárólag a teszt adatbázisba kerülnek.";document.querySelector(".intro").appendChild(n);}
 const initialSearch=new URLSearchParams(location.search).get("search");if(initialSearch){$("headerSearch").value=initialSearch;$("search").value=initialSearch;}
 load().then(()=>{if(initialSearch){$("searchSuggestions").hidden=true;renderProducts();document.querySelector("#catalog")?.scrollIntoView({block:"start"});}}).catch(e=>{$("products").innerHTML='<div class="empty">A terméklista jelenleg nem tölthető be. '+esc(e.message)+'</div>'});
 </script></body></html>
