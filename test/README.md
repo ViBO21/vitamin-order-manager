@@ -1,6 +1,28 @@
 # VOM izolált tesztkörnyezet
 
-Ez a branch kizárólag a különálló `vitamin-order-manager-test` Supabase projekthez kapcsolódik (`ocfktmzyriqbgckhnnji`). A webshop, a termékadatlap és mindkét adminfelület teszt-adatbázist használ; az éles Supabase URL nincs bennük.
+Ez az ág kizárólag a különálló `vitamin-order-manager-test` Supabase projekthez kapcsolódik (`ocfktmzyriqbgckhnnji`). A webshop, a termékadatlap és mindkét adminfelület teszt-adatbázist használ; az éles Supabase projekt nincs a frontendhez kötve.
+
+## Preview elérések
+
+- Webshop és vendég checkout: https://vitamin-order-manager-shop-preview-c1h0pi408-adamnemes21-7464.vercel.app/
+- **Webshop admin / rendelések:** https://vitamin-order-manager-shop-preview-c1h0pi408-adamnemes21-7464.vercel.app/shop-admin.html
+
+A Preview gyökere és az `/index.html` szándékosan a webshopra irányít át. A belső VOM alkalmazás `index.html`-je ezért nem a Preview admin belépési útvonala. A külön `shop-admin.html` közvetlenül elérhető, HTTP 200 választ ad, a teszt Supabase projektet használja, és a rendeléseket a `vom_shop_reservations` valamint a hozzá kapcsolt tételek lekérdezésével tölti be.
+
+### Admin belépés és a rendelés megkeresése
+
+1. Nyisd meg a fenti **Webshop admin / rendelések** linket.
+2. A VOM teszt tulajdonosi fiókkal lépj be e-mail-cím és jelszó használatával. A tesztprojektben létező és megerősített tulajdonosi fiók e-mail-címe: `adam.nemes21@gmail.com`. A jelszó GitHub Actions titokként van kezelve; nincs a repóban vagy ebben a leírásban.
+3. A **Beérkezett rendelések** részen a keresőbe írd be: `VOM-A489B96563`.
+4. A rendelés kártyáján ellenőrizd az időpontot, a vevői adatokat, a tételeket és a státuszt. Pusztán megtekintéshez ne változtasd meg a státusz legördülő mezőjét, és ne kattints a **Státusz mentése** gombra.
+
+A 2026-12-27-i tesztvásárlás a tesztadatbázisban ellenőrizve:
+- Rendelési kód: `VOM-A489B96563`
+- Időpont: 2026-12-27 00:45:45 (Europe/Madrid)
+- Státusz: `Új`
+- Átvétel: személyes átvétel
+- Tétel: `TESZT – Magnézium 375 mg`, 90 tabletta, 1 db, 3 500 Ft
+- A rekord és a hozzá tartozó tétel olvasással ellenőrizve; státuszát nem módosítottuk.
 
 ## Helyi tesztelés
 
@@ -18,30 +40,34 @@ Ez a branch kizárólag a különálló `vitamin-order-manager-test` Supabase pr
    ```
 
 3. Nyisd meg:
-   - Webshop és vendég checkout: http://localhost:8000/shop.html
+   - Webshop: http://localhost:8000/shop.html
    - Termékadatlap: http://localhost:8000/product.html?id=ee6420f3-87cb-4d6b-a6c5-9a5656252945
    - Fő VOM admin: http://localhost:8000/index.html
-   - Külön webshop-rendelés admin: http://localhost:8000/shop-admin.html
+   - Webshop-rendelés admin: http://localhost:8000/shop-admin.html
 
-A webshopon és az adminoldalakon látható **TESZT KÖRNYEZET** feliratnak meg kell jelennie. A tesztkatalógusban csak szintetikus termékek vannak (C-vitamin, Magnézium, Whey Protein). Valódi vásárlói adatot ne adj meg.
+A webshopon és az adminoldalakon látható **TESZT KÖRNYEZET** feliratnak meg kell jelennie. A tesztkatalógusban szintetikus termékek vannak (C-vitamin, Magnézium, Whey Protein). Valódi vásárlói adatot ne adj meg.
 
-## Tesztértesítés
+## Tesztértesítés és valódi Web Push
 
-A tesztprojektben külön rendelés-trigger és `notify-new-shop-reservation-test` Edge Function működik. Kizárólag `@example.invalid` vevői e-maillel indított rendeléseket naplóz egy szimulált értesítési eseményként a `vom_shop_push_test_events` táblába, címzettje `test-recipient@example.invalid`. Nem küld valódi e-mailt vagy Web Push üzenetet. A tesztprojektben nincs regisztrált push-előfizetés.
+A rendelés után lefutó teszt trigger és a `notify-new-shop-reservation-test` Edge Function kizárólag `@example.invalid` vevői e-maillel dolgozik, és csak szimulált eseményt rögzít a `vom_shop_push_test_events` táblába. Nem küld valódi e-mailt vagy Web Push üzenetet.
+
+A valódi, eszközre küldött Web Push külön tesztútvonala is elő van készítve:
+- külön teszt VAPID publikus/privát kulcs és subject van a teszt Supabase Vaultban;
+- a VAPID publikus kulcs egyezik az adminoldal tesztkulcsával;
+- a `register-push-subscription-test` és `send-test-web-push` Edge Function aktív a tesztprojektben;
+- a küldés kizárólag az adott bejelentkezett teszt tulajdonos aktuális eszköz-előfizetésére irányul.
+
+A tesztprojektben jelenleg nincs regisztrált eszköz-előfizetés. Saját eszközön:
+1. Jelentkezz be a teszt VOM-fiókkal a fenti adminoldalon.
+2. A **Web Push teszt** panelen kattints az **Értesítések engedélyezése ezen az eszközön** gombra, majd engedélyezd az értesítéseket.
+3. Sikeres regisztráció után kattints külön a **Teszt push küldése** gombra.
+4. A böngészőnek meg kell jelenítenie a `VOM tesztértesítés` értesítést. Az értesítés a teszt-admin oldalra mutat.
+
+A GitHub Actions Chromium runnerén a böngésző `Notification.permission=granted` mellett is visszautasította a `PushManager.subscribe()` műveletet `Registration failed - permission denied` hibával. Ez a valódi Web Push CI-próbát kihagyottként jelöli; nem számít kézbesítési sikernek. Interaktív eszközön kell végigpróbálni.
 
 ## Tesztfuttatás
 
-A GitHub Actions Playwright workflow a négy checkout/listázási/termékoldali teszt mellett az admin státuszmentést, az értesítés olvasottra állítását és a parser regressziókat is ellenőrzi:
+GitHub Actions Playwright workflow:
 https://github.com/ViBO21/vitamin-order-manager/actions/workflows/playwright.yml
 
-Ez a branch previewként nem publikálódik a production Pages útvonalra. A helyi teszteléshez a fenti statikus szerver vagy a letölthető CI preview-csomag használható.
-
-## Preview webshop-admin
-
-A Preview-ban a gyökér és az `/index.html` szándékosan a webshopra irányít. A webshop-rendelések külön adminoldala közvetlenül itt nyílik meg:
-
-`https://vitamin-order-manager-shop-preview-c1h0pi408-adamnemes21-7464.vercel.app/shop-admin.html`
-
-A bejelentkezés a Supabase Auth tesztfelhasználó e-mail/jelszó párosával történik. Sikeres belépés után a **Beérkezett rendelések** rész listázza a rendeléseket; a keresőbe beírható a rendelési kód. A státusz legördülő mezője menthető, ezért ellenőrzés közben ne változtass státuszt, ha csak megtekintés a cél.
-
-A tesztág legfrissebb `shop-admin.html` fájljában külön **Web Push teszt** panel van. Az **Értesítések engedélyezése ezen az eszközön** gomb a böngésző engedélykérését és teszt-előfizetését indítja; a **Teszt push küldése** külön kattintással küld próbaüzenetet. A küldő végpont kizárólag a kiválasztott, teszt tulajdonosi fiókhoz tartozó eszköz-végpontra küld, a Vaultban tárolt elkülönített teszt VAPID-kulcspárral. **A Nemes által megadott, jelenleg READY Preview build még a korábbi 31b118d commitot futtatja: az admin rendeléslistája azon elérhető, de az új Web Push tesztpanel még nincs rajta.** Az új panel a branch része; friss Preview deployment szükséges hozzá, amelyet a jelenlegi 24 órás Vercel Preview deployment-keret telítettsége miatt most nem indítottunk.
+A workflow ellenőrzi a checkoutot, a terméklistázást/keresést, az admin rendeléslistát és státuszkezelést, a termékértesítéseket, a service worker működését, valamint a parser- és árfolyam-parser regressziókat. A valódi push próba külön lépés; a CI-böngésző korlátozása miatt jelenleg skipelt, nem sikeresként jelentett.
