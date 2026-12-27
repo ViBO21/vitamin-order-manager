@@ -1,3 +1,4 @@
+import { extractSupplierSections, isPageChromeDescription } from "../_shared/supplier-details.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DOMAIN = "https://vitaminsandshakes.com";
@@ -30,21 +31,32 @@ async function fetchPage(page: number) {
   if (!data || !Array.isArray(data.products)) throw new Error("A Vitamins & Shakes oldal nem adott Shopify products JSON feedet.");
   return data.products as Record<string, unknown>[];
 }
+async function fetchSupplierDetails(handle: string): Promise<string | null> {
+  const url = DOMAIN + "/products/" + encodeURIComponent(handle);
+  const response = await fetch(url, { headers: { "Accept": "text/html", "User-Agent": "VOM-Catalog-Monitor/1.0" }, redirect: "follow", signal: AbortSignal.timeout(18000) });
+  if (!response.ok) throw new Error("Supplier product page HTTP " + response.status + " for " + handle);
+  return extractSupplierSections(await response.text());
+}
 function normalize(product: Record<string, unknown>) {
   const variants = Array.isArray(product.variants) ? product.variants as Record<string, unknown>[] : [];
   const images = Array.isArray(product.images) ? product.images as Record<string, unknown>[] : [];
-  const image = safeImage(typeof images[0]?.src === "string" ? images[0].src : null);
+  const imageUrls = [...new Set(images.map((entry) => safeImage(typeof entry.src === "string" ? entry.src : null)).filter((value): value is string => !!value))].slice(0, 20);
+  const image = imageUrls[0] ?? null;
   const handle = typeof product.handle === "string" ? product.handle : "";
   const title = typeof product.title === "string" ? product.title.trim() : "";
   const vendor = typeof product.vendor === "string" ? product.vendor.trim() : null;
   const type = typeof product.product_type === "string" ? product.product_type.trim() : null;
-  const description = typeof product.body_html === "string" ? product.body_html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : null;
+  // Preserve the supplier HTML: section headings, ingredient lists and nutrition tables are product facts.
+  const rawDescription = typeof product.body_html === "string" ? product.body_html.trim() : null;
+  // Never publish the Shopify theme shell (navigation, newsletter, locale selector) as product copy.
+  const description = rawDescription && !isPageChromeDescription(rawDescription) ? rawDescription : null;
   if (!title || !handle) return [];
   return variants.map((v) => {
     const variantId = String(v.id ?? v.sku ?? "");
     const sku = typeof v.sku === "string" && v.sku.trim() ? v.sku.trim() : variantId;
     const price = Number(v.price);
     const valid = Number.isFinite(price) && price > 0;
+    const internalPriceTier = /(?:-|_)(?:DE|MG)$/i.test(sku || variantId);
     const optionValues = [v.option1, v.option2, v.option3].filter(x => typeof x === "string" && x.trim() && x !== "Default Title");
     const variant = optionValues.join(" / ");
     return {
@@ -55,6 +67,7 @@ function normalize(product: Record<string, unknown>) {
       brand: vendor,
       description,
       image_url: image,
+      image_urls: imageUrls,
       category: type,
       variant,
       supplier_price: valid ? price : 0,
@@ -63,9 +76,9 @@ function normalize(product: Record<string, unknown>) {
       customer_currency: "EUR",
       eur_huf_rate: null,
       settlement_type: "purchase",
-      active: valid,
+      active: valid && !internalPriceTier,
       catalog_status: valid ? "ready" : "needs_review",
-      catalog_issue: valid ? null : "Hiányzó vagy nulla EUR forrásár",
+      catalog_issue: internalPriceTier ? "Belső DE/MG árkód – nem jeleníthető meg a webshopban" : valid ? null : "Hiányzó vagy nulla EUR forrásár",
       last_synced_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -93,7 +106,31 @@ Deno.serve(async (req) => {
     for (let i = 0; i < PAGES_PER_CALL; i++, page++) {
       const source = await fetchPage(page);
       if (source.length === 0) { done = true; break; }
-      for (const p of source) products.push(...normalize(p));
+      const normalized = source.flatMap((p) => normalize(p));
+      const byHandle = new Map<string, Record<string, unknown>[]>();
+      for (const item of normalized) {
+        const handle = String(item.source_url || "").split("/products/")[1] || "";
+        const list = byHandle.get(handle) || []; list.push(item); byHandle.set(handle, list);
+      }
+      const handles = [...byHandle.keys()].filter(Boolean);
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(8, handles.length) }, async () => {
+        while (cursor < handles.length) {
+          const handle = handles[cursor++];
+          try {
+            const details = await fetchSupplierDetails(handle);
+            // If this supplier page uses an unlinked tab implementation, keep Shopify's
+            // original body_html rather than guessing panel boundaries or failing
+            // the entire catalog batch. Linked panels are safely enriched.
+            if (details) for (const item of byHandle.get(handle) || []) item.description = details;
+          } catch {
+            // Supplier detail pages are enrichment only. Preserve Shopify body_html
+            // when a detail page cannot be fetched; never replace it with empty data.
+          }
+        }
+      });
+      await Promise.all(workers);
+      products.push(...normalized);
       if (source.length < PAGE_SIZE) { done = true; page++; break; }
     }
     return json({ ok: true, products, nextPage: page, done, scannedPages: page - startPage });

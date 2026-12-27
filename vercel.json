@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/shop.html"
+    }
+  ],
+  "ignoreCommand": "node scripts/vercel-ignore-build.js"
+}

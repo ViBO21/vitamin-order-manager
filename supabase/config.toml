@@ -1,4 +1,4 @@
-project_id = "sygxbenfjjpwubilncat"
+project_id = "ocfktmzyriqbgckhnnji"
 
 [functions.send-reminders]
 verify_jwt = false
@@ -9,4 +9,27 @@ verify_jwt = true
 [functions.update-shop-exchange-rate]
 verify_jwt = false
 [functions.inspect-termeszetes-catalog]
+verify_jwt = false
+
+[functions.sync-shop-catalog]
+verify_jwt = false
+
+[functions.scan-vitaminsandshakes-catalog]
+verify_jwt = true
+[functions.update-shop-exchange-rate-test]
+verify_jwt = false
+
+[functions.notify-new-shop-reservation-test]
+verify_jwt = false
+
+[functions.inspect-supplier-detail-test]
+verify_jwt = false
+
+[functions.inspect-test-push-config]
+verify_jwt = false
+
+[functions.register-push-subscription-test]
+verify_jwt = false
+
+[functions.send-test-web-push]
 verify_jwt = false
