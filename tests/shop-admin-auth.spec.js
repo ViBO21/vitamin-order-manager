@@ -48,7 +48,7 @@ async function installShopAdminAuthMock(page) {
             async getSession() { return { data: { session: currentSession }, error: null }; },
             onAuthStateChange(callback) {
               authListeners.push(callback);
-              return { data: { subscription: { unsubscribe() {} } } }; };
+              return { data: { subscription: { unsubscribe() {} } } };
             },
             async signInWithPassword({ email, password }) {
               if (email !== 'vom-admin@example.invalid' || password !== 'synthetic-only-password') {

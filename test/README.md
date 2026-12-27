@@ -4,8 +4,8 @@ Ez az ág kizárólag a különálló `vitamin-order-manager-test` Supabase proj
 
 ## Preview elérések
 
-- Webshop és vendég checkout: https://vitamin-order-manager-shop-preview-p4b9gduw5-adamnemes21-7464.vercel.app/
-- **Webshop admin / rendelések:** https://vitamin-order-manager-shop-preview-p4b9gduw5-adamnemes21-7464.vercel.app/shop-admin.html
+- Az aktuális izolált webshop Preview a Draft PR #2 legfrissebb, READY „Vercel – vitamin-order-manager-shop-preview” ellenőrzéséből nyitható meg. Minden branch-commit új Preview domaint hozhat létre; a korábbi domainek az előző commitot szolgálják ki.
+- **Webshop admin / rendelések útvonala:** `/shop-admin.html`
 
 A Preview gyökere és az `/index.html` szándékosan a webshopra irányít át. A belső VOM alkalmazás `index.html`-je ezért nem a Preview admin belépési útvonala. A külön `shop-admin.html` közvetlenül elérhető, HTTP 200 választ ad, a teszt Supabase projektet használja, és a rendeléseket a `vom_shop_reservations` valamint a hozzá kapcsolt tételek lekérdezésével tölti be.
 
