@@ -4,100 +4,100 @@ const syntheticAdminEmail = 'vom-admin@example.invalid';
 const syntheticAdminPassword = 'synthetic-only-password';
 
 async function installShopAdminAuthMock(page) {
+  // Inject the mock before any page script runs. The remote SDK file is
+  // intentionally empty so the page always uses this deterministic mock.
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/javascript',
-      body: `
-        window.__shopAdminOrderUpdates = [];
-        window.__shopAdminReads = [];
-        const order = {
-          id: '64111ceb-33ec-4281-81fd-e1622aa63140',
-          reservation_code: 'VOM-A489B96563',
-          customer_name: 'Teszt Vásárló',
-          customer_email: 'order-customer@example.invalid',
-          customer_phone: '+36300000000',
-          customer_note: 'Automatizált, kizárólag tesztadat',
-          status: 'Új',
-          total_amount: 3500,
-          currency: 'HUF',
-          submitted_at: '2026-12-26T23:45:45.940Z',
-          processed_at: null,
-          user_id: null,
-          fulfillment_method: 'personal',
-          delivery_address: null,
-          vom_shop_reservation_items: [{
-            id: 'test-item-489',
-            supplier: 'termeszetes',
-            source_url: 'https://example.invalid/test-product',
-            product_name: 'TESZT – C-vitamin',
-            variant: 'Teszt kiszerelés',
-            quantity: 1,
-            unit_customer_price: 3500,
-            customer_currency: 'HUF',
-            supplier_unit_price: 3000,
-            supplier_currency: 'HUF',
-            eur_huf_rate: null,
-            settlement_type: 'commission'
-          }]
-        };
-        let currentSession = null;
-        const authListeners = [];
-        window.supabase = { createClient: () => ({
-          auth: {
-            async getSession() { return { data: { session: currentSession }, error: null }; },
-            onAuthStateChange(callback) {
-              authListeners.push(callback);
-              return { data: { subscription: { unsubscribe() {} } } };
-            },
-            async signInWithPassword({ email, password }) {
-              if (email !== 'vom-admin@example.invalid' || password !== 'synthetic-only-password') {
-                return { data: { session: null, user: null }, error: { message: 'Invalid login credentials' } };
-              }
-              currentSession = { user: { id: 'synthetic-test-admin', email } };
-              for (const listener of authListeners) listener('SIGNED_IN', currentSession);
-              return { data: { session: currentSession, user: currentSession.user }, error: null };
-            },
-            async signOut() {
-              currentSession = null;
-              for (const listener of authListeners) listener('SIGNED_OUT', null);
-              return { error: null };
-            }
-          },
-          functions: {
-            async invoke() { return { data: { ok: true }, error: null }; }
-          },
-          from(table) {
-            const query = {
-              table,
-              operation: 'select',
-              payload: null,
-              select() { return this; },
-              order() { return this; },
-              eq() { return this; },
-              limit() { return this; },
-              in() { return this; },
-              update(payload) {
-                this.operation = 'update';
-                this.payload = payload;
-                return this;
-              },
-              then(resolve, reject) {
-                if (this.operation === 'update') {
-                  window.__shopAdminOrderUpdates.push({ table: this.table, payload: this.payload });
-                  return Promise.resolve({ data: null, error: null }).then(resolve, reject);
-                }
-                window.__shopAdminReads.push(this.table);
-                const data = this.table === 'vom_shop_reservations' ? [order] : [];
-                return Promise.resolve({ data, error: null }).then(resolve, reject);
-              }
-            };
-            return query;
-          }
-        }) };
-      `
-    })
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
   );
+  await page.addInitScript(({ email, password }) => {
+    window.__shopAdminOrderUpdates = [];
+    window.__shopAdminReads = [];
+    const order = {
+      id: '64111ceb-33ec-4281-81fd-e1622aa63140',
+      reservation_code: 'VOM-A489B96563',
+      customer_name: 'Teszt Vásárló',
+      customer_email: 'order-customer@example.invalid',
+      customer_phone: '+36300000000',
+      customer_note: 'Automatizált, kizárólag tesztadat',
+      status: 'Új',
+      total_amount: 3500,
+      currency: 'HUF',
+      submitted_at: '2026-12-26T23:45:45.940Z',
+      processed_at: null,
+      user_id: null,
+      fulfillment_method: 'personal',
+      delivery_address: null,
+      vom_shop_reservation_items: [{
+        id: 'test-item-489',
+        supplier: 'termeszetes',
+        source_url: 'https://example.invalid/test-product',
+        product_name: 'TESZT – C-vitamin',
+        variant: 'Teszt kiszerelés',
+        quantity: 1,
+        unit_customer_price: 3500,
+        customer_currency: 'HUF',
+        supplier_unit_price: 3000,
+        supplier_currency: 'HUF',
+        eur_huf_rate: null,
+        settlement_type: 'commission'
+      }]
+    };
+    let currentSession = null;
+    const authListeners = [];
+    window.supabase = { createClient: () => ({
+      auth: {
+        async getSession() { return { data: { session: currentSession }, error: null }; },
+        onAuthStateChange(callback) {
+          authListeners.push(callback);
+          queueMicrotask(() => callback('INITIAL_SESSION', currentSession));
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+        async signInWithPassword(credentials) {
+          if (credentials.email !== email || credentials.password !== password) {
+            return { data: { session: null, user: null }, error: { message: 'Invalid login credentials' } };
+          }
+          currentSession = { user: { id: 'synthetic-test-admin', email } };
+          for (const listener of authListeners) listener('SIGNED_IN', currentSession);
+          return { data: { session: currentSession, user: currentSession.user }, error: null };
+        },
+        async signOut() {
+          currentSession = null;
+          for (const listener of authListeners) listener('SIGNED_OUT', null);
+          return { error: null };
+        }
+      },
+      functions: {
+        async invoke() { return { data: { ok: true }, error: null }; }
+      },
+      from(table) {
+        const query = {
+          table,
+          operation: 'select',
+          payload: null,
+          select() { return this; },
+          order() { return this; },
+          eq() { return this; },
+          limit() { return this; },
+          in() { return this; },
+          update(payload) {
+            this.operation = 'update';
+            this.payload = payload;
+            return this;
+          },
+          then(resolve, reject) {
+            if (this.operation === 'update') {
+              window.__shopAdminOrderUpdates.push({ table: this.table, payload: this.payload });
+              return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+            }
+            window.__shopAdminReads.push(this.table);
+            const data = this.table === 'vom_shop_reservations' ? [order] : [];
+            return Promise.resolve({ data, error: null }).then(resolve, reject);
+          }
+        };
+        return query;
+      }
+    }) };
+  }, { email, password });
 }
 
 test('logged out shop admin hides logout and does not load reservations', async ({ page }) => {
