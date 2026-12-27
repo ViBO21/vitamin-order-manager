@@ -46,6 +46,13 @@ jobs:
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
           RUN_AUTHENTICATED_E2E: ${{ secrets.TEST_EMAIL != '' && secrets.TEST_PASSWORD != '' }}
         run: npm run test:e2e
+      - name: Run actual Web Push integration test (headed Chromium)
+        if: success()
+        run: xvfb-run -a npx playwright test tests/push-real.spec.js --headed
+        env:
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          RUN_REAL_PUSH_E2E: 'true'
       - name: Package isolated test preview
         if: always()
         run: git archive --format=zip --output=vom-isolated-checkout-preview.zip HEAD
