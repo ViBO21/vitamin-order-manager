@@ -74,3 +74,99 @@ test('standalone shop admin lists a test order and persists a status update', as
   expect(updates[0].payload.status).toBe('Megrendelve');
   expect(updates[0].payload.processed_at).toBeTruthy();
 });
+
+
+test('shop admin registers a test push subscription and sends only after explicit click', async ({ page }) => {
+  await page.addInitScript(() => {
+    const subscription = {
+      endpoint: 'https://push.example.invalid/test-subscription',
+      keys: { p256dh: 'test-p256dh', auth: 'test-auth' },
+      options: { applicationServerKey: null },
+      toJSON() {
+        return { endpoint: this.endpoint, keys: this.keys };
+      }
+    };
+    const registration = {
+      pushManager: {
+        async getSubscription() { return null; },
+        async subscribe(options) {
+          subscription.options.applicationServerKey = options.applicationServerKey;
+          return subscription;
+        }
+      }
+    };
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'default', async requestPermission() { this.permission = 'granted'; return 'granted'; } }
+    });
+    Object.defineProperty(window, 'PushManager', { configurable: true, value: function PushManager() {} });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        async register() { return registration; },
+        async getRegistration() { return null; },
+        ready: Promise.resolve(registration)
+      }
+    });
+    window.__pushRegistrations = [];
+  });
+
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        window.__pushInvocations = [];
+        window.supabase = { createClient: () => ({
+          auth: {
+            async getUser() { return { data: { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98' } }, error: null }; },
+            onAuthStateChange(callback) {
+              queueMicrotask(() => callback('SIGNED_IN', { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98' } }));
+              return { data: { subscription: { unsubscribe() {} } } };
+            },
+            async signInWithPassword() { return { data: { user: { id: '6f46dd26-aa36-4844-a931-fb663ddfac98' } }, error: null }; },
+            async signOut() { return { error: null }; }
+          },
+          functions: {
+            async invoke(name, args) {
+              window.__pushInvocations.push({ name, args });
+              if (name === 'send-test-web-push') return { data: { ok: true, sent: 1, failed: 0 }, error: null };
+              return { data: { ok: true, registered: true }, error: null };
+            }
+          },
+          from(table) {
+            const query = {
+              table,
+              select() { return this; }, order() { return this; }, limit() { return this; },
+              eq() { return this; }, in() { return this; },
+              update() { return this; },
+              then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject); }
+            };
+            return query;
+          }
+        }) };
+      `
+    })
+  );
+
+  await page.goto('../shop-admin.html');
+  await expect(page.locator('#testPushPanel')).toContainText('Web Push teszt');
+  await expect(page.locator('#enableTestPush')).toBeEnabled();
+
+  // Merely opening the admin must not send a notification.
+  expect(await page.evaluate(() => window.__pushInvocations)).toHaveLength(0);
+
+  await page.locator('#enableTestPush').click();
+  await expect(page.locator('#testPushStatus')).toContainText('teszt-előfizetése sikeresen mentve');
+  await expect(page.locator('#sendTestPush')).toBeEnabled();
+
+  await page.locator('#sendTestPush').click();
+  await expect(page.locator('#testPushStatus')).toContainText('Teszt push elküldve');
+
+  const invocations = await page.evaluate(() => window.__pushInvocations);
+  expect(invocations.map(x => x.name)).toEqual([
+    'register-push-subscription-test',
+    'send-test-web-push'
+  ]);
+  expect(invocations[0].args.body.subscription.endpoint).toBe('https://push.example.invalid/test-subscription');
+});
