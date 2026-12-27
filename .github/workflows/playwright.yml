@@ -44,6 +44,7 @@ jobs:
         env:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          RUN_AUTHENTICATED_E2E: ${{ secrets.TEST_EMAIL != '' && secrets.TEST_PASSWORD != '' }}
         run: npm run test:e2e
       - name: Package isolated test preview
         if: always()
