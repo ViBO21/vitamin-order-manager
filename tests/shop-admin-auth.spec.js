@@ -110,7 +110,7 @@ async function installShopAdminAuthMock(page, { delayInitialSession = false } = 
         return query;
       }
     }) };
-  }, { email, password, delayInitialSession });
+  }, { email: syntheticAdminEmail, password: syntheticAdminPassword, delayInitialSession });
 }
 
 test('logged out shop admin hides logout and does not load reservations', async ({ page }) => {
