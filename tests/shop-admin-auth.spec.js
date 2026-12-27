@@ -3,13 +3,13 @@ const { test, expect } = require('@playwright/test');
 const syntheticAdminEmail = 'vom-admin@example.invalid';
 const syntheticAdminPassword = 'synthetic-only-password';
 
-async function installShopAdminAuthMock(page) {
+async function installShopAdminAuthMock(page, { delayInitialSession = false } = {}) {
   // Inject the mock before any page script runs. The remote SDK file is
   // intentionally empty so the page always uses this deterministic mock.
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
   );
-  await page.addInitScript(({ email, password }) => {
+  await page.addInitScript(({ email, password, delayInitialSession }) => {
     window.__shopAdminOrderUpdates = [];
     window.__shopAdminReads = [];
     const order = {
@@ -44,12 +44,25 @@ async function installShopAdminAuthMock(page) {
     };
     let currentSession = null;
     const authListeners = [];
+    window.__emitShopAdminAuthState = (event, session) => {
+      currentSession = session;
+      for (const listener of authListeners) listener(event, session);
+    };
     window.supabase = { createClient: () => ({
       auth: {
-        async getSession() { return { data: { session: currentSession }, error: null }; },
+        async getSession() {
+          if (delayInitialSession && !window.__initialAuthReadStarted) {
+            window.__initialAuthReadStarted = true;
+            const staleSession = currentSession;
+            return await new Promise(resolve => {
+              window.__releaseInitialAuthRead = () => resolve({ data: { session: staleSession }, error: null });
+            });
+          }
+          return { data: { session: currentSession }, error: null };
+        },
         onAuthStateChange(callback) {
           authListeners.push(callback);
-          queueMicrotask(() => callback('INITIAL_SESSION', currentSession));
+          if (!delayInitialSession) queueMicrotask(() => callback('INITIAL_SESSION', currentSession));
           return { data: { subscription: { unsubscribe() {} } } };
         },
         async signInWithPassword(credentials) {
@@ -97,7 +110,7 @@ async function installShopAdminAuthMock(page) {
         return query;
       }
     }) };
-  }, { email, password });
+  }, { email, password, delayInitialSession });
 }
 
 test('logged out shop admin hides logout and does not load reservations', async ({ page }) => {
@@ -116,6 +129,26 @@ test('logged out shop admin hides logout and does not load reservations', async 
   expect(reads).toEqual([]);
 });
 
+test('a late initial session read cannot overwrite a newer authenticated state', async ({ page }) => {
+  await installShopAdminAuthMock(page, { delayInitialSession: true });
+  await page.goto('../shop-admin.html');
+
+  await expect.poll(() => page.evaluate(() => window.__initialAuthReadStarted)).toBe(true);
+  await expect(page.locator('#authState')).toContainText('Munkamenet ellenőrzése');
+  await page.evaluate(() => {
+    window.__emitShopAdminAuthState('SIGNED_IN', {
+      user: { id: 'synthetic-test-admin', email: 'vom-admin@example.invalid' }
+    });
+  });
+  await expect(page.locator('#authState')).toHaveText('Bejelentkezve: ' + syntheticAdminEmail);
+  await expect(page.locator('#previewLogin')).toBeHidden();
+  await expect(page.locator('#logout')).toBeVisible();
+
+  await page.evaluate(() => window.__releaseInitialAuthRead());
+  await expect(page.locator('#authState')).toHaveText('Bejelentkezve: ' + syntheticAdminEmail);
+  await expect(page.locator('#reservations')).toContainText('VOM-A489B96563');
+});
+
 test('successful VOM login loads and searches VOM-A489B96563 without changing it', async ({ page }) => {
   await installShopAdminAuthMock(page);
   await page.goto('../shop-admin.html');
@@ -124,7 +157,7 @@ test('successful VOM login loads and searches VOM-A489B96563 without changing it
   await page.locator('#adminPassword').fill(syntheticAdminPassword);
   await page.locator('#adminLogin').click();
 
-  await expect(page.locator('#authState')).toContainText('Bejelentkezve');
+  await expect(page.locator('#authState')).toHaveText('Bejelentkezve: ' + syntheticAdminEmail);
   await expect(page.locator('#previewLogin')).toBeHidden();
   await expect(page.locator('#logout')).toBeVisible();
   await expect(page.locator('#importStatus')).toContainText('Válassz ki egy CSV-fájlt');
