@@ -15,7 +15,7 @@ const products = [
   }
 ];
 
-async function mockShopBackend(page) {
+async function mockShopBackend(page, seedProducts = products) {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({
       status: 200,
@@ -56,15 +56,25 @@ async function mockShopBackend(page) {
             return { data: { reservation_code: 'VOM-TEST-001', total_amount: 4500 }, error: null };
           }
         }) };
-      `.replace('window.__shopProducts', JSON.stringify(products))
+      `.replace('window.__shopProducts', JSON.stringify(seedProducts))
     })
   );
 }
+
+test('legacy shop.html?login=1 redirects to the dedicated shop admin', async ({ page }) => {
+  await mockShopBackend(page);
+  await page.goto('../shop.html?login=1');
+  await expect(page).toHaveURL(/shop-admin[.]html$/);
+  await expect(page.locator('#previewLogin')).toBeVisible();
+  await expect(page.locator('#logout')).toBeHidden();
+  await expect(page.locator('#authState')).toContainText('Kijelentkezve');
+});
 
 test('shop loads products and provides category and brand filters without exposing suppliers', async ({ page }) => {
   await mockShopBackend(page);
   await page.goto('../shop.html');
 
+  await expect(page.locator('.intro')).toContainText('TESZT KÖRNYEZET');
   await expect(page.locator('.card')).toHaveCount(2);
   await expect(page.locator('#category option')).toHaveCount(3);
   await expect(page.locator('#brand option')).toHaveCount(3);
@@ -73,7 +83,7 @@ test('shop loads products and provides category and brand filters without exposi
 
   await page.locator('#category').selectOption('vitamins-minerals');
   await expect(page.locator('.card')).toHaveCount(1);
-  await expect(page.locator('.card')).toContainText('C-vitamin 1000 mg');
+  await expect(page.locator('.card').filter({ hasText: 'C-vitamin 1000 mg' })).toBeVisible();
 
   await page.locator('#category').selectOption('');
   await page.locator('#brand').selectOption('Fit Brand');
@@ -86,7 +96,29 @@ test('shop loads products and provides category and brand filters without exposi
   await expect(page.locator('#searchSuggestions')).toContainText('C-vitamin 1000 mg');
 });
 
-test('reservation form validates customer details and submits selected product snapshot request', async ({ page }) => {
+test('search lists every matching product and never auto-opens the first result', async ({ page }) => {
+  const searchableProducts = [
+    ...products,
+    {
+      id: 'p-vitamin-d', name: 'Vitamin D3 2000 IU', brand: 'Teszt Natur',
+      supplier: 'termeszetes', customer_price: 3200, customer_currency: 'HUF',
+      image_url: null, variant: null,
+      shop_categories: [{ category: { slug: 'vitamins-minerals', name: 'Vitaminok és ásványi anyagok' } }]
+    }
+  ];
+  await mockShopBackend(page, searchableProducts);
+  await page.goto('../shop.html');
+
+  await page.locator('#headerSearch').fill('vitamin');
+  await expect(page.locator('#searchSuggestions [data-suggestion-product]')).toHaveCount(2);
+  await expect(page.locator('#searchSuggestions')).toContainText('C-vitamin 1000 mg');
+  await expect(page.locator('#searchSuggestions')).toContainText('Vitamin D3 2000 IU');
+  await expect(page.locator('.card')).toHaveCount(2);
+  await expect(page.locator('.card').filter({ hasText: 'C-vitamin 1000 mg' })).toBeVisible();
+  await expect(page.locator('.card').filter({ hasText: 'Vitamin D3 2000 IU' })).toBeVisible();
+  await expect(page).toHaveURL(/shop\.html$/);
+});
+test('checkout validates customer details and submits a personal pickup order', async ({ page }) => {
   await mockShopBackend(page);
   await page.goto('../shop.html');
 
@@ -95,11 +127,12 @@ test('reservation form validates customer details and submits selected product s
   await expect(page.locator('#submit')).toBeEnabled();
 
   await page.locator('#submit').click();
-  await expect(page.locator('#message')).toContainText('érvényes nevet és e-mail címet');
+  await expect(page.locator('#message')).toContainText('érvényes nevet');
 
   await page.locator('#customerName').fill('Teszt Vásárló');
   await page.locator('#customerEmail').fill('teszt@example.com');
   await page.locator('#customerPhone').fill('+36301234567');
+  await page.locator('#fulfillmentMethod').selectOption('personal');
   await page.locator('#customerNote').fill('Automatizált teszt');
   await page.locator('#submit').click();
 
@@ -109,9 +142,31 @@ test('reservation form validates customer details and submits selected product s
   expect(rpcCalls[0].name).toBe('submit_vom_shop_reservation');
   expect(rpcCalls[0].args.p_customer_name).toBe('Teszt Vásárló');
   expect(rpcCalls[0].args.p_customer_email).toBe('teszt@example.com');
+  expect(rpcCalls[0].args.p_fulfillment_method).toBe('personal');
+  expect(rpcCalls[0].args.p_delivery_address).toBeNull();
   expect(rpcCalls[0].args.p_items).toEqual([{ product_id: 'p-vitamin', quantity: 1 }]);
   await expect(page.locator('#count')).toBeEmpty();
   await expect(page.locator('#submit')).toBeDisabled();
+});
+
+test('checkout requires a delivery address and submits home delivery details', async ({ page }) => {
+  await mockShopBackend(page);
+  await page.goto('../shop.html');
+  await page.locator('[data-add="p-vitamin"]').click();
+  await page.locator('#customerName').fill('Teszt Vásárló');
+  await page.locator('#customerEmail').fill('teszt@example.com');
+  await page.locator('#customerPhone').fill('+36301234567');
+  await page.locator('#fulfillmentMethod').selectOption('delivery');
+  await expect(page.locator('#deliveryAddressField')).toBeVisible();
+  await page.locator('#submit').click();
+  await expect(page.locator('#message')).toContainText('teljes címet');
+  await page.locator('#deliveryAddress').fill('1111 Budapest, Teszt utca 1.');
+  await page.locator('#submit').click();
+  await expect(page.locator('#message')).toContainText('VOM-TEST-001');
+  const rpcCalls = await page.evaluate(() => window.__shopRpcCalls);
+  expect(rpcCalls).toHaveLength(1);
+  expect(rpcCalls[0].args.p_fulfillment_method).toBe('delivery');
+  expect(rpcCalls[0].args.p_delivery_address).toBe('1111 Budapest, Teszt utca 1.');
 });
 
 test('Vitamins & Shakes product detail renders supplier sections visibly inline', async ({ page }) => {

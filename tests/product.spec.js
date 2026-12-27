@@ -32,7 +32,7 @@ test('Vitamins & Shakes product page renders all supplier sections visibly inlin
       } }) };
     ` })
   );
-  await page.route('https://sygxbenfjjpwubilncat.supabase.co/rest/v1/**', async route => {
+  await page.route('https://ocfktmzyriqbgckhnnji.supabase.co/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     let data = [];

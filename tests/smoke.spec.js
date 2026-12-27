@@ -78,6 +78,7 @@ test('test user can sign in and create a complete order bundle', async ({ page }
 
   // Responsive layout audit: every main view must fit without page-level horizontal overflow.
   const responsiveWidths = [390, 768, 1365];
+  // The legacy /test/ dashboard does not host webshop reservations; the dedicated shop-admin.html suite covers that separate admin surface.
   const responsiveTabs = ['dashboard', 'orders', 'reorders', 'reminders', 'customers', 'products', 'stats', 'backup'];
   for (const width of responsiveWidths) {
     await page.setViewportSize({ width, height: 900 });

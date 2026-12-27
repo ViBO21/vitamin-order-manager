@@ -838,7 +838,7 @@ select.app-select-native{position:absolute!important;width:1px!important;height:
 <script>
 const SUPABASE_URL="https://ocfktmzyriqbgckhnnji.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jZmt0bXp5cmlxYmdja2hubmppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjI2NzQsImV4cCI6MjExMjU5ODY3NH0.sGLBzKA4-tioG2pRAu7UpxX10PxlgGKQ0DsrNSzWl24";
-const VAPID_PUBLIC_KEY="BAz14xbKRszYW9VXgLg4CkufOrJmi1IbYmraJWUc8_FORedQpAKf6bnxT_fmj2LXWe_8uoJf0_MHCB6HQt-tfuU";
+const VAPID_PUBLIC_KEY="BA1JV1cNWPLzYmANsHD0dHxSnuFC0lHzRAzFZ_NofYOX1THOF3RWnFRZSz-ohaDzmPZbTbtk65XS-pth0KUQM_c";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=x=>document.getElementById(x);
 let d={customers:[],products:[],orders:[],reminders:[],orderItems:[]};
@@ -2150,7 +2150,7 @@ async function setupPushNotifications(){
       applicationServerKey:expectedKey
     });
   }
-  const {error}=await sb.functions.invoke("register-push-subscription",{
+  const {error}=await sb.functions.invoke("register-push-subscription-test",{
     body:{subscription:subscription.toJSON(),userAgent:navigator.userAgent}
   });
   if(error) throw error;

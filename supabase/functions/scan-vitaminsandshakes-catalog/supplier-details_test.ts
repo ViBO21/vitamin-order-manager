@@ -291,3 +291,184 @@ Deno.test("rejects Shopify storefront shell accidentally stored as product body 
   assert(isPageChromeDescription(polluted));
   assert(!isPageChromeDescription("<p>Organic All Blend Oil, 32 oz. Cold pressed oils.</p>"));
 });
+
+
+Deno.test("extracts product accordions inside nested product__accordion wrappers", () => {
+  const html = `
+    <div class="product__accordion">
+      <details>
+        <summary>Product Details</summary>
+        <div class="accordion__content rte" id="nested-details">
+          <h3>Magnesium Complex</h3>
+          <p>Contains magnesium citrate and magnesium bisglycinate for daily nutritional support.</p>
+        </div>
+      </details>
+    </div>
+    <div class="footer-accordion"><details><summary>Shipping</summary><p>Footer only.</p></details></div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Magnesium Complex");
+  assertStringIncludes(result, "magnesium citrate");
+  assert(!result.includes("Footer only"));
+});
+
+Deno.test("removes active content and strips all supplier-controlled attributes", () => {
+  const html = `
+    <button aria-controls="details">Product Details</button>
+    <div id="details">
+      <h3 onclick="alert(1)">Vitamin D3</h3>
+      <p>Vitamin D3 supports normal immune system function and bone health.</p>
+      <a href="javascript:alert(1)" onmouseover="alert(2)">Supplier link</a>
+      <img src="https://attacker.invalid/x" onerror="alert(3)">
+      <script>window.__supplierInjected = true;</script>
+      <iframe src="https://attacker.invalid"></iframe>
+      <svg onload="alert(4)"><script>alert(5)</script></svg>
+      <style>body{display:none}</style>
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Vitamin D3");
+  assertStringIncludes(result, "supports normal immune system function");
+  for (const unsafe of ["onclick", "onmouseover", "onerror", "onload", "javascript:", "attacker.invalid", "__supplierInjected", "display:none"]) {
+    assert(!result.includes(unsafe), "Unsafe supplier markup leaked: " + unsafe);
+  }
+});
+
+Deno.test("keeps safe product text before malformed unclosed script and discards the script tail", () => {
+  const html = `
+    <button aria-controls="details">Product Details</button>
+    <div id="details">
+      <h3>Omega 3 Fish Oil</h3>
+      <p>Each serving provides essential omega three fatty acids for everyday nutritional support.</p>
+      <script>window.__injected = true; fetch("https://attacker.invalid/collect");
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Omega 3 Fish Oil");
+  assert(!result.includes("__injected"));
+  assert(!result.includes("attacker.invalid"));
+});
+
+Deno.test("decodes decimal and hexadecimal HTML entities in supplier product text", () => {
+  const html = `
+    <button aria-controls="details">Product Details</button>
+    <div id="details"><p>Vitamin C &#49;000 mg &amp; zinc &#x3C; daily serving details &#x3E;.</p>
+      <p>This product description contains enough useful information for the customer.</p></div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Vitamin C &#49;000 mg &amp; zinc &#x3C; daily serving details &#x3E;.");
+});
+
+Deno.test("does not mistake homepage collapsible rows for product description panels", () => {
+  const homepage = `
+    <collapsible-row class="header-accordion">
+      <details><summary>Skip to content</summary>
+      <div class="accordion__content rte" id="home-panel">
+        <p>Shop by Goal. Subscribe &amp; Save. Join our newsletter today and receive ten percent off.</p>
+      </div></details>
+    </collapsible-row>
+    <footer><p>Open 24x7. Same day shipping. Free shipping.</p></footer>
+  `;
+  assert(extractSupplierSections(homepage) === null);
+});
+
+Deno.test("rejects page chrome even when a non-product accordion has enough text", () => {
+  const homepage = `
+    <button aria-controls="details">Skip to content</button>
+    <div id="details"><h3>Shop by Goal</h3>
+      <p>Subscribe &amp; Save and join our newsletter today. Browse on basis of your health objectives.</p>
+    </div>
+  `;
+  assert(extractSupplierSections(homepage) === null);
+});
+
+Deno.test("deduplicates the same Shopify product accordion found by both extractors", () => {
+  const panel = `
+    <div class="product__accordion">
+      <details>
+        <summary>Product Details</summary>
+        <div class="accordion__content rte" id="duplicate-details">
+          <h3>Daily Vitamin Blend</h3>
+          <p>This detailed product description is intentionally repeated in two theme wrappers to test parser deduplication.</p>
+        </div>
+      </details>
+    </div>
+    <collapsible-row class="product__accordion accordion">
+      <details>
+        <summary>Product Details</summary>
+        <div class="accordion__content rte" id="duplicate-details-two">
+          <h3>Daily Vitamin Blend</h3>
+          <p>This detailed product description is intentionally repeated in two theme wrappers to test parser deduplication.</p>
+        </div>
+      </details>
+    </collapsible-row>
+  `;
+  const result = extractSupplierSections(panel);
+  assert(result !== null);
+  const occurrences = result.split("This detailed product description is intentionally repeated").length - 1;
+  assert(occurrences === 1, `Expected one copy of duplicated section, got ${occurrences}`);
+});
+
+Deno.test("extracts labelled tab-content-panel sections linked by aria-controls", () => {
+  const html = `
+    <div class="product-tabs">
+      <div role="tablist">
+        <button role="tab" aria-controls="tab-description">Product Details</button>
+        <button role="tab" aria-controls="tab-ingredients">Ingredients &amp; Allergens</button>
+        <button role="tab" aria-controls="tab-howto">How to use</button>
+        <button role="tab" aria-controls="tab-shipping">Shipping</button>
+      </div>
+      <section id="tab-description" class="tab-content-panel">
+        <p>This vitamin blend provides essential daily nutrients and supports normal wellbeing.</p>
+      </section>
+      <section id="tab-ingredients" class="tab-content-panel">
+        <p>Vitamin C 1000 mg, vitamin D3 2000 IU, zinc 15 mg and magnesium 100 mg.</p>
+      </section>
+      <section id="tab-howto" class="tab-content-panel">
+        <p>Take one capsule daily with a meal and a glass of water.</p>
+      </section>
+      <section id="tab-shipping" class="tab-content-panel">
+        <p>Delivery in two to four business days. Shipping is free over the order threshold.</p>
+      </section>
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "<h2>Product Details</h2>");
+  assertStringIncludes(result, "essential daily nutrients");
+  assertStringIncludes(result, "<h2>Ingredients & Allergens</h2>");
+  assertStringIncludes(result, "vitamin D3 2000 IU");
+  assertStringIncludes(result, "<h2>How to use</h2>");
+  assert(!result.includes("Delivery in two to four"));
+});
+
+Deno.test("extracts tab-content-panel with aria-labelledby and sanitizes unsafe panel markup", () => {
+  const html = `
+    <span id="ingredients-label">Ingredients &amp; Allergens</span>
+    <div class="tab-content-panel" id="ingredients-panel" aria-labelledby="ingredients-label">
+      <h3>Active ingredients</h3>
+      <p>Vitamin C 1000 mg and zinc 15 mg provide daily nutritional support.</p>
+      <script>window.__tabInjected = true;</script>
+      <a href="javascript:alert(1)" onclick="alert(2)">Unsafe supplier link</a>
+    </div>
+  `;
+  const result = extractSupplierSections(html);
+  assert(result !== null);
+  assertStringIncludes(result, "Active ingredients");
+  assert(!result.includes("__tabInjected"));
+  assert(!result.includes("javascript:"));
+  assert(!result.includes("onclick"));
+});
+
+Deno.test("does not guess labels for unlinked tab-content-panel blocks", () => {
+  const html = `
+    <div class="tab-content-panel" id="unlinked-panel">
+      <p>This is long enough to look like a description but has no trusted tab label.</p>
+    </div>
+  `;
+  assert(extractSupplierSections(html) === null);
+});

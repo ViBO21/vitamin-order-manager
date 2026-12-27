@@ -6,6 +6,7 @@ on:
       - main
       - feat/public-product-reservations
       - fix/termeszetes-public-listing-validation
+      - test/shop-checkout-isolated
   pull_request:
     branches:
       - main
@@ -35,13 +36,34 @@ jobs:
         uses: denoland/setup-deno@v2
       - name: Test supplier detail parser
         run: deno test supabase/functions/scan-vitaminsandshakes-catalog/supplier-details_test.ts
+      - name: Test exchange rate parser
+        run: deno test supabase/functions/update-shop-exchange-rate/index_test.ts
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
         env:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          RUN_AUTHENTICATED_E2E: ${{ secrets.TEST_EMAIL != '' && secrets.TEST_PASSWORD != '' }}
         run: npm run test:e2e
+      - name: Run actual Web Push integration test (headed Chromium)
+        if: success()
+        run: xvfb-run -a npx playwright test tests/push-real.spec.js --headed
+        env:
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          RUN_REAL_PUSH_E2E: 'true'
+      - name: Package isolated test preview
+        if: always()
+        run: git archive --format=zip --output=vom-isolated-checkout-preview.zip HEAD
+      - name: Upload isolated test preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vom-isolated-checkout-preview
+          path: vom-isolated-checkout-preview.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
