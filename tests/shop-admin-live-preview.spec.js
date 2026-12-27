@@ -13,7 +13,7 @@ test('authenticated VOM test account can read the isolated order without changin
   await page.locator('#adminPassword').fill(testPassword);
   await page.locator('#adminLogin').click();
   await expect(page.locator('#loginStatus')).toContainText('Sikeres bejelentkezés.', { timeout: 20000 });
-  await expect(page.locator('#authState')).toContainText('Bejelentkezve.');
+  await expect(page.locator('#authState')).toContainText('Bejelentkezve:');
   await expect(page.locator('#previewLogin')).toBeHidden();
   await expect(page.locator('#logout')).toBeVisible();
 
